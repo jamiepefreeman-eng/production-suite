@@ -44,7 +44,7 @@ fn write_typescript_contract() {
         .into_iter()
         .enumerate()
     {
-        show.media.push(MediaItem { id: i as u32 + 1, name: path.into(), path: path.into(), kind, analysis: None });
+        show.media.push(MediaItem { id: i as u32 + 1, name: path.into(), path: path.into(), kind, analysis: None, triggers: vec![] });
         if i == 0 {
             show.media[0].analysis = Some(MediaAnalysis {
                 colors: vec!["#ff8800".into(), "#221100".into()],
@@ -80,7 +80,7 @@ fn write_typescript_contract() {
     {
         show.scenery.push(Scenery { id: 10 + i as u32, kind, ..Scenery::default() });
     }
-    show.media.push(MediaItem { id: 4, name: "Camera".into(), path: "Blackmagic UltraStudio".into(), kind: MediaKind::Input, analysis: None });
+    show.media.push(MediaItem { id: 4, name: "Camera".into(), path: "Blackmagic UltraStudio".into(), kind: MediaKind::Input, analysis: None, triggers: vec![] });
     for (i, kind) in EffectKind::ALL.into_iter().enumerate() {
         show.effects.push(Effect { id: 100 + i as u32, kind, ..Effect::default() });
     }
@@ -124,6 +124,7 @@ fn write_typescript_contract() {
         SlideTrigger::Audio { audio: Some(3), looped: true },
         SlideTrigger::Prop { prop: 1, on: true },
         SlideTrigger::Macro { id: 1 },
+        SlideTrigger::Effect { effect: 1, on: true },
         SlideTrigger::Clear { layer: ClearLayer::All },
         SlideTrigger::Clear { layer: ClearLayer::Slide },
         SlideTrigger::Clear { layer: ClearLayer::Media },
@@ -133,6 +134,7 @@ fn write_typescript_contract() {
         SlideTrigger::Clear { layer: ClearLayer::Lights },
     ];
     show.presentations[1].slides[0].triggers.extend(triggers.clone());
+    show.media[1].triggers = vec![SlideTrigger::LightingCue { cue: 2 }, SlideTrigger::Effect { effect: 1, on: false }];
     // Per-slide formatting and elements (every kind / alignment once).
     show.presentations[1].slides[0].style = TextStyle {
         font: Some("Georgia".into()),

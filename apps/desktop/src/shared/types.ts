@@ -104,7 +104,8 @@ export type SlideTrigger =
   | { type: "audio"; audio: number | null; looped: boolean }
   | { type: "prop"; prop: number; on: boolean }
   | { type: "macro"; id: number }
-  | { type: "clear"; layer: ClearLayer };
+  | { type: "clear"; layer: ClearLayer }
+  | { type: "effect"; effect: number; on: boolean };
 
 export type ClearLayer = "all" | "slide" | "media" | "audio" | "props" | "timer" | "lights";
 export interface SlideGroup { name: string; color: string }
@@ -190,7 +191,15 @@ export interface MediaAnalysis {
   duration: number;
   tags: string[];
 }
-export interface MediaItem { id: number; name: string; path: string; kind: MediaKind; analysis?: MediaAnalysis | null }
+export interface MediaItem {
+  id: number;
+  name: string;
+  path: string;
+  kind: MediaKind;
+  analysis?: MediaAnalysis | null;
+  /** Run whenever this goes on screen as the background: lighting cue / effect, mixer scene… */
+  triggers?: SlideTrigger[];
+}
 export type TextPosition = "top" | "center" | "bottom" | "lower_third";
 export interface Theme {
   name: string;

@@ -1598,6 +1598,11 @@ export const show: T.Show = {
               "id": 1
             },
             {
+              "type": "effect",
+              "effect": 1,
+              "on": true
+            },
+            {
               "type": "clear",
               "layer": "all"
             },
@@ -1941,28 +1946,42 @@ export const show: T.Show = {
           "warm",
           "fast"
         ]
-      }
+      },
+      "triggers": []
     },
     {
       "id": 2,
       "name": "/m/loop.mp4",
       "path": "/m/loop.mp4",
       "kind": "video",
-      "analysis": null
+      "analysis": null,
+      "triggers": [
+        {
+          "type": "lighting_cue",
+          "cue": 2
+        },
+        {
+          "type": "effect",
+          "effect": 1,
+          "on": false
+        }
+      ]
     },
     {
       "id": 3,
       "name": "/m/walkin.mp3",
       "path": "/m/walkin.mp3",
       "kind": "audio",
-      "analysis": null
+      "analysis": null,
+      "triggers": []
     },
     {
       "id": 4,
       "name": "Camera",
       "path": "Blackmagic UltraStudio",
       "kind": "input",
-      "analysis": null
+      "analysis": null,
+      "triggers": []
     }
   ],
   "media_playlists": [
@@ -4738,6 +4757,11 @@ export const commands: T.Command[] = [
                   "id": 1
                 },
                 {
+                  "type": "effect",
+                  "effect": 1,
+                  "on": true
+                },
+                {
                   "type": "clear",
                   "layer": "all"
                 },
@@ -5081,28 +5105,42 @@ export const commands: T.Command[] = [
               "warm",
               "fast"
             ]
-          }
+          },
+          "triggers": []
         },
         {
           "id": 2,
           "name": "/m/loop.mp4",
           "path": "/m/loop.mp4",
           "kind": "video",
-          "analysis": null
+          "analysis": null,
+          "triggers": [
+            {
+              "type": "lighting_cue",
+              "cue": 2
+            },
+            {
+              "type": "effect",
+              "effect": 1,
+              "on": false
+            }
+          ]
         },
         {
           "id": 3,
           "name": "/m/walkin.mp3",
           "path": "/m/walkin.mp3",
           "kind": "audio",
-          "analysis": null
+          "analysis": null,
+          "triggers": []
         },
         {
           "id": 4,
           "name": "Camera",
           "path": "Blackmagic UltraStudio",
           "kind": "input",
-          "analysis": null
+          "analysis": null,
+          "triggers": []
         }
       ],
       "media_playlists": [
@@ -7657,6 +7695,11 @@ export const commands: T.Command[] = [
                   "id": 1
                 },
                 {
+                  "type": "effect",
+                  "effect": 1,
+                  "on": true
+                },
+                {
                   "type": "clear",
                   "layer": "all"
                 },
@@ -8000,28 +8043,42 @@ export const commands: T.Command[] = [
               "warm",
               "fast"
             ]
-          }
+          },
+          "triggers": []
         },
         {
           "id": 2,
           "name": "/m/loop.mp4",
           "path": "/m/loop.mp4",
           "kind": "video",
-          "analysis": null
+          "analysis": null,
+          "triggers": [
+            {
+              "type": "lighting_cue",
+              "cue": 2
+            },
+            {
+              "type": "effect",
+              "effect": 1,
+              "on": false
+            }
+          ]
         },
         {
           "id": 3,
           "name": "/m/walkin.mp3",
           "path": "/m/walkin.mp3",
           "kind": "audio",
-          "analysis": null
+          "analysis": null,
+          "triggers": []
         },
         {
           "id": 4,
           "name": "Camera",
           "path": "Blackmagic UltraStudio",
           "kind": "input",
-          "analysis": null
+          "analysis": null,
+          "triggers": []
         }
       ],
       "media_playlists": [

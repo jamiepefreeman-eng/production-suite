@@ -128,6 +128,11 @@ Signing needs the owner's Apple Developer account / Windows certificate as repo 
   import a plan as a NEW service file (asks for the path first, saves the open service, reuses Library songs by
   CCLI/title and adds PCO's sequence as an arrangement via `mapSequence`).
 
+* **Lighting on media** (v0.14.0): `MediaItem.triggers` (any `SlideTrigger`, incl. new `Effect {effect, on}`) run by
+  `Engine::media_triggers` whenever the media layer CHANGES to that item (bin click `SetMedia` or a slide's
+  `SlideTrigger::Media`; same item again doesn't re-fire; depth-limited like macros). UI: 💡 on bin tiles
+  (`MediaCuesEditor` in panels.tsx reuses `ActionList`, which also gained "+ Lighting effect…").
+
 ## Branding
 
 Freeman Creative (owner's ministry/brand). App icons in `src-tauri/icons/` are generated from the CF mark on a

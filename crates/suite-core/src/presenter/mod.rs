@@ -18,6 +18,10 @@ pub struct MediaItem {
     /// What the picture looks like (filled in by the app; used by the AI media search).
     #[cfg_attr(feature = "serde", serde(default))]
     pub analysis: Option<MediaAnalysis>,
+    /// Run whenever this goes on screen as the background (lighting cue / effect, mixer scene…),
+    /// whether from the bin or a slide's media cue.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub triggers: Vec<SlideTrigger>,
 }
 
 /// Colours, brightness and motion of an image / video, measured from a few frames.
@@ -150,6 +154,8 @@ pub enum SlideTrigger {
     Macro { id: u32 },
     /// Clear one presentation layer (or everything).
     Clear { layer: ClearLayer },
+    /// Start or stop a lighting effect (rainbow, chase…).
+    Effect { effect: u32, on: bool },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

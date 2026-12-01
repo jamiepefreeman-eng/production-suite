@@ -36,6 +36,8 @@ export function triggerLabel(t: SlideTrigger, show?: Show | null): string {
       return `⚡ ${show?.macros.find((x) => x.id === t.id)?.name ?? `Macro ${t.id}`}`;
     case "clear":
       return `✕ Clear ${t.layer}`;
+    case "effect":
+      return `💡 ${t.on ? "Start" : "Stop"} ${show?.effects.find((e) => e.id === t.effect)?.name ?? `effect ${t.effect}`}`;
   }
 }
 
@@ -180,6 +182,7 @@ export function Bin({ show, folder, height, onResize }: { show: Show; folder: Fo
   const [inputs, setInputs] = useState<VideoInput[] | null>(null);
   const [size, setSize] = useState(150);
   const [finding, setFinding] = useState(false);
+  const [lightsFor, setLightsFor] = useState<number | null>(null);
 
   const items = show.media.filter((m) => {
     if (q && !m.name.toLowerCase().includes(q.toLowerCase())) return false;
@@ -247,6 +250,9 @@ export function Bin({ show, folder, height, onResize }: { show: Show; folder: Fo
         <input type="range" min={90} max={260} value={size} onChange={(e) => setSize(Number(e.target.value))} title="Thumbnail size" />
       </div>
       {finding && <MediaSearch show={show} onClose={() => setFinding(false)} />}
+      {lightsFor != null && show.media.some((m) => m.id === lightsFor) && (
+        <MediaCuesEditor show={show} media={show.media.find((m) => m.id === lightsFor)!} onClose={() => setLightsFor(null)} />
+      )}
       {inputs && (
         <div className="pp-inputs">
           <b>Connected video inputs</b>
@@ -282,8 +288,26 @@ export function Bin({ show, folder, height, onResize }: { show: Show; folder: Fo
             title={`${m.name} — click to put on screen (or play), drag onto a slide or a playlist`}
           >
             <BinThumb m={m} />
+            {!!m.triggers?.length && (
+              <div className="pp-media-cues" title={m.triggers.map((t) => triggerLabel(t, show)).join(" · ")}>
+                {triggerLabel(m.triggers[0], show)}
+                {m.triggers.length > 1 && ` +${m.triggers.length - 1}`}
+              </div>
+            )}
             <div className="pp-media-name">
               <span className="ellipsis grow">{m.name}</span>
+              {m.kind !== "audio" && (
+                <button
+                  className={`icon pp-media-light ${m.triggers?.length ? "on" : ""}`}
+                  title="Lighting (and other cues) that go with this background — they run whenever it goes on screen"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setLightsFor(m.id);
+                  }}
+                >
+                  💡
+                </button>
+              )}
               <button
                 className="icon"
                 title={folder.kind === "playlist" ? "Remove from this playlist" : "Remove from bin (file isn't deleted)"}
@@ -718,6 +742,11 @@ function ActionList({ show, actions, onChange, excludeMacro }: { show: Show; act
       <div className="pp-action-adders">
         {pick("+ Lighting cue…", show.cues.map((c): [string, string] => [String(c.id), `${c.id}. ${c.name}`]), (v) => ({ type: "lighting_cue", cue: Number(v) }))}
         {pick(
+          "+ Lighting effect…",
+          show.effects.flatMap((x) => [[`${x.id}:1`, `Start ${x.name}`], [`${x.id}:0`, `Stop ${x.name}`]] as [string, string][]),
+          (v) => ({ type: "effect", effect: Number(v.split(":")[0]), on: v.endsWith(":1") }),
+        )}
+        {pick(
           "+ Media…",
           [...show.media.filter((m) => m.kind !== "audio").map((m): [string, string] => [String(m.id), m.name]), ["clear", "Clear media"]],
           (v) => ({ type: "media", media: v === "clear" ? null : Number(v) }),
@@ -744,6 +773,46 @@ function ActionList({ show, actions, onChange, excludeMacro }: { show: Show; act
         <input type="number" min={1} value={scene} onChange={(e) => setScene(Number(e.target.value))} />
         <button onClick={() => add({ type: "mixer", command: { type: "recall_scene", scene } })}>Add</button>
         <button onClick={() => add({ type: "blackout" })}>+ Blackout</button>
+      </div>
+    </div>
+  );
+}
+
+/** 💡 on a media bin item: what runs when it goes on screen (from the bin or a slide's media cue). */
+function MediaCuesEditor({ show, media, onClose }: { show: Show; media: MediaItem; onClose: () => void }) {
+  const triggers = media.triggers ?? [];
+  const set = (t: SlideTrigger[]) =>
+    updateShow((d) => {
+      const m = d.media.find((x) => x.id === media.id);
+      if (m) m.triggers = t;
+    });
+  return (
+    <div className="modal-back" onClick={onClose}>
+      <div className="modal pp-media-cues-modal" onClick={(e) => e.stopPropagation()}>
+        <header className="row">
+          <h3 className="grow">💡 Lighting with “{media.name}”</h3>
+          <button className="icon" onClick={onClose}>
+            ✕
+          </button>
+        </header>
+        <div className="pp-media-cues-preview">
+          <MediaFill item={media} play />
+        </div>
+        <p className="muted">
+          Whenever this background goes on screen — clicked in the bin or brought up by a slide — these run too. Pick a lighting cue, start an effect, or type
+          a look (“back wall orange at 60”). Mixer scenes, props and macros work as well.
+        </p>
+        <ActionList show={show} actions={triggers} onChange={(t) => void set(t)} />
+        {show.cues.length === 0 && show.effects.length === 0 && (
+          <small className="muted">No lighting cues or effects yet — record some in Lighting › ✎ Program.</small>
+        )}
+        <div className="row end">
+          {triggers.length > 0 && <button onClick={() => void set([])}>Remove all</button>}
+          <span className="grow" />
+          <button className="primary" onClick={onClose}>
+            Done
+          </button>
+        </div>
       </div>
     </div>
   );

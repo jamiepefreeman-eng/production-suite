@@ -843,3 +843,11 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; user-select:
 .pco-items h4 { margin: 0 0 6px; }
 .pco-items ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
 .pco-item.header { font-weight: 700; color: #fcd34d; list-style: none; margin-left: -18px; }
+/* Lighting attached to media bin items */
+.pp-media { position: relative; }
+.pp-media-cues { position: absolute; left: 4px; top: 4px; max-width: calc(100% - 8px); z-index: 2; background: #000000b0; color: #fde68a; font-size: 10px;
+  border-radius: 4px; padding: 1px 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.pp-media-light { opacity: 0.35; }
+.pp-media:hover .pp-media-light, .pp-media-light.on { opacity: 1; }
+.pp-media-cues-modal { width: min(520px, 94vw); display: flex; flex-direction: column; gap: 8px; }
+.pp-media-cues-preview { position: relative; aspect-ratio: 16 / 9; border-radius: 6px; overflow: hidden; background: #000; }

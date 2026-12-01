@@ -420,8 +420,12 @@ impl Engine {
             }
             Command::SetMedia { media } => {
                 if self.media_ok(media, &mut ev) {
+                    let changed = self.layers.media != media;
                     self.layers.media = media;
                     ev.push(Event::LayersChanged { layers: self.layers.clone() });
+                    if changed {
+                        self.media_triggers(media, now, &mut ev, 0);
+                    }
                 }
             }
             Command::PlayAudio { audio, looped } => {
@@ -578,6 +582,21 @@ impl Engine {
     }
 
     /// One slide action / macro step. `depth` stops macros that call each other forever.
+    /// A background just went on screen: run what's attached to it (its lighting cue…).
+    fn media_triggers(&mut self, media: Option<u32>, now: Instant, ev: &mut Vec<Event>, depth: u8) {
+        let Some(item) = media.and_then(|id| self.show.media.iter().find(|m| m.id == id)) else { return };
+        if item.triggers.is_empty() {
+            return;
+        }
+        if depth >= 4 {
+            ev.push(warn(format!("“{}”: too many media / macro steps inside each other — stopped", item.name)));
+            return;
+        }
+        for t in item.triggers.clone() {
+            self.run_trigger(t, now, ev, depth + 1);
+        }
+    }
+
     fn run_trigger(&mut self, t: SlideTrigger, now: Instant, ev: &mut Vec<Event>, depth: u8) {
         let layers_before = self.layers.clone();
         match t {
@@ -599,9 +618,14 @@ impl Engine {
             SlideTrigger::Mixer { command } => ev.push(Event::MixerOut { command }),
             SlideTrigger::Media { media } => {
                 if self.media_ok(media, ev) {
+                    let changed = self.layers.media != media;
                     self.layers.media = media;
+                    if changed {
+                        self.media_triggers(media, now, ev, depth);
+                    }
                 }
             }
+            SlideTrigger::Effect { effect, on } => self.set_effect(effect, on, ev),
             SlideTrigger::Audio { audio, looped } => {
                 if self.media_ok(audio, ev) {
                     self.layers.audio = audio;
@@ -776,6 +800,39 @@ mod tests {
     }
 
     #[test]
+    fn media_brings_its_lighting_with_it() {
+        use crate::presenter::{MediaItem, MediaKind, SlideTrigger};
+        let mut show = crate::demo::demo_show();
+        let loop_ = |id: u32, triggers: Vec<SlideTrigger>| MediaItem { id, name: format!("Loop {id}"), path: format!("/m/{id}.mp4"), kind: MediaKind::Video, analysis: None, triggers };
+        show.media.push(loop_(70, vec![SlideTrigger::LightingCue { cue: 2 }, SlideTrigger::Effect { effect: 1, on: true }]));
+        show.media.push(loop_(71, vec![SlideTrigger::Media { media: Some(71) }])); // points at itself
+        // A slide that brings media 70 up.
+        let pid = show.presentations.iter().find(|p| p.slides.len() >= 2).unwrap().id;
+        let sid = show.presentations.iter().find(|p| p.id == pid).unwrap().slides[1].id;
+        show.presentations.iter_mut().find(|p| p.id == pid).unwrap().slides[1].triggers = vec![SlideTrigger::Media { media: Some(70) }];
+        let mut e = super::Engine::new(show);
+        let now = std::time::Instant::now();
+
+        // From the bin.
+        e.handle(super::Command::SetMedia { media: Some(70) }, now);
+        assert_eq!(e.active_cue(), Some(2));
+        assert_eq!(e.active_effects(), &[1]);
+        // Clicking the same background again doesn't re-fire it.
+        e.handle(super::Command::ReleaseCue, now);
+        e.handle(super::Command::SetMedia { media: Some(70) }, now);
+        assert_eq!(e.active_cue(), None);
+        // From a slide's media cue.
+        e.handle(super::Command::SetMedia { media: None }, now);
+        e.handle(super::Command::GoSlide { presentation: pid, slide: sid }, now);
+        assert_eq!(e.layers().media, Some(70));
+        assert_eq!(e.active_cue(), Some(2));
+        // A media item that points at itself doesn't loop forever.
+        let ev = e.handle(super::Command::SetMedia { media: Some(71) }, now);
+        assert_eq!(e.layers().media, Some(71));
+        assert!(ev.len() < 20);
+    }
+
+    #[test]
     fn midi_triggers_drive_the_presenter() {
         use crate::show::{MidiAction, MidiTrigger};
         let mut show = crate::demo::demo_show();
@@ -904,6 +961,7 @@ mod tests {
             path: "/x/loop.mp4".into(),
             kind: crate::presenter::MediaKind::Video,
             analysis: None,
+            triggers: vec![],
         });
         let mut e = super::Engine::new(show);
         let now = std::time::Instant::now();
