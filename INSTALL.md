@@ -4,12 +4,13 @@ Download the newest installer from the project's **GitHub → Releases** page,
 under "Assets". You don't need any other software.
 
 ## Mac (Apple Silicon or Intel, macOS 10.15 or newer)
-1. Download the file ending in **.dmg** and double-click it.
-2. Drag **Production Suite** into **Applications**.
-3. The first time you open it, macOS says it "can't verify" the app.
-   That's because the app isn't registered with Apple yet (see the note at the bottom). Click **Done**, then:
-   * Open **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** next to Production Suite.
-   * Enter your password, then click **Open**. After that it opens normally.
+1. Download the file ending in **-mac.pkg** and double-click it.
+2. macOS says it "can't verify" the installer. That's because it isn't registered
+   with Apple yet (see the note at the bottom). Click **Done**, then:
+   * Open **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** next to the installer.
+   * Enter your password if asked.
+3. Click **Continue** and **Install**. Production Suite goes straight into **Applications**
+   and opens normally from there (Launchpad, Spotlight or the Applications folder).
 
 **Video inputs (capture cards / cameras):** the first time you add one, macOS asks
 “Production Suite would like to access the camera” — click **Allow**. If you clicked

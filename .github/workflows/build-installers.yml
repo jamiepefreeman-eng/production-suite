@@ -31,8 +31,9 @@ jobs:
       matrix:
         include:
           # One Mac app that runs natively on both Apple Silicon (M1-M4) and Intel Macs.
+          # Only the .app is built here; the next steps wrap it in a .pkg installer.
           - platform: macos-latest
-            args: --target universal-apple-darwin
+            args: --target universal-apple-darwin --bundles app
             rust_targets: aarch64-apple-darwin,x86_64-apple-darwin
           - platform: windows-latest
             args: ""
@@ -61,6 +62,7 @@ jobs:
         run: cargo test -p suite-core
 
       - name: Build installers and publish the Release
+        id: tauri
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -70,9 +72,35 @@ jobs:
           releaseName: Production Suite v__VERSION__
           releaseBody: |
             Download the installer for your computer below (under "Assets"):
-            * Mac: the file ending in .dmg
+            * Mac: the file ending in **-mac.pkg** (Apple Silicon and Intel). Ignore the .app.tar.gz.
             * Windows: the file ending in -setup.exe (or the .msi)
             First-time opening steps are in INSTALL.md in the project.
           releaseDraft: false
           prerelease: true
           args: ${{ matrix.args }}
+
+      # Wrap the Mac app in a .pkg installer: double-click, Continue, Install, and the app
+      # lands straight in Applications (no disk image to drag from or eject).
+      - name: Build the Mac .pkg installer and add it to the Release
+        if: runner.os == 'macOS'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.tauri.outputs.appVersion }}
+        run: |
+          set -euo pipefail
+          APP="$(find . -type d -path '*/target/*/bundle/macos/*.app' -not -path '*/node_modules/*' -prune | head -n 1)"
+          if [ -z "$APP" ]; then echo "Mac app not found"; exit 1; fi
+          echo "Packaging $APP (v$VERSION)"
+          rm -rf pkgroot && mkdir pkgroot
+          ditto "$APP" "pkgroot/Production Suite.app"
+          # Always install into /Applications, even if another copy of the app exists elsewhere
+          # (macOS would otherwise "relocate" the install onto that other copy).
+          pkgbuild --analyze --root pkgroot component.plist
+          plutil -replace 0.BundleIsRelocatable -bool false component.plist
+          pkgbuild --root pkgroot --component-plist component.plist \
+            --identifier app.productionsuite.desktop.pkg --version "$VERSION" \
+            --install-location /Applications component.pkg
+          productbuild --synthesize --package component.pkg distribution.xml
+          sed -i '' 's#<installer-gui-script minSpecVersion="[0-9]*">#&<title>Production Suite</title>#' distribution.xml
+          productbuild --distribution distribution.xml --package-path . "Production-Suite-$VERSION-mac.pkg"
+          gh release upload "v$VERSION" "Production-Suite-$VERSION-mac.pkg" --clobber
