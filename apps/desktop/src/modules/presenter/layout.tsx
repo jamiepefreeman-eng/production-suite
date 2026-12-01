@@ -17,18 +17,18 @@ export interface Layout {
   collapsed: Record<string, boolean>;
 }
 
-const KEY = "presenter.layout.v2";
+const KEY = "presenter.layout.v3";
 const DEFAULT: Layout = {
   leftW: 260,
   rightW: 340,
   leftHidden: false,
   rightHidden: false,
   weights: {
-    library: 3,
-    services: 1.2,
+    library: 4.5,
+    services: 1,
     service: 2.2,
-    media: 1.6,
-    live: 2,
+    media: 1.4,
+    live: 6,
     tabs: 3,
   },
   collapsed: {},
@@ -59,6 +59,12 @@ export function useLayout() {
       /* storage unavailable: fine */
     }
   }, [layout]);
+  // ⚙ Settings › Views › "Reset Presenter layout".
+  useEffect(() => {
+    const reset = () => setLayout(DEFAULT);
+    window.addEventListener("presenter-layout-reset", reset);
+    return () => window.removeEventListener("presenter-layout-reset", reset);
+  }, []);
   const update = (patch: Partial<Layout> | ((l: Layout) => Partial<Layout>)) =>
     setLayout((l) => ({
       ...l,

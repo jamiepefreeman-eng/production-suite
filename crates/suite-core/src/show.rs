@@ -143,6 +143,62 @@ pub struct Show {
     pub ccli: CcliSettings,
     /// MIDI from a playback app (MultiTracks Playback, Loop Community Prime) or a controller → Presenter.
     pub midi_triggers: Vec<MidiTrigger>,
+    /// Lighting › Show: the running order of lighting cues (GO / Back).
+    pub cue_list: Vec<CueListEntry>,
+    /// Presenter outputs (projector, TV, stage display, stream), each with its own theme.
+    /// Empty in old show files: the app uses `ScreenOutput::defaults()`.
+    pub screens: Vec<ScreenOutput>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
+pub enum ScreenKind {
+    /// Slides as the congregation sees them.
+    #[default]
+    Audience,
+    /// Confidence monitor: current + next slide, clock, timers.
+    Stage,
+    /// For a livestream: lower-third text over a see-through background.
+    Stream,
+}
+
+/// One output screen. Which display it opens on is chosen per computer (app settings).
+#[derive(Debug, Clone, PartialEq, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(default))]
+pub struct ScreenOutput {
+    pub id: u32,
+    pub name: String,
+    pub kind: ScreenKind,
+    /// Theme name used on this screen instead of each presentation's own ("" = the presentation's).
+    pub theme: String,
+}
+
+impl ScreenOutput {
+    pub fn defaults() -> Vec<ScreenOutput> {
+        vec![
+            ScreenOutput { id: 1, name: "Audience".into(), kind: ScreenKind::Audience, theme: String::new() },
+            ScreenOutput { id: 2, name: "Stage".into(), kind: ScreenKind::Stage, theme: String::new() },
+            ScreenOutput { id: 3, name: "Stream".into(), kind: ScreenKind::Stream, theme: String::new() },
+        ]
+    }
+}
+
+/// One step of the lighting cue list: several programmed scenes (and effects) at once.
+#[derive(Debug, Clone, PartialEq, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(default))]
+pub struct CueListEntry {
+    pub id: u32,
+    pub name: String,
+    /// Recorded scenes (lighting cues) combined in this order — later ones win where they overlap.
+    pub scenes: Vec<u32>,
+    /// Effects running during this cue (others started by the cue list stop).
+    pub effects: Vec<u32>,
+    /// Fade into this cue, ms.
+    pub fade_ms: u32,
+    pub notes: String,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -221,6 +277,10 @@ pub enum ShowItemKind {
     Release,
     /// Button: lights follow the screen background (runs in the app window).
     MatchBackground,
+    /// Button: next cue in the cue list.
+    CueListGo,
+    /// Button: previous cue in the cue list.
+    CueListBack,
 }
 
 impl ShowItemKind {

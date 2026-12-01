@@ -90,6 +90,14 @@ fn write_typescript_contract() {
     show.show_page.items[1].color = "#ff8800".into();
     show.lyric_follow.mode = suite_core::presenter::follow::FollowMode::Auto;
     show.libraries = vec!["Christmas".into()];
+    show.cue_list = vec![suite_core::show::CueListEntry { id: 10, name: "Walk-in".into(), scenes: vec![1, 2], effects: vec![1], fade_ms: 3000, notes: "doors".into() }];
+    show.screens.push(suite_core::show::ScreenOutput { id: 4, name: "Lobby TV".into(), kind: suite_core::show::ScreenKind::Audience, theme: "Worship".into() });
+    {
+        let n = show.show_page.items.len() as u32;
+        for (i, kind) in [suite_core::show::ShowItemKind::CueListGo, suite_core::show::ShowItemKind::CueListBack].into_iter().enumerate() {
+            show.show_page.items.push(suite_core::show::ShowItem { id: 100 + n + i as u32, kind, label: String::new(), color: String::new(), midi: None });
+        }
+    }
     show.ccli = suite_core::show::CcliSettings { license: "1234567".into(), footer: suite_core::show::CcliFooter::First };
     show.presentations[2].authors = "John Newton".into();
     show.presentations[2].copyright = "Public Domain".into();
@@ -241,6 +249,9 @@ fn write_typescript_contract() {
         Command::SetFixtureState { fixtures: vec![1, 2], state: state.clone() },
         Command::MergeProgrammer { look: look.clone() },
         Command::SetEffect { effect: 1, on: true },
+        Command::CueListGo,
+        Command::CueListBack,
+        Command::CueListJump { entry: 10 },
         Command::GroupMaster { group: "Back Wall".into(), level: 0.5 },
         Command::TriggerShowItem { item: 1, value: 1.0 },
         Command::MidiInput { message: MidiMessage::NoteOn { channel: 1, note: 36, velocity: 100 } },
@@ -267,6 +278,8 @@ fn write_typescript_contract() {
         Event::SceneBuilt { applied: vec!["a".into()], issues: vec!["b".into()], unknown: vec!["c".into()] },
         Event::BlackoutChanged { on: false },
         Event::EffectsChanged { active: vec![1, 2] },
+        Event::CueListChanged { entry: Some(10) },
+        Event::CueListChanged { entry: None },
         Event::MastersChanged { grand_master: 0.8, groups: vec![GroupLevel { group: "Back Wall".into(), level: 0.5 }] },
         Event::MidiReceived { message: MidiMessage::ControlChange { channel: 1, controller: 1, value: 0 } },
         Event::ToggleMatchBackground,
@@ -305,6 +318,7 @@ fn write_typescript_contract() {
             grand_master: 1.0,
             group_levels: vec![GroupLevel { group: "Front Wash".into(), level: 0.7 }],
             blackout: false,
+            cue_list_entry: Some(10),
         },
     );
     let follow_input = crate::lyric_follow::FollowInput { device: "X32".into(), channel: 3, model: "/m/ggml-base.en.bin".into(), gate_db: -45.0 };
@@ -380,6 +394,7 @@ fn write_typescript_contract() {
             &crate::pco::PcoPlanImport { title: "Advent".into(), dates: "Dec 7".into(), items: vec![item(K::Song), item(K::Header), item(K::Item), item(K::Media)] },
         );
     }
+    o.add("screenMonitors", "Record<string, number>", &std::collections::BTreeMap::from([(1u32, 1usize)]));
     o.add(
         "recentShows",
         "T.RecentShow[]",

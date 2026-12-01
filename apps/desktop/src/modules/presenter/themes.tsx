@@ -89,7 +89,15 @@ export default function ThemeEditor({ show, startWith, onClose }: { show: Show; 
                 <label className="inline"><input type="checkbox" checked={t.shadow} onChange={(e) => void edit({ shadow: e.target.checked })} /> Shadow</label>
               </div>
               <label>Background colour</label>
-              <input type="color" value={t.background_color.slice(0, 7)} onChange={(e) => void edit({ background_color: e.target.value })} />
+              <div className="row">
+                <label className="inline" title="No colour: the screen stays see-through (black on a projector, keyable on a stream) until a background is put up">
+                  <input type="checkbox" checked={!t.background_color || t.background_color === "transparent"} onChange={(e) => void edit({ background_color: e.target.checked ? "" : "#000000" })} />
+                  None (transparent)
+                </label>
+                {t.background_color && t.background_color !== "transparent" && (
+                  <input type="color" value={t.background_color.slice(0, 7)} onChange={(e) => void edit({ background_color: e.target.value })} />
+                )}
+              </div>
               <label>Background media</label>
               <select value={t.background_media ?? ""} onChange={(e) => void edit({ background_media: e.target.value ? Number(e.target.value) : null })}>
                 <option value="">None</option>

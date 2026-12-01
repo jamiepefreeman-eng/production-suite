@@ -19,6 +19,8 @@ pub struct Settings {
     pub recent_shows: Vec<RecentShow>,
     /// Planning Center Personal Access Token.
     pub pco: Option<crate::pco::PcoCredentials>,
+    /// Which display each output screen opens on, on this computer (screen id → monitor index).
+    pub screen_monitors: std::collections::BTreeMap<u32, usize>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]

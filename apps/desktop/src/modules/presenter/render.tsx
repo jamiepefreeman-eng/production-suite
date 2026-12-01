@@ -17,7 +17,7 @@ export const DEFAULT_THEME: Theme = {
   uppercase: false,
   shadow: true,
   position: "center",
-  background_color: "#0b1020",
+  background_color: "",
   background_media: null,
   dim: 0,
 };

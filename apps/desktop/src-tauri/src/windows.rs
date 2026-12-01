@@ -38,16 +38,25 @@ pub fn list_monitors(app: AppHandle) -> Result<Vec<MonitorInfo>, String> {
         .collect())
 }
 
-/// `kind`: "audience" | "stage" | "stream". Async: creating windows from a sync
+/// Open (or, if open, close) an output window. `kind`: "audience" | "stage" | "stream";
+/// `screen`: the `Show.screens` id (its theme, its name). Async: creating windows from a sync
 /// command can deadlock on Windows.
 #[tauri::command]
-pub async fn open_output_window(app: AppHandle, kind: String, monitor: Option<usize>) -> Result<(), String> {
-    let label = format!("output-{kind}");
+pub async fn open_output_window(app: AppHandle, kind: String, monitor: Option<usize>, screen: Option<u32>, name: Option<String>) -> Result<(), String> {
+    let kind: String = kind.chars().filter(|c| c.is_ascii_alphabetic()).collect();
+    let label = match screen {
+        Some(id) => format!("output-{id}"),
+        None => format!("output-{kind}"),
+    };
     if let Some(w) = app.get_webview_window(&label) {
         return w.close().map_err(|e| e.to_string());
     }
-    let mut b = WebviewWindowBuilder::new(&app, &label, WebviewUrl::App(format!("index.html#output={kind}").into()))
-        .title(format!("Output — {kind}"))
+    let url = match screen {
+        Some(id) => format!("index.html#output={kind}&screen={id}"),
+        None => format!("index.html#output={kind}"),
+    };
+    let mut b = WebviewWindowBuilder::new(&app, &label, WebviewUrl::App(url.into()))
+        .title(format!("Output — {}", name.unwrap_or(kind)))
         .decorations(monitor.is_none())
         .inner_size(1280.0, 720.0);
     if let Some(i) = monitor {
@@ -64,6 +73,12 @@ pub async fn open_output_window(app: AppHandle, kind: String, monitor: Option<us
         let _ = w.set_fullscreen(true);
     }
     Ok(())
+}
+
+/// Which output windows are open (their `Show.screens` ids).
+#[tauri::command]
+pub fn open_outputs(app: AppHandle) -> Vec<u32> {
+    app.webview_windows().keys().filter_map(|l| l.strip_prefix("output-")?.parse().ok()).collect()
 }
 
 /// `module`: "presenter" | "lighting" | "audio" | "visualizer"

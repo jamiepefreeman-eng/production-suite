@@ -4,9 +4,11 @@ import { pushLog, send, useEngine } from "./shared/store";
 import { MODULES } from "./modules/registry";
 import AudioLayer from "./shared/AudioLayer";
 import { listenForRemoteToggle } from "./shared/bgmatch";
+import Settings from "./shell/Settings";
 
 export default function App() {
   const [active, setActive] = useState<ModuleId>("presenter");
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const eng = useEngine();
 
   // MIDI / show-page "match background" (the sampler runs in this window).
@@ -67,7 +69,7 @@ export default function App() {
         <nav className="module-tabs">
           {(Object.keys(MODULES) as ModuleId[]).map((id) => (
             <div key={id} className={`module-tab ${id === active ? "on" : ""}`} data-module={id}>
-              <button className="tab-main" onClick={() => setActive(id)} title={`${MODULES[id].label} (⌘/Ctrl+${MODULES[id].key})`}>
+              <button className="tab-main" onClick={() => (setActive(id), setSettingsOpen(false))} title={`${MODULES[id].label} (⌘/Ctrl+${MODULES[id].key})`}>
                 <span className="tab-icon">{MODULES[id].icon}</span>
                 {MODULES[id].label}
               </button>
@@ -90,6 +92,9 @@ export default function App() {
             <button onClick={saveFile} title="Save show">Save</button>
             <button onClick={() => api.newDemoShow()} title="Load the demo show">Demo</button>
           </div>
+          <button className={`settings-btn ${settingsOpen ? "on" : ""}`} onClick={() => setSettingsOpen(!settingsOpen)} title="Settings: screens, views, inputs, outputs, audio, accounts">
+            ⚙
+          </button>
           <button className={eng.blackout ? "danger on" : "danger"} onClick={() => send({ type: "blackout", on: !eng.blackout })}>
             {eng.blackout ? "BLACKOUT" : "Blackout"}
           </button>
@@ -106,7 +111,15 @@ export default function App() {
           </div>
         )}
         {eng.error && <div className="banner warn">{eng.error}</div>}
-        {eng.show ? (
+        {eng.show && settingsOpen ? (
+          <Settings
+            onClose={() => setSettingsOpen(false)}
+            openModule={(m) => {
+              setActive(m);
+              setSettingsOpen(false);
+            }}
+          />
+        ) : eng.show ? (
           <Active />
         ) : (
           <div className="splash">

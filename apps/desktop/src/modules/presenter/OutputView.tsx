@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useEngine } from "../../shared/store";
+import { screensOf } from "../../shared/screens";
 import { CountdownText, DEFAULT_THEME, SlideRender, ccliFooter, liveProps, mediaById, slideBackground, slideElements, slideMedia, themeFor, useNow } from "./render";
 
 type Kind = "audience" | "stage" | "stream";
@@ -13,8 +14,11 @@ function Clock() {
 }
 
 /** Full-window output (opened by the Presenter on another display). */
-export default function OutputView({ kind }: { kind: Kind }) {
+export default function OutputView({ kind, screen }: { kind: Kind; screen?: number }) {
   const { live, show, layers } = useEngine();
+  // This screen's own theme (Settings › Screens), if it has one.
+  const screenTheme = show && screen != null ? screensOf(show).find((s) => s.id === screen)?.theme : "";
+  const override = screenTheme ? show?.themes.find((t) => t.name === screenTheme) : undefined;
 
   useEffect(() => {
     document.body.classList.add("output-body", `output-${kind}`);
@@ -46,7 +50,7 @@ export default function OutputView({ kind }: { kind: Kind }) {
   }
 
   // With no slide live (Clear Slide) only the media layer stays up, like ProPresenter.
-  const theme = live ? themeFor(show, live.presentation) : { ...DEFAULT_THEME, background_color: "#000000" };
+  const theme = live ? (override ?? themeFor(show, live.presentation)) : { ...DEFAULT_THEME, background_color: "" };
   const slide = show?.presentations.find((p) => p.id === live?.presentation)?.slides.find((s) => s.id === live?.slide);
   // Media layer wins; then media dragged onto the live slide; then the theme's background.
   const background = mediaById(show, layers.media) ?? (live ? (slideMedia(show, slide) ?? slideBackground(show, theme, null)) : null);

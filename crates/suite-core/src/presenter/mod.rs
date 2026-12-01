@@ -115,7 +115,9 @@ impl Default for Theme {
             uppercase: false,
             shadow: true,
             position: TextPosition::Center,
-            background_color: "#0b1020".into(),
+            // No colour: the output stays see-through (black on a projector, keyable on a stream)
+            // until a background is put up.
+            background_color: String::new(),
             background_media: None,
             dim: 0.0,
         }

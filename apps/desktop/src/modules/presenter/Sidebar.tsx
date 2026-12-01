@@ -179,7 +179,6 @@ export function LibraryBody({
   setActiveLib: (l: string) => void;
 }) {
   const [q, setQ] = useState("");
-  const [open, setOpen] = useState<Record<string, boolean>>({});
   const [naming, setNaming] = useState<{
     old: string | null;
     text: string;
@@ -251,63 +250,69 @@ export function LibraryBody({
           onBlur={saveName}
         />
       )}
-      <div className="pp-lib-groups">
-        {names.map((name) => {
-          const inLib = items.filter((p) => libraryOf(p) === name);
-          if (q && inLib.length === 0) return null;
-          const isOpen = q
-            ? true
-            : (open[name] ?? (name === activeLib || inLib.length <= 6));
-          return (
-            <LibraryGroup
-              key={name}
-              name={name}
-              items={inLib}
-              open={isOpen}
-              active={name === activeLib}
-              custom={!BUILT_IN_LIBRARIES.includes(name)}
-              selected={selected}
-              onToggle={() => {
-                setOpen((o) => ({ ...o, [name]: !isOpen }));
-                setActiveLib(name);
-              }}
-              onSelect={onSelect}
-              onRename={() => setNaming({ old: name, text: name })}
-              onRemove={() => removeLibrary(name)}
-            />
-          );
-        })}
+      <div className="pp-lib-heads">
+        {names.map((name) => (
+          <LibraryHead
+            key={name}
+            name={name}
+            count={show.presentations.filter((p) => p.kind !== "header" && libraryOf(p) === name).length}
+            active={!q && name === activeLib}
+            custom={!BUILT_IN_LIBRARIES.includes(name)}
+            onOpen={() => {
+              setQ("");
+              setActiveLib(name);
+            }}
+            onRename={() => setNaming({ old: name, text: name })}
+            onRemove={() => removeLibrary(name)}
+          />
+        ))}
+      </div>
+      <div className="pp-lib-open">
+        <div className="pp-lib-open-title">
+          {q ? (
+            <>
+              🔍 Results for “{q}” <small>{items.length}</small>
+            </>
+          ) : (
+            <>
+              {libIcon(activeLib)} {activeLib} <small>{items.filter((p) => libraryOf(p) === activeLib).length}</small>
+            </>
+          )}
+        </div>
+        <ul className="pp-list">
+          {(q ? items : items.filter((p) => libraryOf(p) === activeLib)).map((p) => (
+            <LibraryRow key={p.id} p={p} selected={p.id === selected} onSelect={onSelect} where={q ? libraryOf(p) : undefined} />
+          ))}
+          {!q && items.every((p) => libraryOf(p) !== activeLib) && <li className="muted hint">Empty — drag presentations onto “{activeLib}” above</li>}
+          {q && items.length === 0 && <li className="muted hint">Nothing matches “{q}”</li>}
+        </ul>
       </div>
     </div>
   );
 }
 
-function LibraryGroup({
+const libIcon = (name: string) => (name === "Songs" ? "♫" : name === "Scripture" ? "✝" : name === "Default" ? "▤" : "▣");
+
+/** A library's name: click to open it below; drop a presentation on it to file it there. */
+function LibraryHead({
   name,
-  items,
-  open,
+  count,
   active,
   custom,
-  selected,
-  onToggle,
-  onSelect,
+  onOpen,
   onRename,
   onRemove,
 }: {
   name: string;
-  items: Presentation[];
-  open: boolean;
+  count: number;
   active: boolean;
   custom: boolean;
-  selected: number | null;
-  onToggle: () => void;
-  onSelect: (id: number) => void;
+  onOpen: () => void;
   onRename: () => void;
   onRemove: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [over, setOver] = useState(false);
-  // Drag a presentation onto a library to file it there.
   useDropTarget(ref, ["library-item"], {
     onOver: () => setOver(true),
     onLeave: () => setOver(false),
@@ -315,77 +320,51 @@ function LibraryGroup({
       setOver(false);
       void updateShow((d) => {
         const x = d.presentations.find((y) => y.id === p.data);
-        if (x)
-          x.library =
-            BUILT_IN_LIBRARIES.includes(name) &&
-            libraryOf({ ...x, library: "" }) === name
-              ? ""
-              : name;
+        if (x) x.library = BUILT_IN_LIBRARIES.includes(name) && libraryOf({ ...x, library: "" }) === name ? "" : name;
       });
     },
   });
   return (
-    <div ref={ref} className={`pp-lib-group ${over ? "drop-over" : ""}`}>
-      <div
-        className={`pp-lib-head ${active ? "active" : ""}`}
-        onClick={onToggle}
-        title="Click to open / close · drop a presentation here to file it"
-      >
-        <span className="pp-lib-chev">{open ? "▾" : "▸"}</span>
-        <span className="pp-lib-icon">
-          {name === "Songs" ? "♫" : name === "Scripture" ? "✝" : "▤"}
-        </span>
-        <span className="grow ellipsis">{name}</span>
-        <small className="muted">{items.length}</small>
-        {custom && (
-          <>
-            <button
-              className="icon"
-              title="Rename library"
-              onClick={(e) => {
-                e.stopPropagation();
-                onRename();
-              }}
-            >
-              ✎
-            </button>
-            <button
-              className="icon"
-              title="Remove library (keeps its presentations)"
-              onClick={(e) => {
-                e.stopPropagation();
-                onRemove();
-              }}
-            >
-              ✕
-            </button>
-          </>
-        )}
-      </div>
-      {open && (
-        <ul className="pp-list">
-          {items.map((p) => (
-            <LibraryRow
-              key={p.id}
-              p={p}
-              selected={p.id === selected}
-              onSelect={onSelect}
-            />
-          ))}
-          {items.length === 0 && (
-            <li className="muted hint">Empty — drag presentations here</li>
-          )}
-        </ul>
+    <div ref={ref} className={`pp-lib-head ${active ? "active" : ""} ${over ? "drop-over" : ""}`} onClick={onOpen} title="Open this library · drop a presentation here to file it">
+      <span className="pp-lib-icon">{libIcon(name)}</span>
+      <span className="grow ellipsis">{name}</span>
+      <span className="pp-lib-count">{count}</span>
+      {custom && (
+        <>
+          <button
+            className="icon"
+            title="Rename library"
+            onClick={(e) => {
+              e.stopPropagation();
+              onRename();
+            }}
+          >
+            ✎
+          </button>
+          <button
+            className="icon"
+            title="Remove library (keeps its presentations)"
+            onClick={(e) => {
+              e.stopPropagation();
+              onRemove();
+            }}
+          >
+            ✕
+          </button>
+        </>
       )}
     </div>
   );
 }
 
 function LibraryRow({
+  where,
   p,
   selected,
   onSelect,
 }: {
+  /** Search results: which library it's in. */
+  where?: string;
   p: Presentation;
   selected: boolean;
   onSelect: (id: number) => void;
@@ -401,6 +380,7 @@ function LibraryRow({
     >
       <span className={`kind-dot ${p.kind}`} />
       <span className="grow ellipsis">{p.title}</span>
+      {where && <small className="pp-lib-where">{where}</small>}
       <small>{p.slides.length}</small>
       <button
         className="icon"

@@ -247,7 +247,7 @@ dark rounded square (`npx tauri icon <1024px png>`); `public/brand/mark.png` is 
    Services (`Settings.recent_shows`, `recent_shows`/`forget_recent_show`; clicking one saves the open show first
    if it has a file, else confirms, then `open_show`), Service (running order), Media folders. Both side columns
    are `presenter/layout.tsx` PaneColumns: width handles, drag bars between sections, ▾ fold, toolbar ◧/◨ hide;
-   remembered in localStorage `presenter.layout.v2`. Still to do: scripture library, media transport (play/pause/scrub),
+   remembered in localStorage `presenter.layout.v3`. Still to do: scripture library, media transport (play/pause/scrub),
    stage display layouts, native NDI (now via NDI Tools "NDI Webcam"), CCLI report.
    Older notes: themes/backgrounds (images + video loops), media playback, scripture library
    (public-domain KJV/WEB bundled; others need licences), arrangements (V1 C V2 C B C), stage display

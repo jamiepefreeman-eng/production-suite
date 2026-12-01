@@ -82,6 +82,10 @@ pub enum Command {
     MergeProgrammer { look: Look },
     /// Start / stop an effect.
     SetEffect { effect: u32, on: bool },
+    /// Lighting cue list: next step / previous step / a particular step (by id).
+    CueListGo,
+    CueListBack,
+    CueListJump { entry: u32 },
     /// Brightness of one group (0..1), on top of everything else.
     GroupMaster { group: String, level: f32 },
     /// A show-page button pressed (`value` 1) or fader moved (`value` 0..1).
@@ -117,6 +121,8 @@ pub enum Event {
     BlackoutChanged { on: bool },
     /// Which effects are running.
     EffectsChanged { active: Vec<u32> },
+    /// The cue list moved to this step (id), or left it (`None`).
+    CueListChanged { entry: Option<u32> },
     /// Grand master and group levels.
     MastersChanged { grand_master: f32, groups: Vec<GroupLevel> },
     /// Every MIDI message, for "MIDI learn".
@@ -168,6 +174,9 @@ pub struct Engine {
     fade: Option<Fade>,
     last_output: DmxFrame,
     active_effects: Vec<u32>,
+    /// Where the cue list is (index into show.cue_list) and the effects it started.
+    cue_list_pos: Option<usize>,
+    cue_list_effects: Vec<u32>,
     group_levels: BTreeMap<String, f32>,
     /// Effects run on time since the engine started.
     epoch: Option<Instant>,
@@ -189,10 +198,55 @@ impl Engine {
             fade: None,
             last_output: DmxFrame::default(),
             active_effects: Vec::new(),
+            cue_list_pos: None,
+            cue_list_effects: Vec::new(),
             group_levels: BTreeMap::new(),
             epoch: None,
             midi_last: BTreeMap::new(),
         }
+    }
+
+    /// The cue list step that's live (its id).
+    pub fn cue_list_entry(&self) -> Option<u32> {
+        self.cue_list_pos.and_then(|i| self.show.cue_list.get(i)).map(|e| e.id)
+    }
+
+    /// Run cue list step `i`: its scenes merged (later wins), its fade, its effects.
+    fn go_cue_list(&mut self, i: usize, now: Instant, ev: &mut Vec<Event>) {
+        let Some(entry) = self.show.cue_list.get(i).cloned() else {
+            ev.push(warn("The cue list has no more cues"));
+            return;
+        };
+        let mut look = Look::default();
+        for id in &entry.scenes {
+            match self.show.cue(*id) {
+                Some(c) => look = look.merged(&c.look),
+                None => ev.push(warn(format!("Cue list “{}”: scene #{id} was deleted", entry.name))),
+            }
+        }
+        self.start_fade(now, entry.fade_ms);
+        self.playback = look;
+        self.active_cue = entry.scenes.last().copied().filter(|_| entry.scenes.len() == 1);
+        self.blackout = false;
+        if !self.programmer.is_empty() {
+            self.programmer.clear();
+            ev.push(Event::ProgrammerChanged { look: self.programmer.clone() });
+        }
+        // Effects: stop the ones the previous step started, start this step's.
+        let before = self.active_effects.clone();
+        self.active_effects.retain(|e| !self.cue_list_effects.contains(e) || entry.effects.contains(e));
+        for e in &entry.effects {
+            if self.show.effects.iter().any(|x| x.id == *e) && !self.active_effects.contains(e) {
+                self.active_effects.push(*e);
+            }
+        }
+        self.cue_list_effects = entry.effects.clone();
+        if before != self.active_effects {
+            ev.push(Event::EffectsChanged { active: self.active_effects.clone() });
+        }
+        self.cue_list_pos = Some(i);
+        ev.push(Event::CueListChanged { entry: Some(entry.id) });
+        ev.push(Event::CueFired { cue: entry.id, name: entry.name });
     }
 
     pub fn active_effects(&self) -> &[u32] {
@@ -271,6 +325,8 @@ impl Engine {
                 }
             }
             ShowItemKind::MatchBackground => ev.push(Event::ToggleMatchBackground),
+            ShowItemKind::CueListGo => self.handle(Command::CueListGo, now).into_iter().for_each(|e| ev.push(e)),
+            ShowItemKind::CueListBack => self.handle(Command::CueListBack, now).into_iter().for_each(|e| ev.push(e)),
         }
     }
 
@@ -453,6 +509,9 @@ impl Engine {
                 self.start_fade(now, 1000);
                 self.playback.clear();
                 self.active_cue = None;
+                if self.cue_list_pos.take().is_some() {
+                    ev.push(Event::CueListChanged { entry: None });
+                }
                 ev.push(Event::CueReleased);
             }
             Command::Blackout { on } => {
@@ -465,6 +524,18 @@ impl Engine {
                 ev.push(self.masters_changed());
             }
             Command::SetEffect { effect, on } => self.set_effect(effect, on, &mut ev),
+            Command::CueListGo => {
+                let i = self.cue_list_pos.map_or(0, |p| p + 1);
+                self.go_cue_list(i, now, &mut ev);
+            }
+            Command::CueListBack => match self.cue_list_pos {
+                Some(p) if p > 0 => self.go_cue_list(p - 1, now, &mut ev),
+                _ => ev.push(warn("Already at the first cue")),
+            },
+            Command::CueListJump { entry } => match self.show.cue_list.iter().position(|e| e.id == entry) {
+                Some(i) => self.go_cue_list(i, now, &mut ev),
+                None => ev.push(warn(format!("No cue list entry #{entry}"))),
+            },
             Command::GroupMaster { group, level } => {
                 self.group_levels.insert(group, level.clamp(0.0, 1.0));
                 ev.push(self.masters_changed());
@@ -797,6 +868,46 @@ mod tests {
         let gm = item_id(&e, |k| matches!(k, ShowItemKind::GroupMaster { .. }));
         let ev = e.handle(super::Command::TriggerShowItem { item: gm, value: 0.25 }, now);
         assert!(ev.iter().any(|x| matches!(x, super::Event::MastersChanged { groups, .. } if groups[0].level == 0.25)));
+    }
+
+    #[test]
+    fn cue_list_combines_scenes_and_steps() {
+        use crate::show::CueListEntry;
+        let mut show = crate::demo::demo_show();
+        assert!(show.cues.len() >= 3 && !show.effects.is_empty());
+        let (c1, c2, c3) = (show.cues[0].id, show.cues[1].id, show.cues[2].id);
+        show.cue_list = vec![
+            CueListEntry { id: 10, name: "Walk-in".into(), scenes: vec![c1], effects: vec![1], fade_ms: 3000, notes: "doors open".into() },
+            CueListEntry { id: 11, name: "Song 1".into(), scenes: vec![c2, c3], effects: vec![], fade_ms: 0, notes: String::new() },
+        ];
+        let mut e = super::Engine::new(show);
+        let now = std::time::Instant::now();
+        let ev = e.handle(super::Command::CueListGo, now);
+        assert!(ev.iter().any(|x| matches!(x, super::Event::CueListChanged { entry: Some(10) })));
+        assert_eq!(e.cue_list_entry(), Some(10));
+        assert_eq!(e.active_effects(), &[1], "the step's effect runs");
+        e.handle(super::Command::CueListGo, now);
+        assert_eq!(e.cue_list_entry(), Some(11));
+        assert!(e.active_effects().is_empty(), "stopped when the next step doesn't have it");
+        // Both scenes are in the look: every fixture either scene sets.
+        let mut want: Vec<u32> = e.show.cues[1].look.fixtures.keys().chain(e.show.cues[2].look.fixtures.keys()).copied().collect();
+        want.sort();
+        want.dedup();
+        assert_eq!(e.playback.fixtures.keys().copied().collect::<Vec<_>>(), want);
+        // Scene 3 wins where both set a fixture.
+        for (id, st) in &e.show.cues[2].look.fixtures {
+            assert_eq!(e.playback.fixtures[id].merged(st), e.playback.fixtures[id]);
+        }
+        // Past the end: warning, stays put. Back / jump work.
+        let ev = e.handle(super::Command::CueListGo, now);
+        assert!(ev.iter().any(|x| matches!(x, super::Event::Log { .. })));
+        assert_eq!(e.cue_list_entry(), Some(11));
+        e.handle(super::Command::CueListBack, now);
+        assert_eq!(e.cue_list_entry(), Some(10));
+        e.handle(super::Command::CueListJump { entry: 11 }, now);
+        assert_eq!(e.cue_list_entry(), Some(11));
+        e.handle(super::Command::ReleaseCue, now);
+        assert_eq!(e.cue_list_entry(), None);
     }
 
     #[test]

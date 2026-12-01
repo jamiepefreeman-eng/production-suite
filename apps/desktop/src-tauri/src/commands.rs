@@ -35,6 +35,7 @@ pub struct EngineStatus {
     pub grand_master: f32,
     pub group_levels: Vec<suite_core::engine::GroupLevel>,
     pub blackout: bool,
+    pub cue_list_entry: Option<u32>,
 }
 
 #[tauri::command]
@@ -50,6 +51,7 @@ pub fn engine_status(state: S<'_>) -> EngineStatus {
         grand_master: e.grand_master(),
         group_levels: e.group_levels(),
         blackout: e.blackout(),
+        cue_list_entry: e.cue_list_entry(),
     }
 }
 
@@ -153,4 +155,21 @@ pub fn dmx_output_status(state: S<'_>) -> (Vec<OutputStatus>, Vec<String>) {
         .map(|o| OutputStatus { name: o.sink.name(), show_universe: o.show_universe, error: o.last_error.clone() })
         .collect();
     (outs, state.output_errors.lock().unwrap().clone())
+}
+
+/// Which display each output screen opens on (this computer).
+#[tauri::command]
+pub fn screen_monitors(state: S<'_>) -> std::collections::BTreeMap<u32, usize> {
+    state.settings.lock().unwrap().screen_monitors.clone()
+}
+
+/// Choose the display for an output screen (`None` = open in a window).
+#[tauri::command]
+pub fn set_screen_monitor(app: tauri::AppHandle, state: S<'_>, screen: u32, monitor: Option<usize>) -> Result<(), String> {
+    let mut s = state.settings.lock().unwrap();
+    match monitor {
+        Some(m) => s.screen_monitors.insert(screen, m),
+        None => s.screen_monitors.remove(&screen),
+    };
+    s.save(&app)
 }

@@ -1854,7 +1854,7 @@ export const show: T.Show = {
       "uppercase": false,
       "shadow": true,
       "position": "center",
-      "background_color": "#0b1020",
+      "background_color": "",
       "background_media": null,
       "dim": 0.0
     },
@@ -1867,7 +1867,7 @@ export const show: T.Show = {
       "uppercase": true,
       "shadow": true,
       "position": "center",
-      "background_color": "#1a0b2e",
+      "background_color": "",
       "background_media": null,
       "dim": 0.0
     },
@@ -1880,7 +1880,7 @@ export const show: T.Show = {
       "uppercase": false,
       "shadow": true,
       "position": "center",
-      "background_color": "#14110d",
+      "background_color": "",
       "background_media": null,
       "dim": 0.0
     },
@@ -1893,7 +1893,7 @@ export const show: T.Show = {
       "uppercase": false,
       "shadow": true,
       "position": "lower_third",
-      "background_color": "#00000000",
+      "background_color": "",
       "background_media": null,
       "dim": 0.0
     },
@@ -1906,7 +1906,7 @@ export const show: T.Show = {
       "uppercase": false,
       "shadow": true,
       "position": "top",
-      "background_color": "#0b1020",
+      "background_color": "",
       "background_media": 1,
       "dim": 0.0
     },
@@ -1919,7 +1919,7 @@ export const show: T.Show = {
       "uppercase": false,
       "shadow": true,
       "position": "bottom",
-      "background_color": "#0b1020",
+      "background_color": "",
       "background_media": 1,
       "dim": 0.0
     }
@@ -2821,6 +2821,24 @@ export const show: T.Show = {
         "label": "",
         "color": "",
         "midi": null
+      },
+      {
+        "id": 116,
+        "kind": {
+          "type": "cue_list_go"
+        },
+        "label": "",
+        "color": "",
+        "midi": null
+      },
+      {
+        "id": 117,
+        "kind": {
+          "type": "cue_list_back"
+        },
+        "label": "",
+        "color": "",
+        "midi": null
       }
     ]
   },
@@ -2935,6 +2953,47 @@ export const show: T.Show = {
           "cue": 1
         }
       }
+    }
+  ],
+  "cue_list": [
+    {
+      "id": 10,
+      "name": "Walk-in",
+      "scenes": [
+        1,
+        2
+      ],
+      "effects": [
+        1
+      ],
+      "fade_ms": 3000,
+      "notes": "doors"
+    }
+  ],
+  "screens": [
+    {
+      "id": 1,
+      "name": "Audience",
+      "kind": "audience",
+      "theme": ""
+    },
+    {
+      "id": 2,
+      "name": "Stage",
+      "kind": "stage",
+      "theme": ""
+    },
+    {
+      "id": 3,
+      "name": "Stream",
+      "kind": "stream",
+      "theme": ""
+    },
+    {
+      "id": 4,
+      "name": "Lobby TV",
+      "kind": "audience",
+      "theme": "Worship"
     }
   ]
 };
@@ -3080,6 +3139,16 @@ export const commands: T.Command[] = [
     "type": "set_effect",
     "effect": 1,
     "on": true
+  },
+  {
+    "type": "cue_list_go"
+  },
+  {
+    "type": "cue_list_back"
+  },
+  {
+    "type": "cue_list_jump",
+    "entry": 10
   },
   {
     "type": "group_master",
@@ -5013,7 +5082,7 @@ export const commands: T.Command[] = [
           "uppercase": false,
           "shadow": true,
           "position": "center",
-          "background_color": "#0b1020",
+          "background_color": "",
           "background_media": null,
           "dim": 0.0
         },
@@ -5026,7 +5095,7 @@ export const commands: T.Command[] = [
           "uppercase": true,
           "shadow": true,
           "position": "center",
-          "background_color": "#1a0b2e",
+          "background_color": "",
           "background_media": null,
           "dim": 0.0
         },
@@ -5039,7 +5108,7 @@ export const commands: T.Command[] = [
           "uppercase": false,
           "shadow": true,
           "position": "center",
-          "background_color": "#14110d",
+          "background_color": "",
           "background_media": null,
           "dim": 0.0
         },
@@ -5052,7 +5121,7 @@ export const commands: T.Command[] = [
           "uppercase": false,
           "shadow": true,
           "position": "lower_third",
-          "background_color": "#00000000",
+          "background_color": "",
           "background_media": null,
           "dim": 0.0
         },
@@ -5065,7 +5134,7 @@ export const commands: T.Command[] = [
           "uppercase": false,
           "shadow": true,
           "position": "top",
-          "background_color": "#0b1020",
+          "background_color": "",
           "background_media": 1,
           "dim": 0.0
         },
@@ -5078,7 +5147,7 @@ export const commands: T.Command[] = [
           "uppercase": false,
           "shadow": true,
           "position": "bottom",
-          "background_color": "#0b1020",
+          "background_color": "",
           "background_media": 1,
           "dim": 0.0
         }
@@ -5980,6 +6049,24 @@ export const commands: T.Command[] = [
             "label": "",
             "color": "",
             "midi": null
+          },
+          {
+            "id": 116,
+            "kind": {
+              "type": "cue_list_go"
+            },
+            "label": "",
+            "color": "",
+            "midi": null
+          },
+          {
+            "id": 117,
+            "kind": {
+              "type": "cue_list_back"
+            },
+            "label": "",
+            "color": "",
+            "midi": null
           }
         ]
       },
@@ -6094,6 +6181,47 @@ export const commands: T.Command[] = [
               "cue": 1
             }
           }
+        }
+      ],
+      "cue_list": [
+        {
+          "id": 10,
+          "name": "Walk-in",
+          "scenes": [
+            1,
+            2
+          ],
+          "effects": [
+            1
+          ],
+          "fade_ms": 3000,
+          "notes": "doors"
+        }
+      ],
+      "screens": [
+        {
+          "id": 1,
+          "name": "Audience",
+          "kind": "audience",
+          "theme": ""
+        },
+        {
+          "id": 2,
+          "name": "Stage",
+          "kind": "stage",
+          "theme": ""
+        },
+        {
+          "id": 3,
+          "name": "Stream",
+          "kind": "stream",
+          "theme": ""
+        },
+        {
+          "id": 4,
+          "name": "Lobby TV",
+          "kind": "audience",
+          "theme": "Worship"
         }
       ]
     }
@@ -7951,7 +8079,7 @@ export const commands: T.Command[] = [
           "uppercase": false,
           "shadow": true,
           "position": "center",
-          "background_color": "#0b1020",
+          "background_color": "",
           "background_media": null,
           "dim": 0.0
         },
@@ -7964,7 +8092,7 @@ export const commands: T.Command[] = [
           "uppercase": true,
           "shadow": true,
           "position": "center",
-          "background_color": "#1a0b2e",
+          "background_color": "",
           "background_media": null,
           "dim": 0.0
         },
@@ -7977,7 +8105,7 @@ export const commands: T.Command[] = [
           "uppercase": false,
           "shadow": true,
           "position": "center",
-          "background_color": "#14110d",
+          "background_color": "",
           "background_media": null,
           "dim": 0.0
         },
@@ -7990,7 +8118,7 @@ export const commands: T.Command[] = [
           "uppercase": false,
           "shadow": true,
           "position": "lower_third",
-          "background_color": "#00000000",
+          "background_color": "",
           "background_media": null,
           "dim": 0.0
         },
@@ -8003,7 +8131,7 @@ export const commands: T.Command[] = [
           "uppercase": false,
           "shadow": true,
           "position": "top",
-          "background_color": "#0b1020",
+          "background_color": "",
           "background_media": 1,
           "dim": 0.0
         },
@@ -8016,7 +8144,7 @@ export const commands: T.Command[] = [
           "uppercase": false,
           "shadow": true,
           "position": "bottom",
-          "background_color": "#0b1020",
+          "background_color": "",
           "background_media": 1,
           "dim": 0.0
         }
@@ -8918,6 +9046,24 @@ export const commands: T.Command[] = [
             "label": "",
             "color": "",
             "midi": null
+          },
+          {
+            "id": 116,
+            "kind": {
+              "type": "cue_list_go"
+            },
+            "label": "",
+            "color": "",
+            "midi": null
+          },
+          {
+            "id": 117,
+            "kind": {
+              "type": "cue_list_back"
+            },
+            "label": "",
+            "color": "",
+            "midi": null
           }
         ]
       },
@@ -9033,6 +9179,47 @@ export const commands: T.Command[] = [
             }
           }
         }
+      ],
+      "cue_list": [
+        {
+          "id": 10,
+          "name": "Walk-in",
+          "scenes": [
+            1,
+            2
+          ],
+          "effects": [
+            1
+          ],
+          "fade_ms": 3000,
+          "notes": "doors"
+        }
+      ],
+      "screens": [
+        {
+          "id": 1,
+          "name": "Audience",
+          "kind": "audience",
+          "theme": ""
+        },
+        {
+          "id": 2,
+          "name": "Stage",
+          "kind": "stage",
+          "theme": ""
+        },
+        {
+          "id": 3,
+          "name": "Stream",
+          "kind": "stream",
+          "theme": ""
+        },
+        {
+          "id": 4,
+          "name": "Lobby TV",
+          "kind": "audience",
+          "theme": "Worship"
+        }
       ]
     }
   }
@@ -9128,6 +9315,14 @@ export const events: T.EngineEvent[] = [
       1,
       2
     ]
+  },
+  {
+    "type": "cue_list_changed",
+    "entry": 10
+  },
+  {
+    "type": "cue_list_changed",
+    "entry": null
   },
   {
     "type": "masters_changed",
@@ -9656,7 +9851,8 @@ export const engineStatus: T.EngineStatus = {
       "level": 0.7
     }
   ],
-  "blackout": false
+  "blackout": false,
+  "cue_list_entry": 10
 };
 
 export const followStatus: T.FollowStatus = {
@@ -9880,6 +10076,10 @@ export const pcoPlan: T.PcoPlanImport = {
       ]
     }
   ]
+};
+
+export const screenMonitors: Record<string, number> = {
+  "1": 1
 };
 
 export const recentShows: T.RecentShow[] = [

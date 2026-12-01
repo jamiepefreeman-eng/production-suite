@@ -261,6 +261,8 @@ export interface Show {
   libraries: string[];
   ccli: CcliSettings;
   midi_triggers: MidiTrigger[];
+  cue_list: CueListEntry[];
+  screens: ScreenOutput[];
 }
 
 export type Action =
@@ -293,6 +295,9 @@ export type Command =
   | { type: "set_fixture_state"; fixtures: number[]; state: Partial<FixtureState> }
   | { type: "merge_programmer"; look: Look }
   | { type: "set_effect"; effect: number; on: boolean }
+  | { type: "cue_list_go" }
+  | { type: "cue_list_back" }
+  | { type: "cue_list_jump"; entry: number }
   | { type: "group_master"; group: string; level: number }
   | { type: "trigger_show_item"; item: number; value: number }
   | { type: "midi_input"; message: MidiMessage }
@@ -315,6 +320,7 @@ export type EngineEvent =
   | { type: "scene_built"; applied: string[]; issues: string[]; unknown: string[] }
   | { type: "blackout_changed"; on: boolean }
   | { type: "effects_changed"; active: number[] }
+  | { type: "cue_list_changed"; entry: number | null }
   | { type: "masters_changed"; grand_master: number; groups: GroupLevel[] }
   | { type: "midi_received"; message: MidiMessage }
   | { type: "toggle_match_background" }
@@ -331,6 +337,7 @@ export interface EngineStatus {
   grand_master: number;
   group_levels: GroupLevel[];
   blackout: boolean;
+  cue_list_entry: number | null;
 }
 export interface GroupLevel { group: string; level: number }
 
@@ -355,7 +362,9 @@ export type ShowItemKind =
   | { type: "group_master"; group: string }
   | { type: "blackout" }
   | { type: "release" }
-  | { type: "match_background" };
+  | { type: "match_background" }
+  | { type: "cue_list_go" }
+  | { type: "cue_list_back" };
 export type MidiControlKind = "note" | "cc" | "program";
 export interface MidiControl { kind: MidiControlKind; channel: number; number: number }
 export interface ShowItem { id: number; kind: ShowItemKind; label: string; color: string; midi: MidiControl | null }
@@ -472,3 +481,9 @@ export interface PcoItem {
   sequence: string[];
 }
 export interface PcoPlanImport { title: string; dates: string; items: PcoItem[] }
+
+/** Lighting cue list step: several scenes (+ effects) at once, with a fade and notes. */
+export interface CueListEntry { id: number; name: string; scenes: number[]; effects: number[]; fade_ms: number; notes: string }
+export type ScreenKind = "audience" | "stage" | "stream";
+/** A Presenter output; `theme` "" = each presentation's own theme. Display is chosen per computer. */
+export interface ScreenOutput { id: number; name: string; kind: ScreenKind; theme: string }

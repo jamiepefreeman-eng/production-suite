@@ -21,6 +21,8 @@ export interface EngineView {
   activeEffects: number[];
   grandMaster: number;
   groupLevels: GroupLevel[];
+  /** Lighting cue list step that's live (id). */
+  cueListEntry: number | null;
   /** Last MIDI message heard (for "MIDI learn"), with a counter so repeats still register. */
   lastMidi: { message: MidiMessage; n: number } | null;
 }
@@ -38,6 +40,7 @@ let state: EngineView = {
   activeEffects: [],
   grandMaster: 1,
   groupLevels: [],
+  cueListEntry: null,
   lastMidi: null,
 };
 const listeners = new Set<() => void>();
@@ -109,6 +112,9 @@ function handle(ev: EngineEvent) {
     case "effects_changed":
       set({ activeEffects: ev.active });
       break;
+    case "cue_list_changed":
+      set({ cueListEntry: ev.entry });
+      break;
     case "masters_changed":
       set({ grandMaster: ev.grand_master, groupLevels: ev.groups });
       break;
@@ -148,6 +154,7 @@ function start() {
         grandMaster: s.grand_master ?? 1,
         groupLevels: s.group_levels ?? [],
         blackout: s.blackout ?? false,
+        cueListEntry: s.cue_list_entry ?? null,
       });
     })
     .catch(() => {});

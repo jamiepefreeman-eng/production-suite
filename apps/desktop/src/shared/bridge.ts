@@ -5,6 +5,7 @@
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
+import { getVersion } from "@tauri-apps/api/app";
 import { ask, open as openDialog, save as saveDialog } from "@tauri-apps/plugin-dialog";
 import type * as T from "./types";
 
@@ -56,12 +57,16 @@ export const api = {
   midiConnect: (inputs: string[] | null) => call<T.MidiStatus>("midi_connect", { inputs }),
   aiBuildScene: (text: string, forceLlm = false) => call<T.SceneResult>("ai_build_scene", { text, forceLlm }),
   aiRankMedia: (prompt: string, songs: string[], media: T.MediaSummary[]) => call<T.MediaRanking>("ai_rank_media", { prompt, songs, media }),
+  appVersion: () => (inTauri ? getVersion() : Promise.resolve("dev")),
   aiStatus: () => call<T.AiStatus>("ai_status"),
   setApiKey: (key: string, model?: string) => call<void>("set_api_key", { key, model: model ?? null }),
   setVisualizerSource: (source: T.VizSource) => call<void>("set_visualizer_source", { source }),
   monitors: () => call<T.MonitorInfo[]>("list_monitors"),
-  openOutput: (kind: "audience" | "stage" | "stream", monitor?: number) =>
-    call<void>("open_output_window", { kind, monitor: monitor ?? null }),
+  openOutput: (kind: "audience" | "stage" | "stream", monitor?: number, screen?: number, name?: string) =>
+    call<void>("open_output_window", { kind, monitor: monitor ?? null, screen: screen ?? null, name: name ?? null }),
+  openOutputs: () => call<number[]>("open_outputs"),
+  screenMonitors: () => call<Record<string, number>>("screen_monitors"),
+  setScreenMonitor: (screen: number, monitor: number | null) => call<void>("set_screen_monitor", { screen, monitor }),
   openModule: (module: ModuleId) => call<void>("open_module_window", { module }),
 };
 

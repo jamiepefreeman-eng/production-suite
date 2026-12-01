@@ -13,6 +13,7 @@ import type {
   ShowItemKind,
 } from "../../shared/types";
 import { effectSwatch } from "./Effects";
+import CueList from "./CueList";
 import { midiControlOf, midiLabel } from "../../shared/midi";
 export { midiControlOf, midiLabel };
 
@@ -24,6 +25,8 @@ export function generatePage(show: Show): ShowItem[] {
   const kinds: ShowItemKind[] = [
     ...show.cues.map((c) => ({ type: "cue" as const, cue: c.id })),
     ...show.effects.map((e) => ({ type: "effect" as const, effect: e.id })),
+    { type: "cue_list_go" },
+    { type: "cue_list_back" },
     { type: "match_background" },
     { type: "blackout" },
     { type: "release" },
@@ -65,6 +68,10 @@ function autoLabel(show: Show, k: ShowItemKind): string {
       return "Release all";
     case "match_background":
       return "Match background";
+    case "cue_list_go":
+      return "GO ▶";
+    case "cue_list_back":
+      return "◀ Back";
   }
 }
 
@@ -250,6 +257,7 @@ export default function ShowPage({ show }: { show: Show }) {
         )}
       </div>
       <div className="lk-sp-body">
+        <CueList show={show} />
         <div className="lk-sp-buttons">
           {buttons.map((it) => (
             <Tile

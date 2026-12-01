@@ -336,7 +336,6 @@ pub fn demo_show() -> Show {
                 name: "Worship".into(),
                 font: "Helvetica Neue".into(),
                 uppercase: true,
-                background_color: "#1a0b2e".into(),
                 ..Theme::default()
             },
             Theme {
@@ -344,14 +343,12 @@ pub fn demo_show() -> Show {
                 font: "Georgia".into(),
                 bold: false,
                 size: 0.85,
-                background_color: "#14110d".into(),
                 ..Theme::default()
             },
             Theme {
                 name: "Lower third".into(),
                 position: TextPosition::LowerThird,
                 size: 0.8,
-                background_color: "#00000000".into(),
                 ..Theme::default()
             },
         ],
@@ -442,6 +439,8 @@ pub fn demo_show() -> Show {
         libraries: vec![],
         ccli: Default::default(),
         midi_triggers: vec![],
+        cue_list: vec![],
+        screens: crate::show::ScreenOutput::defaults(),
     };
     show.effects = demo_effects();
     show.show_page = crate::show::ShowPage::generate(&show);

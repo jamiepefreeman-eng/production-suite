@@ -13,9 +13,10 @@ import "./styles.css";
 const hash = new URLSearchParams(window.location.hash.slice(1));
 const output = hash.get("output");
 const module = hash.get("module") as ModuleId | null;
+const screen = hash.get("screen");
 
 function Root() {
-  if (output) return <OutputView kind={output as "audience" | "stage" | "stream"} />;
+  if (output) return <OutputView kind={output as "audience" | "stage" | "stream"} screen={screen ? Number(screen) : undefined} />;
   if (module && MODULES[module]) {
     const M = MODULES[module].component;
     return (

@@ -42,6 +42,7 @@ import {
 } from "./render";
 import ThemeEditor from "./themes";
 import CcliPanel from "./Ccli";
+import { screensOf, toggleScreen, useScreenState } from "../../shared/screens";
 import PlanningCenterImport from "./PlanningCenter";
 import { useFollowEnter, useFollowStatus } from "./LyricFollow";
 import SlideDesigner, { setEditAll } from "./SlideDesigner";
@@ -523,7 +524,6 @@ function Toolbar({
   toggleLeft: () => void;
   toggleRight: () => void;
 }) {
-  const [open, setOpen] = useState<Record<string, boolean>>({});
   const [monitors, setMonitors] = useState<
     { index: number; name: string | null; width: number; height: number }[]
   >([]);
@@ -534,10 +534,8 @@ function Toolbar({
       .then(setMonitors)
       .catch(() => {});
   }, []);
-  const toggleOutput = (kind: "audience" | "stage" | "stream") => {
-    void api.openOutput(kind, screen === "window" ? undefined : Number(screen));
-    setOpen((o) => ({ ...o, [kind]: !o[kind] }));
-  };
+  const screenState = useScreenState();
+  const { show } = useEngine();
   const Tool = ({
     icon,
     label,
@@ -628,7 +626,7 @@ function Toolbar({
         className="pp-screen-pick"
         value={screen}
         onChange={(e) => setScreen(e.target.value)}
-        title="Where outputs open"
+        title="Where screens without their own display open (set each screen's display in ⚙ Settings › Screens)"
       >
         <option value="window">In a window</option>
         {monitors.map((m) => (
@@ -637,17 +635,21 @@ function Toolbar({
           </option>
         ))}
       </select>
-      {(["audience", "stage", "stream"] as const).map((k) => (
-        <button
-          key={k}
-          className={`pp-tool pp-out ${open[k] ? "on" : ""}`}
-          onClick={() => toggleOutput(k)}
-          title={`Open / close the ${k} output`}
-        >
-          <span className={`pp-dot ${open[k] ? "on" : ""}`} />
-          <span>{k[0].toUpperCase() + k.slice(1)}</span>
-        </button>
-      ))}
+      {screensOf(show).map((s) => {
+        const on = screenState.open.includes(s.id);
+        const where = screenState.monitorOf[String(s.id)];
+        return (
+          <button
+            key={s.id}
+            className={`pp-tool pp-out ${on ? "on" : ""}`}
+            onClick={() => void toggleScreen(s, screenState.monitorOf, screen === "window" ? undefined : Number(screen)).then(screenState.refresh)}
+            title={`Open / close “${s.name}” (${s.kind}${s.theme ? `, theme ${s.theme}` : ""}) — ${where != null ? `on screen ${where + 1}` : "where the menu on the left says"}. Set up screens in ⚙ Settings.`}
+          >
+            <span className={`pp-dot ${on ? "on" : ""}`} />
+            <span>{s.name}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }

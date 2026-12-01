@@ -2,10 +2,10 @@
 // Mapping a pad / fader to a button happens on the ▶ Show page (Arrange › 🎹 Learn).
 
 import { useEffect, useState } from "react";
-import { api } from "../../shared/bridge";
-import { pushLog, useEngine } from "../../shared/store";
-import type { MidiStatus } from "../../shared/types";
-import { midiControlOf, midiLabel, midiWhat } from "../../shared/midi";
+import { api } from "../bridge";
+import { pushLog, useEngine } from "../store";
+import type { MidiStatus } from "../types";
+import { midiControlOf, midiLabel, midiWhat } from "../midi";
 
 export default function MidiSetup() {
   const [st, setSt] = useState<MidiStatus | null>(null);
