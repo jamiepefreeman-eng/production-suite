@@ -148,6 +148,7 @@ type Events = {
   "follow-model-progress": T.ModelProgress;
   "visualizer-frame": T.VizFrame;
   "mixer-feedback": T.MixerFeedback[];
+  "mixer-meters": T.MixerMeters;
   "mixer-error": string;
 };
 

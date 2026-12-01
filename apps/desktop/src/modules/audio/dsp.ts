@@ -9,6 +9,11 @@ export interface ChState {
   fader: number;
   muted: boolean;
   pan: number;
+  /** Pre-amp: head-amp gain dB, 48 V, polarity invert, digital trim dB (X32). */
+  gain: number;
+  phantom: boolean;
+  invert: boolean;
+  trim: number;
   hpfOn: boolean;
   hpfHz: number;
   eqOn: boolean;
@@ -24,6 +29,10 @@ export function defaultChannel(_n: number): ChState {
     fader: 0.75,
     muted: false,
     pan: 0,
+    gain: 0,
+    phantom: false,
+    invert: false,
+    trim: 0,
     hpfOn: false,
     hpfHz: 80,
     eqOn: true,

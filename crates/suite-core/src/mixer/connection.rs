@@ -1,7 +1,7 @@
 //! Network transport shared by every mixer profile.
 
 use super::osc;
-use super::{profile_for, ChannelUpdate, MixerCommand, MixerConfig, MixerProfile, Transport};
+use super::{profile_for, ChannelUpdate, MixerCommand, MixerConfig, MixerMeters, MixerProfile, Transport};
 use std::io::{self, Read, Write};
 use std::net::{SocketAddr, TcpStream, ToSocketAddrs, UdpSocket};
 use std::time::{Duration, Instant};
@@ -15,6 +15,8 @@ pub struct MixerConnection {
     profile: Box<dyn MixerProfile>,
     link: Link,
     last_keepalive: Option<Instant>,
+    last_meters: Option<Instant>,
+    meters: Option<MixerMeters>,
     pub config: MixerConfig,
 }
 
@@ -56,6 +58,8 @@ impl MixerConnection {
             profile,
             link,
             last_keepalive: None,
+            last_meters: None,
+            meters: None,
             config: config.clone(),
         };
         c.tick()?;
@@ -85,6 +89,13 @@ impl MixerConnection {
                 self.last_keepalive = Some(Instant::now());
             }
         }
+        // Meters stop after ~10 s unless asked again.
+        if let Some(pkt) = self.profile.meters_request() {
+            if self.last_meters.is_none_or(|t| t.elapsed() >= Duration::from_secs(8)) {
+                self.raw(&pkt)?;
+                self.last_meters = Some(Instant::now());
+            }
+        }
         let mut out = Vec::new();
         let mut buf = [0u8; 2048];
         loop {
@@ -102,6 +113,10 @@ impl MixerConnection {
                 },
             };
             if let Some((address, args)) = osc::decode(&buf[..n]) {
+                if let Some(m) = self.profile.decode_meters(&address, &args) {
+                    self.meters = Some(m);
+                    continue;
+                }
                 let value = args.first().and_then(|a| match a {
                     osc::OscArg::Float(f) => Some(*f),
                     osc::OscArg::Int(i) => Some(*i as f32),
@@ -116,6 +131,11 @@ impl MixerConnection {
             }
         }
         Ok(out)
+    }
+
+    /// The newest meter frame since the last call (None = nothing new).
+    pub fn take_meters(&mut self) -> Option<MixerMeters> {
+        self.meters.take()
     }
 
     pub fn input_channels(&self) -> u8 {

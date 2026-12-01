@@ -9393,6 +9393,22 @@ export const mixerCommands: T.MixerCommand[] = [
 
 export const channelParams: T.ChannelParam[] = [
   {
+    "param": "gain",
+    "db": 30.0
+  },
+  {
+    "param": "phantom",
+    "on": true
+  },
+  {
+    "param": "invert",
+    "on": false
+  },
+  {
+    "param": "trim",
+    "db": -3.0
+  },
+  {
     "param": "fader",
     "level": 0.75
   },
@@ -9524,6 +9540,38 @@ export const channelParams: T.ChannelParam[] = [
 ];
 
 export const channelCommands: T.MixerCommand[] = [
+  {
+    "type": "channel",
+    "channel": 1,
+    "param": {
+      "param": "gain",
+      "db": 30.0
+    }
+  },
+  {
+    "type": "channel",
+    "channel": 1,
+    "param": {
+      "param": "phantom",
+      "on": true
+    }
+  },
+  {
+    "type": "channel",
+    "channel": 1,
+    "param": {
+      "param": "invert",
+      "on": false
+    }
+  },
+  {
+    "type": "channel",
+    "channel": 1,
+    "param": {
+      "param": "trim",
+      "db": -3.0
+    }
+  },
   {
     "type": "channel",
     "channel": 1,
@@ -10161,6 +10209,21 @@ export const mixerStatus: T.MixerStatus = {
       "avantis",
       "Allen & Heath Avantis"
     ]
+  ]
+};
+
+export const mixerMeters: T.MixerMeters = {
+  "levels": [
+    -18.5,
+    -90.0
+  ],
+  "gate_gr": [
+    0.0,
+    6.0
+  ],
+  "comp_gr": [
+    3.5,
+    0.0
   ]
 };
 

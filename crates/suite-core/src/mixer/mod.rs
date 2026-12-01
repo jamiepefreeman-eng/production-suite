@@ -14,9 +14,11 @@
 pub mod allen_heath;
 pub mod behringer;
 pub mod connection;
+pub mod meters;
 pub mod osc;
 pub mod processing;
 
+pub use meters::MixerMeters;
 pub use processing::{ChannelParam, ChannelUpdate, EqType};
 
 use std::time::Duration;
@@ -63,7 +65,7 @@ pub enum MixerCommand {
     MainFader { level: f32 },
     /// Scene / snapshot number as shown on the desk (1-based).
     RecallScene { scene: u16 },
-    /// Any per-channel setting (EQ, gate, compressor, pan, name, fader, mute).
+    /// Any per-channel setting (pre-amp, EQ, gate, compressor, pan, name, fader, mute).
     Channel { channel: u8, param: ChannelParam },
     /// Ask the desk for every setting of one channel; answers arrive as feedback.
     QueryChannel { channel: u8 },
@@ -108,6 +110,14 @@ pub trait MixerProfile: Send {
     }
     /// Turn an OSC message from the desk into a typed channel setting.
     fn decode(&self, _address: &str, _args: &[osc::OscArg]) -> Option<ChannelUpdate> {
+        None
+    }
+    /// Packet that asks the desk to stream signal meters (renewed every few seconds).
+    fn meters_request(&self) -> Option<Vec<u8>> {
+        None
+    }
+    /// A meter packet from the desk, if this is one.
+    fn decode_meters(&self, _address: &str, _args: &[osc::OscArg]) -> Option<MixerMeters> {
         None
     }
 }

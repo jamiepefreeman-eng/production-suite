@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { api, on } from "../../shared/bridge";
+import { api, confirmDialog, on } from "../../shared/bridge";
 import { pushLog, send, useEngine } from "../../shared/store";
 import type { AudioDevice, ChannelParam, EqType, MixerCommand, MixerConfig, MixerFeedback, MixerKind, MixerStatus } from "../../shared/types";
 import { compCurve, eqCurve, faderToDb, type ChState, defaultChannel } from "./dsp";
+import { GrBar, GrLed, LedMeter, useMeterFeed } from "./meters";
 
 const KIND_HINT: Record<MixerKind, string> = {
   x32: "OSC over UDP 10023. Desk IP: Setup › Network.",
@@ -21,6 +22,10 @@ function applyParam(s: ChState, p: ChannelParam): ChState {
     case "fader": n.fader = p.level; break;
     case "mute": n.muted = p.muted; break;
     case "pan": n.pan = p.pan; break;
+    case "gain": n.gain = p.db; break;
+    case "phantom": n.phantom = p.on; break;
+    case "invert": n.invert = p.on; break;
+    case "trim": n.trim = p.db; break;
     case "name": n.name = p.name; break;
     case "hpf_on": n.hpfOn = p.on; break;
     case "hpf_freq": n.hpfHz = p.hz; break;
@@ -64,6 +69,9 @@ export default function AudioApp() {
   const connected = !!status?.connected;
   const count = Math.min(status?.input_channels || (cfg.kind === "x_air" ? 16 : 32), 32);
   const ch = (n: number) => channels[n] ?? defaultChannel(n);
+  useMeterFeed();
+  const deskKind = status?.config?.kind ?? cfg.kind;
+  const meters = deskKind === "x32" || deskKind === "x_air";
 
   useEffect(() => {
     api.mixerStatus().then(setStatus).catch(() => {});
@@ -179,6 +187,8 @@ export default function AudioApp() {
                 s={ch(n)}
                 selected={n === selected}
                 disabled={!connected}
+                meters={meters}
+                grLeds={deskKind === "x32"}
                 onSelect={() => {
                   setSelected(n);
                   if (connected && status?.supports_processing) void mix({ type: "query_channel", channel: n });
@@ -214,7 +224,7 @@ export default function AudioApp() {
             s={ch(selected)}
             connected={connected}
             processing={connected ? !!status?.supports_processing : cfg.kind === "x32" || cfg.kind === "x_air"}
-            kind={status?.config?.kind ?? cfg.kind}
+            kind={deskKind}
             onParam={(p) => setParam(selected, p)}
           />
         </div>
@@ -232,6 +242,8 @@ function Strip({
   s,
   selected,
   disabled,
+  meters,
+  grLeds,
   onSelect,
   onParam,
 }: {
@@ -239,6 +251,8 @@ function Strip({
   s: ChState;
   selected: boolean;
   disabled: boolean;
+  meters: boolean;
+  grLeds: boolean;
   onSelect: () => void;
   onParam: (p: ChannelParam) => void;
 }) {
@@ -249,10 +263,29 @@ function Strip({
         <span className="ellipsis">{s.name || `Ch ${n}`}</span>
       </button>
       <div className="au-proc-leds" onClick={onSelect}>
+        <span className={s.phantom ? "on p48" : ""} title={s.phantom ? "48 V phantom power is on" : "48 V off"}>
+          48V
+        </span>
+        <span className={s.invert ? "on" : ""} title="Polarity invert">
+          Ø
+        </span>
         <span className={s.hpfOn ? "on" : ""}>HP</span>
         <span className={s.eqOn ? "on" : ""}>EQ</span>
-        <span className={s.gate.on ? "on" : ""}>G</span>
-        <span className={s.comp.on ? "on" : ""}>C</span>
+        {grLeds ? (
+          <>
+            <span className={s.gate.on ? "on" : ""}>
+              <GrLed channel={n} kind="gate" label="G" />
+            </span>
+            <span className={s.comp.on ? "on" : ""}>
+              <GrLed channel={n} kind="comp" label="C" />
+            </span>
+          </>
+        ) : (
+          <>
+            <span className={s.gate.on ? "on" : ""}>G</span>
+            <span className={s.comp.on ? "on" : ""}>C</span>
+          </>
+        )}
       </div>
       <input
         type="range"
@@ -270,6 +303,7 @@ function Strip({
         MUTE
       </button>
       <div className="au-fader-area">
+        {meters && <LedMeter channel={n} />}
         <div className="vfader-wrap">
           <input
             type="range"
@@ -349,20 +383,59 @@ function ChannelPanel({
         {!connected && <span className="muted">Connect to a desk to make changes. Settings shown are defaults until the desk is read.</span>}
       </div>
       <fieldset disabled={!connected} className="au-blocks">
+        <div className="au-block preamp">
+          <div className="au-block-head">
+            <b>Pre-amp</b>
+          </div>
+          <div className="au-preamp">
+            <LedMeter channel={n} scale />
+            <div className="au-preamp-ctrls">
+              <Param
+                label="Gain"
+                value={s.gain}
+                min={-12}
+                max={60}
+                step={kind === "x32" ? 2.5 : 0.5}
+                unit="dB"
+                onChange={(db) => onParam({ param: "gain", db })}
+              />
+              {kind === "x32" && (
+                <Param label="Trim" value={s.trim} min={-18} max={18} step={0.25} unit="dB" center onChange={(db) => onParam({ param: "trim", db })} />
+              )}
+              <div className="au-preamp-btns">
+                <button
+                  className={`au-toggle p48 ${s.phantom ? "on" : ""}`}
+                  title="48 V phantom power — for condenser mics and active DI boxes"
+                  onClick={async () => {
+                    if (
+                      !s.phantom &&
+                      !(await confirmDialog(
+                        `Turn on 48 V phantom power for channel ${n}${s.name ? ` (${s.name})` : ""}?\n\nOnly needed for condenser mics and active DI boxes. Pull that fader down first — switching phantom makes a loud pop. Never use it with a ribbon mic.`,
+                      ))
+                    )
+                      return;
+                    onParam({ param: "phantom", on: !s.phantom });
+                  }}
+                >
+                  <span className="led" />
+                  48V
+                </button>
+                <Toggle on={s.invert} label="Ø Invert" onChange={(v) => onParam({ param: "invert", on: v })} />
+              </div>
+              <div className="au-block-head">
+                <Toggle on={s.hpfOn} label="High-pass" onChange={(v) => onParam({ param: "hpf_on", on: v })} />
+              </div>
+              <Param label="HPF" value={s.hpfHz} min={20} max={400} log unit="Hz" onChange={(hz) => onParam({ param: "hpf_freq", hz })} />
+              <small className="muted">
+                Set gain so the loudest parts light the yellow LEDs (about -18 to -6). Red CLIP = too much gain.
+                {kind === "x32" ? " Gain/48V follow local inputs 1–32 (desk default routing)." : ""}
+              </small>
+            </div>
+          </div>
+        </div>
         <div className="au-block eq">
           <div className="au-block-head">
             <Toggle on={s.eqOn} label="EQ" onChange={(v) => onParam({ param: "eq_on", on: v })} />
-            <Toggle on={s.hpfOn} label="High-pass" onChange={(v) => onParam({ param: "hpf_on", on: v })} />
-            <Param
-              label="HPF"
-              value={s.hpfHz}
-              min={20}
-              max={400}
-              log
-              unit="Hz"
-              compact
-              onChange={(hz) => onParam({ param: "hpf_freq", hz })}
-            />
           </div>
           <EqGraph s={s} />
           <div className="au-bands">
@@ -396,6 +469,7 @@ function ChannelPanel({
           <Param label="Attack" value={s.gate.attack} min={0} max={120} step={1} unit="ms" onChange={(ms) => onParam({ param: "gate_attack", ms })} />
           <Param label="Hold" value={s.gate.hold} min={0.02} max={2000} log unit="ms" onChange={(ms) => onParam({ param: "gate_hold", ms })} />
           <Param label="Release" value={s.gate.release} min={5} max={4000} log unit="ms" onChange={(ms) => onParam({ param: "gate_release", ms })} />
+          {kind === "x32" && <GrBar channel={n} kind="gate" />}
           <small className="muted">Desk gate mode must be GATE (Gate screen on the desk) for these to act as a gate.</small>
         </div>
 
@@ -404,6 +478,7 @@ function ChannelPanel({
             <Toggle on={s.comp.on} label="Compressor" onChange={(v) => onParam({ param: "comp_on", on: v })} />
           </div>
           <CompGraph s={s} />
+          {kind === "x32" && <GrBar channel={n} kind="comp" />}
           <Param label="Threshold" value={s.comp.threshold} min={-60} max={0} step={0.5} unit="dB" onChange={(db) => onParam({ param: "comp_threshold", db })} />
           <label className="au-param">
             <span>Ratio</span>

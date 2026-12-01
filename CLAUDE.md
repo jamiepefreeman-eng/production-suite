@@ -136,6 +136,17 @@ Signing needs the owner's Apple Developer account / Windows certificate as repo 
   `SlideTrigger::Media`; same item again doesn't re-fire; depth-limited like macros). UI: 💡 on bin tiles
   (`MediaCuesEditor` in panels.tsx reuses `ActionList`, which also gained "+ Lighting effect…").
 
+## Audio meters + pre-amp (v0.16.0)
+
+* `ChannelParam::Gain{db}` (-12..+60) / `Phantom{on}` go to the HEAD AMP (`/headamp/NNN/` X32 000-based 3 digits,
+  X Air `/headamp/NN/` 1-based), assuming default routing ch N ← local input N; `Invert{on}` / `Trim{db}` (-18..18, X32
+  only) are `/ch/NN/preamp/…`. `processing.rs` functions take an `OscDesk` (X32 / XAir) for these differences.
+* Meters: `mixer/meters.rs` (tested) parses the `/meters/1` blob (X32: LE float32 ×96 = levels, gate gain, comp gain;
+  X Air: LE int16 1/256 dB, first 16 = channels, no gain reduction). `MixerConnection` re-requests every 8 s, keeps the
+  newest frame (`take_meters`); the `mixer` thread emits `mixer-meters` (not an engine event). UI `audio/meters.tsx`:
+  ballistics store + rAF drawing straight to the DOM (no React re-render per frame), `LedMeter`, `GrLed`, `GrBar`.
+  `tools/fake_x32.py` streams fake meters and stores head-amp state.
+
 ## Branding
 
 Freeman Creative (owner's ministry/brand). App icons in `src-tauri/icons/` are generated from the CF mark on a
@@ -167,6 +178,9 @@ dark rounded square (`npx tauri icon <1024px png>`); `public/brand/mark.png` is 
 - [ ] Open DMX timing on macOS (FTDI VCP driver) and Windows
 - [ ] X32 / X Air processing scalings on a real desk (tested against `tools/fake_x32.py` and the
       community OSC protocol document only); X Air HPF/EQ address map assumed identical to X32
+- [ ] Meters: `/meters/1` byte order / value count / X32 gain-reduction meaning (1.0 = no reduction assumed) on a real
+      X32 and X Air (only tested against fake_x32.py). Gain/48V assume channel N is fed by local input N — wrong if the
+      desk's input routing was changed (stage box / AES50 inputs on X32: `/ch/NN/config/source` not read yet)
 - [ ] Gate acts as a gate only when the desk's gate mode is GATE (mode isn't set by the app)
 - [ ] Video backgrounds (mp4/mov) via the asset protocol on macOS WKWebView and Windows WebView2 —
       Linux WebKitGTK can't stream video from the asset protocol (media error 4), so untested here.
@@ -252,8 +266,9 @@ dark rounded square (`npx tauri icon <1024px png>`); `public/brand/mark.png` is 
    Older notes: themes/backgrounds (images + video loops), media playback, scripture library
    (public-domain KJV/WEB bundled; others need licences), arrangements (V1 C V2 C B C), stage display
    layouts, NDI output, CCLI usage report export. SongSelect import needs a CCLI agreement.
-5. **Audio**: playback engine (cpal) for walk-in music / tracks / click to chosen outputs; desk feedback
-   → UI fader state; meters (X32 `/meters`); A&H MIDI feedback parsing; scene name lists.
+5. **Audio**: *v0.16.0:* LED signal meters per strip (peak hold, clip, signal), gate/comp gain-reduction LEDs, pre-amp
+   section (gain, 48V with confirm, Ø, trim, HPF) on X32/X Air. Still to do: playback engine (cpal) for walk-in music /
+   tracks / click; main/bus meters; follow `config/source` routing; A&H MIDI feedback parsing; scene name lists.
 6. **Visualizer** — *v0.5.0:* screens showing the live audience output (`visualizer/screen.ts` paints a
    canvas texture; mirrors presenter/render.tsx), haze + ambient (saved in `Show.visualizer`), stage items
    (deck, truss, people, drums, keys, guitarist, mic, speaker, wedge; built at a nominal size and scaled

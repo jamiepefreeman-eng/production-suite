@@ -25,7 +25,7 @@ use suite_core::presenter::{
 use suite_core::show::{Scenery, SceneryKind};
 use suite_core::lighting::{FixtureState, FixtureVisual, Look, Rgb};
 use suite_core::mixer::connection::MixerFeedback;
-use suite_core::mixer::{ChannelParam, ChannelUpdate, EqType, MixerCommand, MixerConfig, MixerKind};
+use suite_core::mixer::{ChannelParam, ChannelUpdate, EqType, MixerCommand, MixerConfig, MixerKind, MixerMeters};
 
 struct Out(String);
 
@@ -195,6 +195,10 @@ fn write_typescript_contract() {
         MixerCommand::QueryChannel { channel: 4 },
     ];
     let channel_params = vec![
+        ChannelParam::Gain { db: 30.0 },
+        ChannelParam::Phantom { on: true },
+        ChannelParam::Invert { on: false },
+        ChannelParam::Trim { db: -3.0 },
         ChannelParam::Fader { level: 0.75 },
         ChannelParam::Mute { muted: true },
         ChannelParam::Pan { pan: -0.25 },
@@ -429,6 +433,11 @@ fn write_typescript_contract() {
             supports_processing: true,
             kinds: MixerKind::ALL.iter().map(|k| (*k, k.label().to_string())).collect(),
         },
+    );
+    o.add(
+        "mixerMeters",
+        "T.MixerMeters",
+        &MixerMeters { levels: vec![-18.5, -90.0], gate_gr: vec![0.0, 6.0], comp_gr: vec![3.5, 0.0] },
     );
     o.add("mixerFeedback", "T.MixerFeedback[]", &vec![
             MixerFeedback {

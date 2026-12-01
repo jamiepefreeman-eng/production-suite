@@ -5,7 +5,8 @@
 //! `/…/mix/on` is 1 = unmuted, 0 = muted. Faders are float 0..1.
 
 use super::osc::{encode, OscArg};
-use super::{processing, ChannelUpdate, MixerCommand, MixerKind, MixerProfile, Transport};
+use super::processing::OscDesk;
+use super::{meters, processing, ChannelUpdate, MixerCommand, MixerKind, MixerProfile, Transport};
 use std::time::Duration;
 
 fn ch(n: u8) -> String {
@@ -39,8 +40,8 @@ impl MixerProfile for X32 {
             MixerCommand::RecallScene { scene } => {
                 vec![encode("/-action/goscene", &[OscArg::Int(scene.saturating_sub(1) as i32)])]
             }
-            MixerCommand::Channel { channel, param } => processing::osc_set(*channel, param),
-            MixerCommand::QueryChannel { channel } => processing::osc_query(*channel),
+            MixerCommand::Channel { channel, param } => processing::osc_set(OscDesk::X32, *channel, param),
+            MixerCommand::QueryChannel { channel } => processing::osc_query(OscDesk::X32, *channel),
         }
     }
     fn keepalive(&self) -> Option<(Vec<u8>, Duration)> {
@@ -50,7 +51,13 @@ impl MixerProfile for X32 {
         true
     }
     fn decode(&self, address: &str, args: &[OscArg]) -> Option<ChannelUpdate> {
-        processing::osc_decode(address, args)
+        processing::osc_decode(OscDesk::X32, address, args)
+    }
+    fn meters_request(&self) -> Option<Vec<u8>> {
+        Some(meters::request())
+    }
+    fn decode_meters(&self, address: &str, args: &[OscArg]) -> Option<meters::MixerMeters> {
+        meters::decode_x32(address, args)
     }
 }
 
@@ -81,8 +88,8 @@ impl MixerProfile for XAir {
             MixerCommand::RecallScene { scene } => {
                 vec![encode("/-snap/load", &[OscArg::Int((*scene).max(1) as i32)])]
             }
-            MixerCommand::Channel { channel, param } => processing::osc_set(*channel, param),
-            MixerCommand::QueryChannel { channel } => processing::osc_query(*channel),
+            MixerCommand::Channel { channel, param } => processing::osc_set(OscDesk::XAir, *channel, param),
+            MixerCommand::QueryChannel { channel } => processing::osc_query(OscDesk::XAir, *channel),
         }
     }
     fn keepalive(&self) -> Option<(Vec<u8>, Duration)> {
@@ -92,7 +99,13 @@ impl MixerProfile for XAir {
         true
     }
     fn decode(&self, address: &str, args: &[OscArg]) -> Option<ChannelUpdate> {
-        processing::osc_decode(address, args)
+        processing::osc_decode(OscDesk::XAir, address, args)
+    }
+    fn meters_request(&self) -> Option<Vec<u8>> {
+        Some(meters::request())
+    }
+    fn decode_meters(&self, address: &str, args: &[OscArg]) -> Option<meters::MixerMeters> {
+        meters::decode_xair(address, args)
     }
 }
 

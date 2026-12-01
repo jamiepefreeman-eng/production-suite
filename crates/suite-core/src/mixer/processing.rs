@@ -1,5 +1,11 @@
-//! Per-channel settings beyond fader/mute: high-pass filter, 4-band EQ, gate,
-//! compressor, pan and name — in real units (Hz, dB, ms, ratio).
+//! Per-channel settings beyond fader/mute: pre-amp (gain, 48 V, polarity, trim),
+//! high-pass filter, 4-band EQ, gate, compressor, pan and name — in real units
+//! (Hz, dB, ms, ratio).
+//!
+//! Pre-amp gain and 48 V live on the desk's *head amp*, not the channel:
+//! X32 `/headamp/000..127/` (local input 1 = 000), X Air `/headamp/01..24/`.
+//! We assume the desk's default routing (channel N fed by local input N).
+//! VERIFY on a desk whose channel sources were changed.
 //!
 //! Midas M32 / Behringer X32 and Behringer X Air share these OSC addresses and
 //! value scalings (from the community "Unofficial X32/M32 OSC Remote Protocol"
@@ -35,6 +41,31 @@ impl EqType {
     }
 }
 
+/// Which OSC dialect: they differ only in head-amp numbering and trim.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OscDesk {
+    X32,
+    XAir,
+}
+
+impl OscDesk {
+    /// Head amp feeding `channel` (default routing). X32: 3 digits from 000; X Air: 2 digits from 01.
+    fn headamp(self, channel: u8) -> String {
+        match self {
+            OscDesk::X32 => format!("{:03}", channel.max(1) - 1),
+            OscDesk::XAir => format!("{:02}", channel.max(1)),
+        }
+    }
+    fn channel_of_headamp(self, num: &str) -> Option<u8> {
+        let n: u8 = num.parse().ok()?;
+        match self {
+            OscDesk::X32 if n < 32 => Some(n + 1),
+            OscDesk::XAir if (1..=16).contains(&n) => Some(n),
+            _ => None,
+        }
+    }
+}
+
 /// Compressor ratios the desk offers (enum index 0..=11).
 pub const COMP_RATIOS: [f32; 12] = [1.1, 1.3, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 7.0, 10.0, 20.0, 100.0];
 
@@ -43,6 +74,14 @@ pub const COMP_RATIOS: [f32; 12] = [1.1, 1.3, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 7.0,
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(tag = "param", rename_all = "snake_case"))]
 pub enum ChannelParam {
+    /// Head-amp gain -12..+60 dB (X32 steps 2.5 dB).
+    Gain { db: f32 },
+    /// 48 V phantom power on the head amp.
+    Phantom { on: bool },
+    /// Polarity (phase) invert.
+    Invert { on: bool },
+    /// Digital trim -18..+18 dB (X32 / M32 only).
+    Trim { db: f32 },
     /// 0..1 of fader travel (see `fader_to_db`).
     Fader { level: f32 },
     Mute { muted: bool },
@@ -145,13 +184,23 @@ fn band_ok(b: u8) -> bool {
 
 // ── X32 / X Air OSC ────────────────────────────────────────────────────────
 
-/// `(address suffix after /ch/NN/, value)` for one setting, or `None` if the
-/// band number is out of range.
-fn osc_parts(p: &ChannelParam) -> Option<(String, OscArg)> {
+/// `(address, value)` for one setting, or `None` if this desk doesn't have it
+/// (band number out of range, trim on X Air).
+fn osc_parts(desk: OscDesk, channel: u8, p: &ChannelParam) -> Option<(String, OscArg)> {
     use ChannelParam::*;
     use OscArg::{Float as F, Int as I};
     let b = |on: bool| I(on as i32);
-    Some(match p {
+    let head = |k: &str| format!("/headamp/{}/{k}", desk.headamp(channel));
+    match p {
+        Gain { db } => return Some((head("gain"), F(lin(*db, -12.0, 60.0)))),
+        Phantom { on } => return Some((head("phantom"), b(*on))),
+        Trim { .. } if desk == OscDesk::XAir => return None,
+        _ => {}
+    }
+    let (suffix, arg): (String, OscArg) = match p {
+        Gain { .. } | Phantom { .. } => unreachable!(),
+        Invert { on } => ("preamp/invert".into(), b(*on)),
+        Trim { db } => ("preamp/trim".into(), F(lin(*db, -18.0, 18.0))),
         Fader { level } => ("mix/fader".into(), F(level.clamp(0.0, 1.0))),
         Mute { muted } => ("mix/on".into(), I(!muted as i32)),
         Pan { pan } => ("mix/pan".into(), F(lin(*pan, -1.0, 1.0))),
@@ -178,23 +227,23 @@ fn osc_parts(p: &ChannelParam) -> Option<(String, OscArg)> {
         CompAttack { ms } => ("dyn/attack".into(), F(lin(*ms, 0.0, 120.0))),
         CompHold { ms } => ("dyn/hold".into(), F(log(*ms, 0.02, 2000.0))),
         CompRelease { ms } => ("dyn/release".into(), F(log(*ms, 5.0, 4000.0))),
-    })
+    };
+    Some((format!("/ch/{}/{suffix}", ch(channel)), arg))
 }
 
 fn ch(n: u8) -> String {
     format!("{:02}", n.max(1))
 }
 
-pub fn osc_set(channel: u8, p: &ChannelParam) -> Vec<Vec<u8>> {
-    osc_parts(p)
-        .map(|(suffix, arg)| vec![encode(&format!("/ch/{}/{suffix}", ch(channel)), &[arg])])
-        .unwrap_or_default()
+pub fn osc_set(desk: OscDesk, channel: u8, p: &ChannelParam) -> Vec<Vec<u8>> {
+    osc_parts(desk, channel, p).map(|(addr, arg)| vec![encode(&addr, &[arg])]).unwrap_or_default()
 }
 
 /// Every address the channel view shows. Sending an address with no
 /// arguments makes the desk reply with its current value.
-pub fn query_suffixes() -> Vec<String> {
+pub fn query_suffixes(desk: OscDesk) -> Vec<String> {
     let mut v: Vec<String> = [
+        "preamp/invert",
         "mix/fader", "mix/on", "mix/pan", "config/name", "preamp/hpon", "preamp/hpf", "eq/on", "gate/on", "gate/thr",
         "gate/range", "gate/attack", "gate/hold", "gate/release", "dyn/on", "dyn/thr", "dyn/ratio", "dyn/knee",
         "dyn/mgain", "dyn/attack", "dyn/hold", "dyn/release",
@@ -207,20 +256,43 @@ pub fn query_suffixes() -> Vec<String> {
             v.push(format!("eq/{b}/{k}"));
         }
     }
+    if desk == OscDesk::X32 {
+        v.push("preamp/trim".into());
+    }
     v
 }
 
-pub fn osc_query(channel: u8) -> Vec<Vec<u8>> {
-    query_suffixes().iter().map(|s| encode(&format!("/ch/{}/{s}", ch(channel)), &[])).collect()
+pub fn osc_query(desk: OscDesk, channel: u8) -> Vec<Vec<u8>> {
+    let mut out: Vec<Vec<u8>> =
+        query_suffixes(desk).iter().map(|s| encode(&format!("/ch/{}/{s}", ch(channel)), &[])).collect();
+    for k in ["gain", "phantom"] {
+        out.push(encode(&format!("/headamp/{}/{k}", desk.headamp(channel)), &[]));
+    }
+    out
 }
 
 /// Turn a reply / live change from the desk back into a typed setting.
-pub fn osc_decode(address: &str, args: &[OscArg]) -> Option<ChannelUpdate> {
+pub fn osc_decode(desk: OscDesk, address: &str, args: &[OscArg]) -> Option<ChannelUpdate> {
     use ChannelParam::*;
+    let arg = args.first()?;
+    let num_f = || match arg {
+        OscArg::Float(x) => Some(*x),
+        OscArg::Int(i) => Some(*i as f32),
+        _ => None,
+    };
+    if let Some(rest) = address.strip_prefix("/headamp/") {
+        let (num, k) = rest.split_once('/')?;
+        let channel = desk.channel_of_headamp(num)?;
+        let param = match k {
+            "gain" => Gain { db: lin_inv(num_f()?, -12.0, 60.0) },
+            "phantom" => Phantom { on: num_f()? >= 0.5 },
+            _ => return None,
+        };
+        return Some(ChannelUpdate { channel, param });
+    }
     let rest = address.strip_prefix("/ch/")?;
     let (num, suffix) = rest.split_once('/')?;
     let channel: u8 = num.parse().ok()?;
-    let arg = args.first()?;
     let f = || match arg {
         OscArg::Float(x) => Some(*x),
         OscArg::Int(i) => Some(*i as f32),
@@ -240,6 +312,8 @@ pub fn osc_decode(address: &str, args: &[OscArg]) -> Option<ChannelUpdate> {
             OscArg::Str(s) => Name { name: s.clone() },
             _ => return None,
         },
+        "preamp/invert" => Invert { on: on()? },
+        "preamp/trim" if desk == OscDesk::X32 => Trim { db: lin_inv(f()?, -18.0, 18.0) },
         "preamp/hpon" => HpfOn { on: on()? },
         "preamp/hpf" => HpfFreq { hz: log_inv(f()?, 20.0, 400.0) },
         "eq/on" => EqOn { on: on()? },
@@ -279,7 +353,7 @@ mod tests {
     use crate::mixer::osc::decode;
 
     fn sent(channel: u8, p: ChannelParam) -> (String, OscArg) {
-        let pk = osc_set(channel, &p);
+        let pk = osc_set(OscDesk::X32, channel, &p);
         assert_eq!(pk.len(), 1, "{p:?}");
         let (a, mut args) = decode(&pk[0]).unwrap();
         (a, args.remove(0))
@@ -314,12 +388,16 @@ mod tests {
         assert_eq!((a.as_str(), v), ("/ch/01/mix/on", OscArg::Int(0)));
         let (_, v) = sent(1, ChannelParam::EqType { band: 1, kind: EqType::LowShelf });
         assert_eq!(v, OscArg::Int(1));
-        assert!(osc_set(1, &ChannelParam::EqGain { band: 5, db: 1.0 }).is_empty());
+        assert!(osc_set(OscDesk::X32, 1, &ChannelParam::EqGain { band: 5, db: 1.0 }).is_empty());
     }
 
     #[test]
     fn every_param_round_trips_through_the_desk_format() {
         let params = vec![
+            ChannelParam::Gain { db: 31.5 },
+            ChannelParam::Phantom { on: true },
+            ChannelParam::Invert { on: true },
+            ChannelParam::Trim { db: -4.5 },
             ChannelParam::Fader { level: 0.75 },
             ChannelParam::Mute { muted: true },
             ChannelParam::Pan { pan: -0.5 },
@@ -347,9 +425,9 @@ mod tests {
             ChannelParam::CompRelease { ms: 150.0 },
         ];
         for p in params {
-            let pk = osc_set(9, &p);
+            let pk = osc_set(OscDesk::X32, 9, &p);
             let (addr, args) = decode(&pk[0]).unwrap();
-            let back = osc_decode(&addr, &args).unwrap_or_else(|| panic!("no decode for {addr}"));
+            let back = osc_decode(OscDesk::X32, &addr, &args).unwrap_or_else(|| panic!("no decode for {addr}"));
             assert_eq!(back.channel, 9);
             let ok = match (&p, &back.param) {
                 (ChannelParam::HpfFreq { hz: a }, ChannelParam::HpfFreq { hz: b })
@@ -361,6 +439,8 @@ mod tests {
                 | (ChannelParam::CompRelease { ms: a }, ChannelParam::CompRelease { ms: b }) => close(*a, *b, a * 0.001),
                 (a, b) => match (a, b) {
                     (ChannelParam::Pan { pan: x }, ChannelParam::Pan { pan: y }) => close(*x, *y, 1e-5),
+                    (ChannelParam::Gain { db: x }, ChannelParam::Gain { db: y })
+                    | (ChannelParam::Trim { db: x }, ChannelParam::Trim { db: y }) => close(*x, *y, 1e-3),
                     (ChannelParam::EqGain { db: x, .. }, ChannelParam::EqGain { db: y, .. })
                     | (ChannelParam::GateThreshold { db: x }, ChannelParam::GateThreshold { db: y })
                     | (ChannelParam::GateRange { db: x }, ChannelParam::GateRange { db: y })
@@ -378,15 +458,54 @@ mod tests {
 
     #[test]
     fn query_covers_every_setting() {
-        let q = osc_query(3);
-        assert_eq!(q.len(), query_suffixes().len());
-        let (a, args) = decode(&q[0]).unwrap();
+        let q = osc_query(OscDesk::X32, 3);
+        assert_eq!(q.len(), query_suffixes(OscDesk::X32).len() + 2);
+        let (a, args) = decode(&q[1]).unwrap();
         assert_eq!(a, "/ch/03/mix/fader");
         assert!(args.is_empty());
         // Every queried address must be decodable when the desk answers it.
-        for s in query_suffixes() {
+        for s in query_suffixes(OscDesk::X32) {
             let arg = if s == "config/name" { OscArg::Str("x".into()) } else { OscArg::Float(0.5) };
-            assert!(osc_decode(&format!("/ch/03/{s}"), &[arg]).is_some(), "{s}");
+            assert!(osc_decode(OscDesk::X32, &format!("/ch/03/{s}"), &[arg]).is_some(), "{s}");
+        }
+    }
+
+    #[test]
+    fn preamp_addresses_per_desk() {
+        let one = |desk, ch, p| {
+            let pk = osc_set(desk, ch, &p);
+            assert_eq!(pk.len(), 1, "{p:?}");
+            let (a, mut args) = decode(&pk[0]).unwrap();
+            (a, args.remove(0))
+        };
+        // X32: head amp 000 = local input 1; gain -12..+60 linear.
+        let (a, v) = one(OscDesk::X32, 1, ChannelParam::Gain { db: 24.0 });
+        assert_eq!(a, "/headamp/000/gain");
+        assert_eq!(v, OscArg::Float(0.5));
+        let (a, v) = one(OscDesk::X32, 12, ChannelParam::Phantom { on: true });
+        assert_eq!((a.as_str(), v), ("/headamp/011/phantom", OscArg::Int(1)));
+        let (a, v) = one(OscDesk::X32, 3, ChannelParam::Trim { db: 0.0 });
+        assert_eq!((a.as_str(), v), ("/ch/03/preamp/trim", OscArg::Float(0.5)));
+        let (a, v) = one(OscDesk::X32, 3, ChannelParam::Invert { on: true });
+        assert_eq!((a.as_str(), v), ("/ch/03/preamp/invert", OscArg::Int(1)));
+        // X Air: 2-digit head amps from 01, no trim.
+        let (a, _) = one(OscDesk::XAir, 1, ChannelParam::Gain { db: 0.0 });
+        assert_eq!(a, "/headamp/01/gain");
+        assert!(osc_set(OscDesk::XAir, 1, &ChannelParam::Trim { db: 3.0 }).is_empty());
+        assert!(!query_suffixes(OscDesk::XAir).iter().any(|s| s == "preamp/trim"));
+        // Read-back maps head amps to channels (and ignores ones that aren't a channel's).
+        let u = osc_decode(OscDesk::X32, "/headamp/011/gain", &[OscArg::Float(0.5)]).unwrap();
+        assert_eq!(u.channel, 12);
+        assert!(matches!(u.param, ChannelParam::Gain { db } if close(db, 24.0, 1e-3)));
+        let u = osc_decode(OscDesk::XAir, "/headamp/05/phantom", &[OscArg::Int(1)]).unwrap();
+        assert_eq!((u.channel, u.param), (5, ChannelParam::Phantom { on: true }));
+        assert!(osc_decode(OscDesk::X32, "/headamp/100/gain", &[OscArg::Float(0.5)]).is_none());
+        assert!(osc_decode(OscDesk::XAir, "/headamp/00/gain", &[OscArg::Float(0.5)]).is_none());
+        // Every query (channel + head amp) decodes when answered.
+        for pk in osc_query(OscDesk::XAir, 2) {
+            let (a, _) = decode(&pk).unwrap();
+            let arg = if a.ends_with("config/name") { OscArg::Str("x".into()) } else { OscArg::Float(0.5) };
+            assert!(osc_decode(OscDesk::XAir, &a, &[arg]).is_some(), "{a}");
         }
     }
 

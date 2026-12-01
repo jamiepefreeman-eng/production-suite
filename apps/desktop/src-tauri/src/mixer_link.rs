@@ -35,18 +35,27 @@ pub fn spawn_tick(state: Arc<AppState>, app: AppHandle) {
         .name("mixer".into())
         .spawn(move || loop {
             std::thread::sleep(Duration::from_millis(50));
-            let mut guard = state.mixer.lock().unwrap();
-            if let Some(conn) = guard.as_mut() {
+            // Hold the mixer lock only for the tick; emit afterwards.
+            let (fb, meters, err) = {
+                let mut guard = state.mixer.lock().unwrap();
+                let Some(conn) = guard.as_mut() else { continue };
                 match conn.tick() {
-                    Ok(fb) if !fb.is_empty() => {
-                        let _ = app.emit("mixer-feedback", fb);
-                    }
-                    Ok(_) => {}
+                    Ok(fb) => (fb, conn.take_meters(), None),
                     Err(e) => {
-                        let _ = app.emit("mixer-error", format!("Mixer disconnected: {e}"));
                         *guard = None;
+                        (vec![], None, Some(e))
                     }
                 }
+            };
+            if !fb.is_empty() {
+                let _ = app.emit("mixer-feedback", fb);
+            }
+            // Signal meters (X32 / X Air) at up to 20 Hz.
+            if let Some(m) = meters {
+                let _ = app.emit("mixer-meters", m);
+            }
+            if let Some(e) = err {
+                let _ = app.emit("mixer-error", format!("Mixer disconnected: {e}"));
             }
         })
         .expect("spawn mixer thread");

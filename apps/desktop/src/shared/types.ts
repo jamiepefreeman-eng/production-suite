@@ -68,6 +68,10 @@ export type MixerCommand =
 export type EqType = "low_cut" | "low_shelf" | "peq" | "veq" | "high_shelf" | "high_cut";
 /** One channel setting in real units (see crates/suite-core/src/mixer/processing.rs for ranges). */
 export type ChannelParam =
+  | { param: "gain"; db: number }
+  | { param: "phantom"; on: boolean }
+  | { param: "invert"; on: boolean }
+  | { param: "trim"; db: number }
   | { param: "fader"; level: number }
   | { param: "mute"; muted: boolean }
   | { param: "pan"; pan: number }
@@ -387,6 +391,8 @@ export interface MixerStatus {
   supports_processing: boolean;
   kinds: [MixerKind, string][];
 }
+/** Signal meters from the desk, dB (levels: dBFS, -90 = nothing; gain reduction ≥ 0). */
+export interface MixerMeters { levels: number[]; gate_gr: number[]; comp_gr: number[] }
 export interface MixerFeedback { address: string; value: number | null; update: ChannelUpdate | null }
 
 export interface AudioDevice {
