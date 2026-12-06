@@ -35,6 +35,8 @@ socket2 = { version = "0.5", features = ["all"] }
 # MIDI controllers for Lighting's show page (CoreMIDI / WinMM / ALSA).
 midir = "0.10"
 whisper-rs = { version = "0.14", optional = true }
+if-addrs = "0.13"
+uuid = { version = "1", features = ["v4"] }
 
 # GPU-accelerated speech-to-text on Macs.
 [target.'cfg(target_os = "macos")'.dependencies]

@@ -138,23 +138,43 @@ pub fn list_serial_ports() -> Vec<SerialPortInfo> {
     crate::usb_dmx::list_ports()
 }
 
-#[derive(Serialize)]
-pub struct OutputStatus {
-    pub name: String,
-    pub show_universe: u16,
-    pub error: Option<String>,
+/// Every output with packets/s, errors, other senders on its universe, duplicate warnings.
+#[tauri::command]
+pub fn dmx_output_status(state: S<'_>) -> crate::dmx_out::DmxStatus {
+    crate::dmx_out::status(&state)
 }
 
+/// This computer's network adapters (for choosing where DMX goes).
 #[tauri::command]
-pub fn dmx_output_status(state: S<'_>) -> (Vec<OutputStatus>, Vec<String>) {
-    let outs = state
-        .outputs
-        .lock()
-        .unwrap()
-        .iter()
-        .map(|o| OutputStatus { name: o.sink.name(), show_universe: o.show_universe, error: o.last_error.clone() })
-        .collect();
-    (outs, state.output_errors.lock().unwrap().clone())
+pub fn network_interfaces() -> Vec<crate::dmx_net::NetInterface> {
+    crate::dmx_net::interfaces()
+}
+
+/// Every sACN / Art-Net source heard right now (incl. this app, marked `own`).
+#[tauri::command]
+pub fn dmx_sources(state: S<'_>) -> Vec<suite_core::dmx::sources::SourceInfo> {
+    state.net.table.lock().unwrap().all(std::time::Instant::now())
+}
+
+/// ArtPoll: lists Art-Net nodes that answer within ~1.5 s. Async: it waits on the network.
+#[tauri::command]
+pub async fn artnet_discover(state: S<'_>, interface: Option<String>) -> Result<Vec<suite_core::dmx::artnet::ArtNode>, String> {
+    let net = state.net.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        net.poll(interface).map_err(|e| e.to_string())?;
+        std::thread::sleep(std::time::Duration::from_millis(1500));
+        let mut nodes: Vec<_> = net.nodes.lock().unwrap().iter().map(|(n, _)| n.clone()).collect();
+        nodes.sort_by_key(|a| (a.ip.clone(), a.bind_index));
+        Ok(nodes)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Start (or stop with `kind: None`) a test pattern on one output.
+#[tauri::command]
+pub fn dmx_output_test(state: S<'_>, index: usize, kind: Option<crate::dmx_out::DmxTestKind>) {
+    *state.dmx_test.lock().unwrap() = kind.map(|kind| crate::dmx_out::DmxTest { index, kind, started: std::time::Instant::now() });
 }
 
 /// Which display each output screen opens on (this computer).

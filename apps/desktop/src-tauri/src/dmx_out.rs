@@ -1,44 +1,105 @@
-//! Builds DMX sinks from the show's output config and runs the 40 Hz loop.
+//! Builds DMX outputs from the show and runs the 40 Hz loop.
+//!
+//! Network outputs (sACN / Art-Net) send through `dmx_net::NetHub` (one CID, shared sequence
+//! counters that survive rebuilds); USB outputs own their serial port. Each output has its own
+//! refresh rate and optional "send only on change + 1 s keep-alive". Duplicate outputs (same
+//! universe to the same place) are refused here as well as in the UI.
 
-use crate::state::{AppState, OutputSlot};
+use crate::state::AppState;
 use crate::viz_input::VizSource;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
-use suite_core::dmx::artnet::ArtNetSender;
-use suite_core::dmx::sacn::SacnSender;
-use suite_core::dmx::{DmxOutputConfig, DmxSink};
+use suite_core::dmx::sources::{Protocol, SourceInfo};
+use suite_core::dmx::{output_conflicts, DmxFrame, DmxOutput, DmxOutputConfig, DmxSink, OutputConflict};
 use suite_core::lighting::{decode_visuals, FixtureVisual};
 use tauri::{AppHandle, Emitter};
 
 const DMX_HZ: u64 = 40;
 const VIZ_EVERY_N_FRAMES: u64 = 2; // 20 Hz to the UI
+const KEEPALIVE: Duration = Duration::from_secs(1);
 
-fn build_sink(cfg: &DmxOutputConfig) -> Result<Box<dyn DmxSink>, String> {
-    match cfg {
-        DmxOutputConfig::ArtNet { ip, artnet_universe, .. } => {
-            ArtNetSender::new(ip, *artnet_universe).map(|s| Box::new(s) as Box<dyn DmxSink>).map_err(|e| e.to_string())
-        }
-        DmxOutputConfig::Sacn { sacn_universe, priority, unicast_ip, .. } => {
-            SacnSender::new(*sacn_universe, *priority, unicast_ip.as_deref())
-                .map(|s| Box::new(s) as Box<dyn DmxSink>)
-                .map_err(|e| e.to_string())
-        }
-        DmxOutputConfig::EnttecPro { port, .. } => crate::usb_dmx::open_pro(port),
-        DmxOutputConfig::OpenDmx { port, .. } => crate::usb_dmx::open_open_dmx(port),
-    }
+pub struct OutputSlot {
+    pub index: usize,
+    pub out: DmxOutput,
+    /// USB outputs only.
+    pub usb: Option<Box<dyn DmxSink>>,
+    pub last_data: Option<Vec<u8>>,
+    pub last_sent: Option<Instant>,
+    pub next_due: Instant,
+    /// Send times in the last second.
+    pub sent: Vec<Instant>,
+    pub last_error: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DmxTestKind {
+    /// Channel 1 on/off every half second (on top of the live look).
+    Flash,
+    /// Each light patched on this universe at full in turn.
+    Chase,
+}
+
+pub struct DmxTest {
+    pub index: usize,
+    pub kind: DmxTestKind,
+    pub started: Instant,
+}
+
+fn is_network(o: &DmxOutput) -> bool {
+    matches!(o.kind, DmxOutputConfig::Sacn { .. } | DmxOutputConfig::ArtNet { .. })
 }
 
 pub fn rebuild(state: &AppState) {
     let configs = state.engine.lock().unwrap().show.dmx_outputs.clone();
+    let conflicts = output_conflicts(&configs);
     let mut slots = Vec::new();
     let mut errors = Vec::new();
-    for cfg in &configs {
-        match build_sink(cfg) {
-            Ok(sink) => slots.push(OutputSlot { show_universe: cfg.show_universe(), sink, last_error: None }),
-            Err(e) => errors.push(format!("{cfg:?}: {e}")),
+    // Keep packet counters of outputs that didn't change.
+    let mut old: Vec<OutputSlot> = std::mem::take(&mut *state.outputs.lock().unwrap());
+    state.net.reset_sockets();
+    for (index, out) in configs.iter().enumerate() {
+        if !out.enabled {
+            continue;
         }
+        if let Some(c) = conflicts.iter().find(|c| c.blocking && c.b == index) {
+            errors.push(format!("{} not started: {}", out.display_name(), c.message));
+            continue;
+        }
+        let reuse = old.iter().position(|s| s.out == *out && s.index == index).map(|i| old.remove(i));
+        if let Some(mut s) = reuse {
+            s.next_due = Instant::now();
+            slots.push(s);
+            continue;
+        }
+        let usb = match &out.kind {
+            DmxOutputConfig::EnttecPro { port, .. } => Some(crate::usb_dmx::open_pro(port)),
+            DmxOutputConfig::OpenDmx { port, .. } => Some(crate::usb_dmx::open_open_dmx(port)),
+            _ => None,
+        };
+        let usb = match usb {
+            Some(Ok(s)) => Some(s),
+            Some(Err(e)) => {
+                errors.push(format!("{}: {e}", out.display_name()));
+                continue;
+            }
+            None => None,
+        };
+        slots.push(OutputSlot {
+            index,
+            out: out.clone(),
+            usb,
+            last_data: None,
+            last_sent: None,
+            next_due: Instant::now(),
+            sent: Vec::new(),
+            last_error: None,
+        });
     }
+    // Old USB ports are closed here (dropped) before the new ones are used.
+    drop(old);
+    state.net.update_listening(&configs);
     *state.outputs.lock().unwrap() = slots;
     *state.output_errors.lock().unwrap() = errors;
     *state.outputs_built_from.lock().unwrap() = configs;
@@ -57,6 +118,43 @@ pub(crate) struct VizFrame<'a> {
     pub fixtures: Vec<FixtureVisual>,
 }
 
+/// The test pattern for an output, or None when the test is over.
+fn test_data(t: &DmxTest, live: &[u8], show: &suite_core::show::Show, universe: u16, now: Instant) -> Option<Vec<u8>> {
+    let el = now.duration_since(t.started).as_secs_f32();
+    match t.kind {
+        DmxTestKind::Flash => {
+            if el > 8.0 {
+                return None;
+            }
+            let mut d = live.to_vec();
+            d[0] = if ((el * 2.0) as u32).is_multiple_of(2) { 255 } else { 0 };
+            Some(d)
+        }
+        DmxTestKind::Chase => {
+            let mut lights: Vec<(u16, u16)> = show
+                .fixtures
+                .iter()
+                .filter(|f| f.universe == universe && f.address > 0)
+                .map(|f| (f.address, show.profile(&f.profile_id).map(|p| p.footprint()).unwrap_or(1).max(1)))
+                .collect();
+            lights.sort();
+            let step = 0.6;
+            if lights.is_empty() {
+                lights = (1..=16).map(|a| (a, 1)).collect();
+            }
+            let i = (el / step) as usize;
+            let (addr, len) = *lights.get(i)?;
+            let mut d = vec![0u8; 512];
+            for a in addr..addr.saturating_add(len) {
+                if (1..=512).contains(&a) {
+                    d[a as usize - 1] = 255;
+                }
+            }
+            Some(d)
+        }
+    }
+}
+
 pub fn spawn_loop(state: Arc<AppState>, app: AppHandle) {
     std::thread::Builder::new()
         .name("dmx".into())
@@ -67,26 +165,16 @@ pub fn spawn_loop(state: Arc<AppState>, app: AppHandle) {
             loop {
                 let now = Instant::now();
                 let frame = state.engine.lock().unwrap().frame(now);
-
-                {
-                    let mut outs = state.outputs.lock().unwrap();
-                    for slot in outs.iter_mut() {
-                        let zero = vec![0u8; 512];
-                        let data = frame.universes.get(&slot.show_universe).unwrap_or(&zero);
-                        slot.last_error = slot.sink.send(slot.show_universe, data).err().map(|e| e.to_string());
-                    }
-                }
+                send_outputs(&state, &frame, now);
 
                 if n.is_multiple_of(VIZ_EVERY_N_FRAMES) {
                     let source = state.viz_source.lock().unwrap().clone();
-                    let engine = state.engine.lock().unwrap();
-                    let (label, visuals) = match source {
-                        VizSource::Internal => ("internal", decode_visuals(&engine.show, &frame)),
-                        _ => {
-                            let ext = state.external_frame.lock().unwrap().clone();
-                            ("external", decode_visuals(&engine.show, &ext))
-                        }
+                    let (label, ext) = match source {
+                        VizSource::Internal => ("internal", None),
+                        _ => ("external", Some(external_frame(&state, &source))),
                     };
+                    let engine = state.engine.lock().unwrap();
+                    let visuals = decode_visuals(&engine.show, ext.as_ref().unwrap_or(&frame));
                     drop(engine);
                     let _ = app.emit("visualizer-frame", VizFrame { source: label, fixtures: visuals });
                 }
@@ -102,4 +190,191 @@ pub fn spawn_loop(state: Arc<AppState>, app: AppHandle) {
             }
         })
         .expect("spawn dmx thread");
+}
+
+fn send_outputs(state: &AppState, frame: &DmxFrame, now: Instant) {
+    // The test pattern needs the patch; read it before taking the outputs lock (never hold both long).
+    let test = state.dmx_test.lock().unwrap().as_ref().map(|t| (t.index, t.kind, t.started));
+    let show_for_test = test.map(|_| state.engine.lock().unwrap().show.clone());
+    let mut syncs = Vec::new();
+    let mut test_over = false;
+    {
+        let mut outs = state.outputs.lock().unwrap();
+        for slot in outs.iter_mut() {
+            slot.sent.retain(|t| now.duration_since(*t) < Duration::from_secs(1));
+            if now < slot.next_due {
+                continue;
+            }
+            let hz = slot.out.refresh_hz.clamp(1, DMX_HZ as u8) as u64;
+            slot.next_due += Duration::from_micros(1_000_000 / hz);
+            if slot.next_due < now {
+                slot.next_due = now;
+            }
+            let zero = vec![0u8; 512];
+            let live = frame.universes.get(&slot.out.show_universe()).unwrap_or(&zero);
+            let mut data = live.clone();
+            let mut testing = false;
+            if let (Some((i, kind, started)), Some(show)) = (test, &show_for_test) {
+                if i == slot.index {
+                    match test_data(&DmxTest { index: i, kind, started }, live, show, slot.out.show_universe(), now) {
+                        Some(d) => {
+                            data = d;
+                            testing = true;
+                        }
+                        None => test_over = true,
+                    }
+                }
+            }
+            if slot.out.send_on_change
+                && !testing
+                && slot.last_data.as_ref() == Some(&data)
+                && slot.last_sent.is_some_and(|t| now.duration_since(t) < KEEPALIVE)
+            {
+                continue;
+            }
+            let r = match slot.usb.as_mut() {
+                Some(usb) => usb.send(slot.out.show_universe(), &data).map(|_| None),
+                None if is_network(&slot.out) => state.net.send(&slot.out, &data),
+                None => Ok(None),
+            };
+            match r {
+                Ok(sync) => {
+                    slot.last_error = None;
+                    slot.last_sent = Some(now);
+                    slot.sent.push(now);
+                    slot.last_data = Some(data);
+                    if let Some(s) = sync {
+                        syncs.push(s);
+                    }
+                }
+                Err(e) => slot.last_error = Some(e.to_string()),
+            }
+        }
+    }
+    syncs.sort_by_key(|(u, i, t)| (*u, *i, t.to_string()));
+    syncs.dedup();
+    for (u, iface, target) in syncs {
+        let _ = state.net.send_sync(u, iface, target);
+    }
+    if test_over {
+        *state.dmx_test.lock().unwrap() = None;
+    }
+}
+
+/// What the Visualizer shows in external mode: other consoles only (never our own packets).
+fn external_frame(state: &AppState, source: &VizSource) -> DmxFrame {
+    let table = state.net.table.lock().unwrap();
+    let mut f = DmxFrame::default();
+    match source {
+        VizSource::Internal => {}
+        VizSource::Sacn { universes, .. } => {
+            for u in 1..=(*universes).max(1) {
+                if let Some(d) = table.merged(Protocol::Sacn, u) {
+                    f.universes.insert(u, d);
+                }
+            }
+        }
+        VizSource::ArtNet { .. } => {
+            for p in table.universes(Protocol::ArtNet) {
+                if let Some(d) = table.merged(Protocol::ArtNet, p) {
+                    // Art-Net port address 0 = show universe 1.
+                    f.universes.insert(p + 1, d);
+                }
+            }
+        }
+    }
+    f
+}
+
+// ── Status for the Outputs editor ─────────────────────────────────────────
+
+#[derive(Serialize, Clone)]
+pub struct OutputStatus {
+    pub index: usize,
+    pub name: String,
+    pub running: bool,
+    pub packets_per_sec: u32,
+    pub error: Option<String>,
+    /// Other senders on this output's protocol universe (not us).
+    pub other_sources: Vec<SourceInfo>,
+    pub warning: Option<String>,
+}
+
+#[derive(Serialize, Clone)]
+pub struct DmxStatus {
+    pub outputs: Vec<OutputStatus>,
+    pub conflicts: Vec<OutputConflict>,
+    pub errors: Vec<String>,
+    /// This install's sACN CID (hex), shown so it can be told apart from other sources.
+    pub cid: String,
+    pub testing: Option<usize>,
+}
+
+pub fn status(state: &AppState) -> DmxStatus {
+    let configs = state.engine.lock().unwrap().show.dmx_outputs.clone();
+    let now = Instant::now();
+    let running: Vec<(usize, u32, Option<String>)> =
+        state.outputs.lock().unwrap().iter().map(|s| (s.index, s.sent.iter().filter(|t| now.duration_since(**t) < Duration::from_secs(1)).count() as u32, s.last_error.clone())).collect();
+    let table = state.net.table.lock().unwrap();
+    let outputs = configs
+        .iter()
+        .enumerate()
+        .map(|(index, o)| {
+            let r = running.iter().find(|r| r.0 == index);
+            let others = match &o.kind {
+                DmxOutputConfig::Sacn { sacn_universe, .. } => table.sources(Protocol::Sacn, *sacn_universe, now),
+                DmxOutputConfig::ArtNet { artnet_universe, .. } => table.sources(Protocol::ArtNet, *artnet_universe, now),
+                _ => vec![],
+            }
+            .into_iter()
+            .filter(|s| !s.own)
+            .collect::<Vec<_>>();
+            let warning = match &o.kind {
+                DmxOutputConfig::ArtNet { .. } => state.net.art_port_warning(&o.interface),
+                _ => None,
+            };
+            OutputStatus {
+                index,
+                name: o.display_name(),
+                running: r.is_some(),
+                packets_per_sec: r.map(|r| r.1).unwrap_or(0),
+                error: r.and_then(|r| r.2.clone()),
+                other_sources: others,
+                warning,
+            }
+        })
+        .collect();
+    drop(table);
+    let mut errors = state.output_errors.lock().unwrap().clone();
+    if let Some(e) = state.net.rx_error.lock().unwrap().clone() {
+        errors.push(e);
+    }
+    DmxStatus {
+        outputs,
+        conflicts: output_conflicts(&configs),
+        errors,
+        cid: suite_core::dmx::sacn::cid_hex(&state.net.cid()),
+        testing: state.dmx_test.lock().unwrap().as_ref().map(|t| t.index),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use suite_core::dmx::{DmxOutput, DmxOutputConfig};
+
+    #[test]
+    fn old_show_files_keep_their_outputs() {
+        // As saved by v0.16 and earlier: protocol fields only.
+        let old = r#"[{"type":"sacn","universe":1,"sacn_universe":1,"priority":100,"unicast_ip":null},
+                      {"type":"art_net","ip":"2.255.255.255","universe":2,"artnet_universe":1}]"#;
+        let v: Vec<DmxOutput> = serde_json::from_str(old).unwrap();
+        assert!(v.iter().all(|o| o.enabled && o.refresh_hz == 40 && !o.send_on_change && o.interface.is_none()));
+        assert!(matches!(&v[0].kind, DmxOutputConfig::Sacn { source_name, sync_universe: 0, .. } if source_name.is_empty()));
+        // New format round-trips, flat (type + all fields side by side).
+        let j = serde_json::to_value(&v[1]).unwrap();
+        assert_eq!(j["type"], "art_net");
+        assert_eq!(j["refresh_hz"], 40);
+        let back: DmxOutput = serde_json::from_value(j).unwrap();
+        assert_eq!(back, v[1]);
+    }
 }

@@ -12,6 +12,7 @@ mod audio;
 mod commands;
 #[cfg(test)]
 mod contract_tests;
+mod dmx_net;
 mod dmx_out;
 mod lyric_follow;
 mod midi_link;
@@ -43,7 +44,8 @@ pub fn run() {
             }
         })
         .setup(|app| {
-            let settings = settings::Settings::load(app.handle());
+            let mut settings = settings::Settings::load(app.handle());
+            settings.ensure_sacn_cid(app.handle());
             let state = Arc::new(AppState::new(suite_core::demo::demo_show(), settings));
             app.manage(state.clone());
 
@@ -72,6 +74,7 @@ pub fn run() {
                 }
             })?;
 
+            state.net.spawn_rx();
             dmx_out::rebuild(&state);
             dmx_out::spawn_loop(state.clone(), app.handle().clone());
             mixer_link::spawn_tick(state.clone(), app.handle().clone());
@@ -113,6 +116,11 @@ pub fn run() {
             commands::patch_warnings,
             commands::list_serial_ports,
             commands::dmx_output_status,
+            commands::network_interfaces,
+            commands::artnet_discover,
+            commands::dmx_output_test,
+            commands::dmx_sources,
+            viz_input::visualizer_source,
             audio::list_audio_devices,
             mixer_link::mixer_connect,
             mixer_link::mixer_disconnect,

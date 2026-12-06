@@ -51,9 +51,44 @@ export interface Cue { id: number; name: string; look: Look; fade_ms: number; so
 
 export type DmxOutputConfig =
   | { type: "art_net"; ip: string; universe: number; artnet_universe: number }
-  | { type: "sacn"; universe: number; sacn_universe: number; priority: number; unicast_ip: string | null }
+  | { type: "sacn"; universe: number; sacn_universe: number; priority: number; unicast_ip: string | null; source_name: string; sync_universe: number }
   | { type: "enttec_pro"; port: string; universe: number }
   | { type: "open_dmx"; port: string; universe: number };
+/** One output: protocol fields (flattened, tagged by `type`) + settings every output has. */
+export type DmxOutput = DmxOutputConfig & {
+  name: string;
+  enabled: boolean;
+  /** IPv4 of the network adapter to send from (null = the computer chooses). */
+  interface: string | null;
+  refresh_hz: number;
+  send_on_change: boolean;
+};
+export interface OutputConflict { a: number; b: number; blocking: boolean; message: string }
+export interface NetInterface { name: string; ip: string; netmask: string; broadcast: string; loopback: boolean }
+export interface ArtNode { ip: string; short_name: string; long_name: string; report: string; outputs: number[]; inputs: number[]; bind_index: number }
+export interface SourceInfo {
+  protocol: "sacn" | "art_net";
+  /** sACN universe or Art-Net port address. */
+  universe: number;
+  /** sACN CID (hex) or the Art-Net sender's IP. */
+  id: string;
+  name: string;
+  ip: string;
+  priority: number;
+  packets_per_sec: number;
+  out_of_order: number;
+  own: boolean;
+}
+export interface OutputStatus {
+  index: number;
+  name: string;
+  running: boolean;
+  packets_per_sec: number;
+  error: string | null;
+  other_sources: SourceInfo[];
+  warning: string | null;
+}
+export interface DmxStatus { outputs: OutputStatus[]; conflicts: OutputConflict[]; errors: string[]; cid: string; testing: number | null }
 
 export type MixerKind = "x32" | "x_air" | "sq" | "avantis";
 export interface MixerConfig { kind: MixerKind; ip: string; midi_channel: number }
@@ -247,7 +282,7 @@ export interface Show {
   groups: Group[];
   positions: PositionPreset[];
   cues: Cue[];
-  dmx_outputs: DmxOutputConfig[];
+  dmx_outputs: DmxOutput[];
   presentations: Presentation[];
   playlist: number[];
   themes: Theme[];
@@ -382,7 +417,10 @@ export interface MidiStatus { available: string[]; connected: string[]; errors: 
 
 export interface FixtureVisual { id: number; intensity: number; color: Rgb; pan: number; tilt: number; gobo: number }
 export interface VizFrame { source: "internal" | "external"; fixtures: FixtureVisual[] }
-export type VizSource = { type: "internal" } | { type: "art_net" } | { type: "sacn"; universes: number };
+export type VizSource =
+  | { type: "internal" }
+  | { type: "art_net"; interface: string | null }
+  | { type: "sacn"; universes: number; interface: string | null };
 
 export interface MixerStatus {
   connected: boolean;

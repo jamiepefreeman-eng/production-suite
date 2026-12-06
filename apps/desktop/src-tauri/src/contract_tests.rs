@@ -420,7 +420,84 @@ fn write_typescript_contract() {
     o.add(
         "vizSources",
         "T.VizSource[]",
-        &vec![VizSource::Internal, VizSource::ArtNet, VizSource::Sacn { universes: 2 }],
+        &vec![
+            VizSource::Internal,
+            VizSource::ArtNet { interface: None },
+            VizSource::Sacn { universes: 2, interface: Some("192.168.1.20".into()) },
+        ],
+    );
+    {
+        use suite_core::dmx::{DmxOutput, DmxOutputConfig};
+        let mut art: DmxOutput = DmxOutputConfig::ArtNet { ip: "192.168.1.255".into(), universe: 2, artnet_universe: 1 }.into();
+        art.name = "Stage node".into();
+        art.interface = Some("192.168.1.20".into());
+        art.send_on_change = true;
+        art.refresh_hz = 30;
+        o.add(
+            "dmxOutputs",
+            "T.DmxOutput[]",
+            &vec![
+                art,
+                DmxOutputConfig::Sacn { universe: 1, sacn_universe: 1, priority: 100, unicast_ip: Some("10.0.0.5".into()), source_name: "FOH".into(), sync_universe: 0 }.into(),
+                DmxOutputConfig::EnttecPro { port: "/dev/cu.usbserial-EN1".into(), universe: 3 }.into(),
+                DmxOutputConfig::OpenDmx { port: "COM3".into(), universe: 4 }.into(),
+            ],
+        );
+    }
+    o.add(
+        "networkInterfaces",
+        "T.NetInterface[]",
+        &vec![crate::dmx_net::NetInterface {
+            name: "en0".into(),
+            ip: "192.168.1.20".into(),
+            netmask: "255.255.255.0".into(),
+            broadcast: "192.168.1.255".into(),
+            loopback: false,
+        }],
+    );
+    o.add(
+        "artNodes",
+        "T.ArtNode[]",
+        &vec![suite_core::dmx::artnet::ArtNode {
+            ip: "192.168.1.50".into(),
+            short_name: "DMX node".into(),
+            long_name: "Church DMX node 2-port".into(),
+            report: "#0001 [0042] Power On Tests successful".into(),
+            outputs: vec![0, 1],
+            inputs: vec![],
+            bind_index: 1,
+        }],
+    );
+    let src = suite_core::dmx::sources::SourceInfo {
+        protocol: suite_core::dmx::sources::Protocol::Sacn,
+        universe: 1,
+        id: "0123456789abcdef0123456789abcdef".into(),
+        name: "Lightkey".into(),
+        ip: "192.168.1.21".into(),
+        priority: 100,
+        packets_per_sec: 44.0,
+        out_of_order: 0,
+        own: false,
+    };
+    o.add("dmxSources", "T.SourceInfo[]", &vec![src.clone(), suite_core::dmx::sources::SourceInfo { protocol: suite_core::dmx::sources::Protocol::ArtNet, own: true, ..src.clone() }]);
+    o.add(
+        "dmxStatus",
+        "T.DmxStatus",
+        &crate::dmx_out::DmxStatus {
+            outputs: vec![crate::dmx_out::OutputStatus {
+                index: 0,
+                name: "sACN 1 (multicast)".into(),
+                running: true,
+                packets_per_sec: 40,
+                error: None,
+                other_sources: vec![src],
+                warning: Some("Port 6454 is in use".into()),
+            }],
+            conflicts: vec![suite_core::dmx::OutputConflict { a: 0, b: 1, blocking: true, message: "Outputs 1 and 2 both send sACN 1".into() }],
+            errors: vec!["sACN listener: address in use".into()],
+            cid: "0123456789abcdef0123456789abcdef".into(),
+            testing: Some(0),
+        },
     );
     let cfg = MixerConfig { kind: MixerKind::XAir, ip: "192.168.1.20".into(), midi_channel: 1 };
     o.add(

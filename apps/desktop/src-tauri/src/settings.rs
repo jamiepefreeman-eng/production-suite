@@ -21,6 +21,8 @@ pub struct Settings {
     pub pco: Option<crate::pco::PcoCredentials>,
     /// Which display each output screen opens on, on this computer (screen id → monitor index).
     pub screen_monitors: std::collections::BTreeMap<u32, usize>,
+    /// sACN CID of this install (hex). Made once, then kept: receivers track sources by CID.
+    pub sacn_cid: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -61,6 +63,22 @@ impl Settings {
             std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
         }
         std::fs::write(p, serde_json::to_string_pretty(self).unwrap()).map_err(|e| e.to_string())
+    }
+
+    /// This install's sACN CID; a random one is made (and must then be saved) the first time.
+    pub fn sacn_cid(&self) -> suite_core::dmx::sacn::Cid {
+        self.sacn_cid
+            .as_deref()
+            .and_then(suite_core::dmx::sacn::cid_from_hex)
+            .unwrap_or_else(|| *uuid::Uuid::new_v4().as_bytes())
+    }
+
+    /// Make sure a CID is stored (called at start-up).
+    pub fn ensure_sacn_cid(&mut self, app: &AppHandle) {
+        if self.sacn_cid.as_deref().and_then(suite_core::dmx::sacn::cid_from_hex).is_none() {
+            self.sacn_cid = Some(suite_core::dmx::sacn::cid_hex(uuid::Uuid::new_v4().as_bytes()));
+            let _ = self.save(app);
+        }
     }
 
     pub fn api_key(&self) -> Option<String> {

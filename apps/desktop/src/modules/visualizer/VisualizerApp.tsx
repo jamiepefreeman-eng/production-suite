@@ -16,6 +16,8 @@ import type {
   Show,
   Theme,
   VizSource,
+  NetInterface,
+  SourceInfo,
 } from "../../shared/types";
 import { StageScene, type SelItem } from "../../shared/stage3d/scene";
 import { ASPECTS, describeSize, parseScreenSize } from "./screenSize";
@@ -120,7 +122,26 @@ export default function VisualizerApp() {
     >(),
   );
   const [source, setSource] = useState<VizSource["type"]>("internal");
+  const [vizIface, setVizIface] = useState<string | null>(null);
+  const [ifaces, setIfaces] = useState<NetInterface[]>([]);
+  const [heard, setHeard] = useState<SourceInfo[]>([]);
   const [frameSource, setFrameSource] = useState("");
+  // Pick up the source if it was set before this window opened.
+  useEffect(() => {
+    api.visualizerSource().then((v) => {
+      setSource(v.type);
+      if (v.type !== "internal") setVizIface(v.interface);
+    }).catch(() => {});
+    api.networkInterfaces().then(setIfaces).catch(() => {});
+  }, []);
+  // External mode: list who we hear (other consoles; our own output is ignored).
+  useEffect(() => {
+    if (source === "internal") return setHeard([]);
+    const t = () => void api.dmxSources().then((s) => setHeard(s.filter((x) => !x.own && x.protocol === source))).catch(() => {});
+    t();
+    const id = window.setInterval(t, 1000);
+    return () => window.clearInterval(id);
+  }, [source]);
 
   // Create the 3D scene once.
   useEffect(() => {
@@ -234,16 +255,18 @@ export default function VisualizerApp() {
     scene.current?.select(selected);
   }, [selected, show]);
 
-  const changeSource = async (t: VizSource["type"]) => {
+  const changeSource = async (t: VizSource["type"], iface = vizIface) => {
+    const universes = Math.max(4, ...(show?.fixtures.map((f) => f.universe) ?? [1]));
     const src: VizSource =
       t === "sacn"
-        ? { type: "sacn", universes: 4 }
+        ? { type: "sacn", universes, interface: iface }
         : t === "art_net"
-          ? { type: "art_net" }
+          ? { type: "art_net", interface: iface }
           : { type: "internal" };
     try {
       await api.setVisualizerSource(src);
       setSource(t);
+      setVizIface(iface);
     } catch (e) {
       pushLog("warn", String(e));
     }
@@ -324,8 +347,33 @@ export default function VisualizerApp() {
             <option value="art_net">External console via Art-Net</option>
           </select>
         </label>
-        <span className="muted">
-          {frameSource && `receiving ${frameSource}`}
+        {source !== "internal" && (
+          <select
+            value={vizIface ?? ""}
+            title="Network adapter to listen on"
+            onChange={(e) => void changeSource(source, e.target.value || null)}
+          >
+            <option value="">All adapters</option>
+            {ifaces.map((i) => (
+              <option key={i.ip} value={i.ip}>
+                {i.name} — {i.ip}
+              </option>
+            ))}
+          </select>
+        )}
+        <span
+          className="muted"
+          title={
+            source === "internal"
+              ? ""
+              : "This app's own output is always ignored here, and this input never goes to the DMX outputs."
+          }
+        >
+          {source === "internal"
+            ? frameSource && `receiving ${frameSource}`
+            : heard.length
+              ? `hearing ${[...new Set(heard.map((h) => `${h.name || h.ip} (${h.protocol === "sacn" ? `U${h.universe}, prio ${h.priority}` : `port ${h.universe}`})`))].join(", ")}`
+              : "nothing heard from another console yet (this app's own output is ignored)"}
         </span>
         <span className="grow" />
         <label

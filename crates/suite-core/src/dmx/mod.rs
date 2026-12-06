@@ -1,13 +1,15 @@
 //! DMX universes and output protocols.
 //!
-//! * [`artnet`]  — Art-Net 4 ArtDmx over UDP (send + receive)
-//! * [`sacn`]    — ANSI E1.31 streaming ACN over UDP multicast/unicast (send + receive)
+//! * [`artnet`]  — Art-Net 4 ArtDmx / ArtPoll / ArtPollReply packets
+//! * [`sacn`]    — ANSI E1.31 streaming ACN packets, sequence rule, one CID per install
+//! * [`sources`] — who is sending each universe (own-CID filter, priority/HTP merge for inputs)
 //! * [`enttec`]  — Enttec DMX USB Pro framing, and Open DMX timing notes.
 //!   The serial port itself lives in the desktop app (needs the `serialport` crate).
 
 pub mod artnet;
 pub mod enttec;
 pub mod sacn;
+pub mod sources;
 
 use std::collections::BTreeMap;
 use std::io;
@@ -72,15 +74,27 @@ pub trait DmxSink: Send {
 }
 
 /// Where a show wants its DMX to go. Several can be active at once.
+/// Settings every output has live in [`DmxOutput`]; this is the protocol part.
 #[derive(Debug, Clone, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(tag = "type", rename_all = "snake_case"))]
 pub enum DmxOutputConfig {
-    /// Art-Net to a node (or broadcast like 2.255.255.255 / 10.255.255.255).
+    /// Art-Net to a node's IP (unicast), the network's broadcast (e.g. 192.168.1.255) or
+    /// 255.255.255.255. `artnet_universe` is the 15-bit port address (0 = first universe).
     ArtNet { ip: String, universe: u16, artnet_universe: u16 },
-    /// sACN multicast (or unicast when `unicast_ip` is set). Also feeds the
-    /// built-in Visualizer or any external visualizer (Capture etc.).
-    Sacn { universe: u16, sacn_universe: u16, priority: u8, unicast_ip: Option<String> },
+    /// sACN multicast (or unicast when `unicast_ip` is set). Also feeds any external visualizer.
+    Sacn {
+        universe: u16,
+        sacn_universe: u16,
+        priority: u8,
+        unicast_ip: Option<String>,
+        /// Shown on other consoles / nodes ("" = "Production Suite").
+        #[cfg_attr(feature = "serde", serde(default))]
+        source_name: String,
+        /// E1.31 synchronisation universe (0 = off).
+        #[cfg_attr(feature = "serde", serde(default))]
+        sync_universe: u16,
+    },
     /// Enttec DMX USB Pro (and Pro-compatible widgets). Reliable timing.
     EnttecPro { port: String, universe: u16 },
     /// Enttec Open DMX (FTDI "dumb" interface). Host generates timing — best effort.
@@ -96,7 +110,129 @@ impl DmxOutputConfig {
             | Self::OpenDmx { universe, .. } => *universe,
         }
     }
+
+    pub fn label(&self) -> String {
+        match self {
+            Self::ArtNet { ip, artnet_universe, .. } => format!("Art-Net {artnet_universe} → {ip}"),
+            Self::Sacn { sacn_universe, unicast_ip, .. } => match unicast_ip.as_deref().filter(|s| !s.is_empty()) {
+                Some(ip) => format!("sACN {sacn_universe} → {ip}"),
+                None => format!("sACN {sacn_universe} (multicast)"),
+            },
+            Self::EnttecPro { port, .. } => format!("Enttec Pro {port}"),
+            Self::OpenDmx { port, .. } => format!("Open DMX {port}"),
+        }
+    }
+
+    /// What actually leaves the computer: two enabled outputs with the same key send the same
+    /// universe to the same place — receivers see two sources and flicker between them.
+    fn wire_key(&self) -> String {
+        match self {
+            Self::ArtNet { ip, artnet_universe, .. } => format!("artnet:{artnet_universe}:{}", ip.trim()),
+            Self::Sacn { sacn_universe, unicast_ip, .. } => {
+                format!("sacn:{sacn_universe}:{}", unicast_ip.as_deref().map(str::trim).unwrap_or(""))
+            }
+            Self::EnttecPro { port, .. } | Self::OpenDmx { port, .. } => format!("usb:{port}"),
+        }
+    }
 }
+
+#[cfg(feature = "serde")]
+fn yes() -> bool {
+    true
+}
+#[cfg(feature = "serde")]
+fn forty() -> u8 {
+    40
+}
+
+/// One DMX output: the protocol part plus settings every output has.
+/// Older show files (protocol fields only) load with the defaults below.
+#[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub struct DmxOutput {
+    #[cfg_attr(feature = "serde", serde(flatten))]
+    pub kind: DmxOutputConfig,
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub name: String,
+    #[cfg_attr(feature = "serde", serde(default = "yes"))]
+    pub enabled: bool,
+    /// IPv4 address of the network adapter to send from (None = let the computer choose).
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub interface: Option<String>,
+    /// Packets per second, 1..=44 (DMX's maximum); default 40.
+    #[cfg_attr(feature = "serde", serde(default = "forty"))]
+    pub refresh_hz: u8,
+    /// Send only when something changes, plus a keep-alive every second.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub send_on_change: bool,
+}
+
+impl From<DmxOutputConfig> for DmxOutput {
+    fn from(kind: DmxOutputConfig) -> Self {
+        Self { kind, name: String::new(), enabled: true, interface: None, refresh_hz: 40, send_on_change: false }
+    }
+}
+
+impl DmxOutput {
+    pub fn show_universe(&self) -> u16 {
+        self.kind.show_universe()
+    }
+    pub fn display_name(&self) -> String {
+        if self.name.trim().is_empty() {
+            self.kind.label()
+        } else {
+            self.name.clone()
+        }
+    }
+}
+
+/// A problem between outputs. `blocking` = two outputs would fight (duplicate source).
+#[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub struct OutputConflict {
+    pub a: usize,
+    pub b: usize,
+    pub blocking: bool,
+    pub message: String,
+}
+
+fn conflict(a: usize, b: usize, blocking: bool, message: String) -> OutputConflict {
+    OutputConflict { a, b, blocking, message }
+}
+
+/// Duplicate outputs (blocking) and risky combinations (warnings) among the enabled outputs.
+pub fn output_conflicts(outputs: &[DmxOutput]) -> Vec<OutputConflict> {
+    let mut out = Vec::new();
+    for (a, oa) in outputs.iter().enumerate().filter(|(_, o)| o.enabled) {
+        for (b, ob) in outputs.iter().enumerate().skip(a + 1).filter(|(_, o)| o.enabled) {
+            if oa.kind.wire_key() == ob.kind.wire_key() {
+                let what = match &oa.kind {
+                    DmxOutputConfig::EnttecPro { .. } | DmxOutputConfig::OpenDmx { .. } => "use the same USB port".to_string(),
+                    k => format!("both send {}", k.label()),
+                };
+                out.push(conflict(a, b, true, format!(
+                    "Outputs {} and {} {what}. Receivers would flicker between them — remove or disable one.",
+                    a + 1,
+                    b + 1
+                )));
+            } else if oa.show_universe() == ob.show_universe()
+                && matches!(
+                    (&oa.kind, &ob.kind),
+                    (DmxOutputConfig::Sacn { .. }, DmxOutputConfig::ArtNet { .. }) | (DmxOutputConfig::ArtNet { .. }, DmxOutputConfig::Sacn { .. })
+                )
+            {
+                out.push(conflict(a, b, false, format!(
+                    "Outputs {} and {} send show universe {} as both sACN and Art-Net. If one node listens to both it may merge or flip between them.",
+                    a + 1,
+                    b + 1,
+                    oa.show_universe()
+                )));
+            }
+        }
+    }
+    out
+}
+
 
 #[cfg(test)]
 mod tests {
@@ -113,5 +249,31 @@ mod tests {
         assert_eq!(mid.get(1, 1), 100);
         assert_eq!(mid.get(1, 512), 50);
         assert_eq!(mid.get(1, 513), 0);
+    }
+
+    fn sacn(show: u16, u: u16, ip: Option<&str>) -> DmxOutput {
+        DmxOutputConfig::Sacn { universe: show, sacn_universe: u, priority: 100, unicast_ip: ip.map(Into::into), source_name: String::new(), sync_universe: 0 }.into()
+    }
+
+    #[test]
+    fn duplicate_outputs_are_blocked() {
+        // "+ sACN" pressed twice with the defaults.
+        let c = output_conflicts(&[sacn(1, 1, None), sacn(1, 1, None)]);
+        assert_eq!(c.len(), 1);
+        assert!(c[0].blocking);
+        // Different universes, or the same universe unicast to two different nodes: fine.
+        assert!(output_conflicts(&[sacn(1, 1, None), sacn(2, 2, None)]).is_empty());
+        assert!(output_conflicts(&[sacn(1, 1, Some("10.0.0.5")), sacn(1, 1, Some("10.0.0.6"))]).is_empty());
+        // Two show universes into the same sACN universe also fight.
+        assert!(output_conflicts(&[sacn(1, 1, None), sacn(2, 1, None)])[0].blocking);
+        // A disabled duplicate is fine.
+        let mut off = sacn(1, 1, None);
+        off.enabled = false;
+        assert!(output_conflicts(&[sacn(1, 1, None), off]).is_empty());
+        // sACN + Art-Net of the same show universe: a warning, not a block.
+        let art: DmxOutput = DmxOutputConfig::ArtNet { ip: "192.168.1.255".into(), universe: 1, artnet_universe: 0 }.into();
+        let c = output_conflicts(&[sacn(1, 1, None), art]);
+        assert_eq!(c.len(), 1);
+        assert!(!c[0].blocking);
     }
 }

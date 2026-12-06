@@ -327,7 +327,15 @@ pub fn demo_show() -> Show {
         groups,
         positions,
         cues,
-        dmx_outputs: vec![DmxOutputConfig::Sacn { universe: 1, sacn_universe: 1, priority: 100, unicast_ip: None }],
+        dmx_outputs: vec![DmxOutputConfig::Sacn {
+            universe: 1,
+            sacn_universe: 1,
+            priority: 100,
+            unicast_ip: None,
+            source_name: String::new(),
+            sync_universe: 0,
+        }
+        .into()],
         presentations: vec![main_show, welcome, grace, scripture],
         playlist: vec![10, 1, 2, 3],
         themes: vec![

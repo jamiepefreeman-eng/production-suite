@@ -1535,7 +1535,14 @@ export const show: T.Show = {
       "universe": 1,
       "sacn_universe": 1,
       "priority": 100,
-      "unicast_ip": null
+      "unicast_ip": null,
+      "source_name": "",
+      "sync_universe": 0,
+      "name": "",
+      "enabled": true,
+      "interface": null,
+      "refresh_hz": 40,
+      "send_on_change": false
     }
   ],
   "presentations": [
@@ -4763,7 +4770,14 @@ export const commands: T.Command[] = [
           "universe": 1,
           "sacn_universe": 1,
           "priority": 100,
-          "unicast_ip": null
+          "unicast_ip": null,
+          "source_name": "",
+          "sync_universe": 0,
+          "name": "",
+          "enabled": true,
+          "interface": null,
+          "refresh_hz": 40,
+          "send_on_change": false
         }
       ],
       "presentations": [
@@ -7760,7 +7774,14 @@ export const commands: T.Command[] = [
           "universe": 1,
           "sacn_universe": 1,
           "priority": 100,
-          "unicast_ip": null
+          "unicast_ip": null,
+          "source_name": "",
+          "sync_universe": 0,
+          "name": "",
+          "enabled": true,
+          "interface": null,
+          "refresh_hz": 40,
+          "send_on_change": false
         }
       ],
       "presentations": [
@@ -10175,13 +10196,152 @@ export const vizSources: T.VizSource[] = [
     "type": "internal"
   },
   {
-    "type": "art_net"
+    "type": "art_net",
+    "interface": null
   },
   {
     "type": "sacn",
-    "universes": 2
+    "universes": 2,
+    "interface": "192.168.1.20"
   }
 ];
+
+export const dmxOutputs: T.DmxOutput[] = [
+  {
+    "type": "art_net",
+    "ip": "192.168.1.255",
+    "universe": 2,
+    "artnet_universe": 1,
+    "name": "Stage node",
+    "enabled": true,
+    "interface": "192.168.1.20",
+    "refresh_hz": 30,
+    "send_on_change": true
+  },
+  {
+    "type": "sacn",
+    "universe": 1,
+    "sacn_universe": 1,
+    "priority": 100,
+    "unicast_ip": "10.0.0.5",
+    "source_name": "FOH",
+    "sync_universe": 0,
+    "name": "",
+    "enabled": true,
+    "interface": null,
+    "refresh_hz": 40,
+    "send_on_change": false
+  },
+  {
+    "type": "enttec_pro",
+    "port": "/dev/cu.usbserial-EN1",
+    "universe": 3,
+    "name": "",
+    "enabled": true,
+    "interface": null,
+    "refresh_hz": 40,
+    "send_on_change": false
+  },
+  {
+    "type": "open_dmx",
+    "port": "COM3",
+    "universe": 4,
+    "name": "",
+    "enabled": true,
+    "interface": null,
+    "refresh_hz": 40,
+    "send_on_change": false
+  }
+];
+
+export const networkInterfaces: T.NetInterface[] = [
+  {
+    "name": "en0",
+    "ip": "192.168.1.20",
+    "netmask": "255.255.255.0",
+    "broadcast": "192.168.1.255",
+    "loopback": false
+  }
+];
+
+export const artNodes: T.ArtNode[] = [
+  {
+    "ip": "192.168.1.50",
+    "short_name": "DMX node",
+    "long_name": "Church DMX node 2-port",
+    "report": "#0001 [0042] Power On Tests successful",
+    "outputs": [
+      0,
+      1
+    ],
+    "inputs": [],
+    "bind_index": 1
+  }
+];
+
+export const dmxSources: T.SourceInfo[] = [
+  {
+    "protocol": "sacn",
+    "universe": 1,
+    "id": "0123456789abcdef0123456789abcdef",
+    "name": "Lightkey",
+    "ip": "192.168.1.21",
+    "priority": 100,
+    "packets_per_sec": 44.0,
+    "out_of_order": 0,
+    "own": false
+  },
+  {
+    "protocol": "art_net",
+    "universe": 1,
+    "id": "0123456789abcdef0123456789abcdef",
+    "name": "Lightkey",
+    "ip": "192.168.1.21",
+    "priority": 100,
+    "packets_per_sec": 44.0,
+    "out_of_order": 0,
+    "own": true
+  }
+];
+
+export const dmxStatus: T.DmxStatus = {
+  "outputs": [
+    {
+      "index": 0,
+      "name": "sACN 1 (multicast)",
+      "running": true,
+      "packets_per_sec": 40,
+      "error": null,
+      "other_sources": [
+        {
+          "protocol": "sacn",
+          "universe": 1,
+          "id": "0123456789abcdef0123456789abcdef",
+          "name": "Lightkey",
+          "ip": "192.168.1.21",
+          "priority": 100,
+          "packets_per_sec": 44.0,
+          "out_of_order": 0,
+          "own": false
+        }
+      ],
+      "warning": "Port 6454 is in use"
+    }
+  ],
+  "conflicts": [
+    {
+      "a": 0,
+      "b": 1,
+      "blocking": true,
+      "message": "Outputs 1 and 2 both send sACN 1"
+    }
+  ],
+  "errors": [
+    "sACN listener: address in use"
+  ],
+  "cid": "0123456789abcdef0123456789abcdef",
+  "testing": 0
+};
 
 export const mixerStatus: T.MixerStatus = {
   "connected": true,

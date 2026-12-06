@@ -1,6 +1,6 @@
 //! The show file: everything all four modules share, saved as one JSON file.
 
-use crate::dmx::DmxOutputConfig;
+use crate::dmx::DmxOutput;
 use crate::lighting::{Cue, Fixture, FixtureProfile, Group, PositionPreset};
 use crate::mixer::MixerConfig;
 use crate::presenter::{Macro, MediaItem, MediaPlaylist, Presentation, Prop, Theme};
@@ -118,7 +118,7 @@ pub struct Show {
     pub groups: Vec<Group>,
     pub positions: Vec<PositionPreset>,
     pub cues: Vec<Cue>,
-    pub dmx_outputs: Vec<DmxOutputConfig>,
+    pub dmx_outputs: Vec<DmxOutput>,
     // Presenter
     pub presentations: Vec<Presentation>,
     pub playlist: Vec<u32>,

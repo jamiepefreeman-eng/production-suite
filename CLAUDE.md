@@ -56,7 +56,7 @@ Signing needs the owner's Apple Developer account / Windows certificate as repo 
 5. **The AI never writes DMX.** LLM output is `ParseOutput { intents, unknown }`, validated by
    `ai::resolve` against the patch. Keep the offline parser (`ai/parser.rs`) working for every phrase
    type the LLM prompt advertises — services must work with no internet.
-6. **Real-time threads** (`dmx` 40 Hz, `mixer` 20 Hz, `viz-in`) must never block on the UI. Hold the
+6. **Real-time threads** (`dmx` 40 Hz, `mixer` 20 Hz, `dmx-in`) must never block on the UI. Hold the
    engine mutex briefly; never across I/O or `.await`.
 7. Window-creating Tauri commands must be `async` (sync ones can deadlock on Windows). Sync commands run
    on the UI thread, so anything that can wait on the network or hardware (mixer connect, audio device
@@ -147,6 +147,28 @@ Signing needs the owner's Apple Developer account / Windows certificate as repo 
   ballistics store + rAF drawing straight to the DOM (no React re-render per frame), `LedMeter`, `GrLed`, `GrBar`.
   `tools/fake_x32.py` streams fake meters and stores head-amp state.
 
+## DMX network (v0.17.0 — fixes sACN flicker / Art-Net not connecting)
+
+* Cause of the flicker: the CID came from the process id with a sequence counter per sender (rebuilding outputs reset it),
+  and the demo show's default sACN U1 output fights any other console (Lightkey) on U1 at priority 100.
+* `suite_core::dmx::sacn` / `artnet` are pure packet build/parse (tested); `dmx::sources::SourceTable` (tested) tracks
+  every OTHER source per universe (CID/name/IP/priority/packets/s), drops our own CID, late/duplicate sequences,
+  preview and terminated packets, times out at 2.5 s, merges highest priority then HTP. Inputs never feed outputs.
+* `DmxOutput { #[serde(flatten)] kind: DmxOutputConfig, name, enabled, interface, refresh_hz, send_on_change }` — old
+  show files still load. `dmx::output_conflicts` blocks two enabled outputs with the same wire destination
+  (`rebuild` skips the second) and warns when sACN and Art-Net send the same show universe.
+* src-tauri `dmx_net.rs` `NetHub` (one per app, in `AppState.net`): one random CID per install (`Settings.sacn_cid`),
+  one sACN sequence counter per universe and one Art-Net sequence per port address for the whole run; sACN send sockets
+  per adapter (`multicast_if`), Art-Net sockets bound to `<adapter>:6454` with address reuse; one `dmx-in` thread
+  reads everything (sACN 5568 multicast joins for output + Visualizer universes, ArtDmx, ArtPollReply → `nodes`).
+  Art-Net has no CID: a packet is "ours" only if it comes from a local IP AND carries one of our last 16 sequence numbers
+  for that port address (so Lightkey on the same Mac still shows up).
+* `dmx_out.rs`: per-output refresh (≤ 40 Hz), send-on-change + 1 s keep-alive, Test (flash ch 1 / chase patched
+  fixtures, 8 s), `dmx_output_status` = packets/s, last error, other sources, conflicts, CID.
+* UI `shared/settings/DmxOutputs.tsx`: list with status dots + an Edit dialog (destination, Net/Sub-Net/Universe ↔ port
+  address with the numbering note, Discover nodes → Use, adapter, refresh, live status, tests). Visualizer › external
+  input picks protocol + adapter and lists who it hears.
+
 ## Branding
 
 Freeman Creative (owner's ministry/brand). App icons in `src-tauri/icons/` are generated from the CF mark on a
@@ -175,6 +197,10 @@ dark rounded square (`npx tauri icon <1024px png>`); `public/brand/mark.png` is 
       confirm which mode the fixtures are set to (the demo uses 4ch)
 - [ ] SQ NRPN numbers + level law; Avantis mute/fader/scene messages; Avantis main fader (not implemented)
 - [x] Real patch addresses (from the owner's Lightkey patch screenshot; `demo.rs`, test `real_patch_has_no_overlaps`)
+- [ ] DMX network (v0.17.0, tested on Linux loopback + fake sockets only): unicast to 6454 when Lightkey/another app
+      also has 6454 open with address reuse (macOS/Windows may hand the packet to only one of them); Art-Net discovery
+      with a real node; sACN `multicast_if` on the chosen adapter over Wi-Fi vs wired; E1.31 sync on real nodes;
+      Art-Net "Universe 1" numbering on the owner's node (port address 0 vs 1); Windows firewall prompt on first send
 - [ ] Open DMX timing on macOS (FTDI VCP driver) and Windows
 - [ ] X32 / X Air processing scalings on a real desk (tested against `tools/fake_x32.py` and the
       community OSC protocol document only); X Air HPF/EQ address map assumed identical to X32
