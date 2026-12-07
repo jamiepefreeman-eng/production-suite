@@ -142,9 +142,9 @@ pub fn write_text_file(path: PathBuf, text: String) -> Result<(), String> {
 }
 
 /// Sites the app may open in the system browser.
-const OPEN_ALLOWED: &[&str] = &["https://songselect.ccli.com", "https://reporting.ccli.com", "https://ccli.com", "https://uk.ccli.com", "https://www.ccli.com"];
+pub(crate) const OPEN_ALLOWED: &[&str] = &["https://songselect.ccli.com", "https://reporting.ccli.com", "https://ccli.com", "https://uk.ccli.com", "https://www.ccli.com"];
 
-fn open_with_system(target: &str) -> Result<(), String> {
+pub(crate) fn open_with_system(target: &str) -> Result<(), String> {
     #[cfg(target_os = "macos")]
     let r = std::process::Command::new("open").arg(target).spawn();
     #[cfg(target_os = "windows")]
@@ -154,10 +154,14 @@ fn open_with_system(target: &str) -> Result<(), String> {
     r.map(|_| ()).map_err(|e| e.to_string())
 }
 
-/// Open SongSelect / CCLI in the system browser — just a link: the app never logs in or reads the site.
+pub(crate) fn ccli_url_allowed(url: &str) -> bool {
+    OPEN_ALLOWED.iter().any(|a| url == *a || url.starts_with(&format!("{a}/")))
+}
+
+/// Open SongSelect / CCLI in the system browser (the in-app window is `ccli_window::open_ccli_window`).
 #[tauri::command]
 pub fn open_ccli_site(url: String) -> Result<(), String> {
-    if !OPEN_ALLOWED.iter().any(|a| url == *a || url.starts_with(&format!("{a}/"))) {
+    if !ccli_url_allowed(&url) {
         return Err("only SongSelect / CCLI pages can be opened".into());
     }
     open_with_system(&url)

@@ -640,6 +640,8 @@ export interface FollowSettings {
   min_slide_ms: number;
   manual_hold_ms: number;
   bias_prompt: boolean;
+  /** Move on word by word between transcriptions, at most one word past what was heard. */
+  predict: boolean;
 }
 export interface FollowInput { device: string; channel: number; model: string; gate_db: number }
 export interface FollowStatus {
@@ -712,6 +714,8 @@ export interface ImportedSong {
 export interface ImportedFile { path: string; song: ImportedSong | null; presentation: Presentation | null; error: string | null }
 /** `song-file-found` event (Downloads watcher). */
 export interface FoundSong { file: ImportedFile; moved_to: string | null }
+/** `ccli-download` event: a file downloaded in the in-app SongSelect window. */
+export interface CcliDownload { file: string; outcome: "song" | "opened" | "failed"; error: string | null }
 export interface SongWatch { enabled: boolean; folder: string | null; move_imported: boolean }
 export interface SongWatchStatus { config: SongWatch; folder: string; active: boolean; error: string | null }
 export interface UsageEntry {

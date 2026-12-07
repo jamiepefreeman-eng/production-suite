@@ -19,7 +19,7 @@ import type {
   Slide,
   SlideTrigger,
 } from "../../shared/types";
-import { groupColor, groupNames, sequence } from "./groups";
+import { groupColor, groupNames, insertSlide, sequence } from "./groups";
 import { MediaBin, addMediaPaths, RightTabs, triggerLabel } from "./panels";
 import {
   DEFAULT_THEME,
@@ -1112,6 +1112,14 @@ function PresentationSection({
   const follow = useFollowStatus();
   const theme = themeFor(show, p.id);
   const seq = sequence(p);
+  const [typing, setTyping] = useState<number | null>(null);
+  const add = async (after: number | null, entry: number | null, blank: boolean) => {
+    let id = 0;
+    await editPres(p.id, (x) => void (id = insertSlide(x, { after, entry, blank }, (i, label) => newSlide(i, label))));
+    if (!blank) setTyping(id);
+    pushLog("info", blank ? `Added a blank slide to “${p.title}”` : `Added a slide to “${p.title}”`);
+  };
+  const typingSlide = typing != null ? p.slides.find((s) => s.id === typing) : undefined;
   // If we know which repeat is live, light only that one.
   const cursorHere =
     cursor?.p === p.id &&
@@ -1146,7 +1154,7 @@ function PresentationSection({
         </button>
       </header>
       <div className="pp-grid">
-        {seq.map(({ slide, pos }) => (
+        {seq.map(({ slide, pos, entry }) => (
           <SlideTile
             key={`${slide.id}-${pos}`}
             p={p}
@@ -1161,6 +1169,8 @@ function PresentationSection({
             selected={selected?.p === p.id && selected.s === slide.id}
             onPick={() => onPick({ p: p.id, s: slide.id })}
             onGo={() => onGo({ p: p.id, pos })}
+            onInsert={(blank) => void add(slide.id, p.arrangement ? entry : null, blank)}
+            onEditText={() => setTyping(slide.id)}
             follow={
               follow?.running &&
               follow.next?.[0] === p.id &&
@@ -1172,12 +1182,18 @@ function PresentationSection({
             }
           />
         ))}
-        {p.slides.length === 0 && (
-          <div className="muted pp-empty-pres">
-            No slides — press ✎ to add some.
+        {p.kind !== "header" && (
+          <div className="pp-add-tile">
+            <button title="Add a slide at the end and type its words" onClick={() => void add(null, null, false)}>
+              + Slide
+            </button>
+            <button title="Add an empty slide at the end (shows just the background)" onClick={() => void add(null, null, true)}>
+              + Blank
+            </button>
           </div>
         )}
       </div>
+      {typingSlide && <QuickSlideEdit p={p} slide={typingSlide} onClose={() => setTyping(null)} />}
     </section>
   );
 }
@@ -1194,6 +1210,8 @@ function SlideTile({
   selected,
   onPick,
   onGo,
+  onInsert,
+  onEditText,
   follow,
 }: {
   p: Presentation;
@@ -1206,11 +1224,14 @@ function SlideTile({
   selected: boolean;
   onPick: () => void;
   onGo: () => void;
+  onInsert: (blank: boolean) => void;
+  onEditText: () => void;
   /** Lyric Follow: this is the slide it will go to next ("ready" = it would advance now). */
   follow?: "next" | "ready" | null;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [over, setOver] = useState(false);
+  const [menu, setMenu] = useState(false);
   useDropTarget(ref, ["media", "prop", "macro"], {
     onOver: () => setOver(true),
     onLeave: () => setOver(false),
@@ -1277,6 +1298,18 @@ function SlideTile({
       >
         <span className="num">{num}</span>
         <span className="grow ellipsis">{slide.label}</span>
+        <span className="pp-insert-wrap" onClick={(e) => e.stopPropagation()}>
+          <button className="icon light pp-insert-btn" title="Add a slide after this one" onClick={() => setMenu(!menu)}>
+            ＋
+          </button>
+          {menu && (
+            <div className="pp-insert-menu" onMouseLeave={() => setMenu(false)}>
+              <button onClick={() => (setMenu(false), onInsert(false))}>New slide after</button>
+              <button onClick={() => (setMenu(false), onInsert(true))}>Blank slide after</button>
+              <button onClick={() => (setMenu(false), onEditText())}>Edit words…</button>
+            </div>
+          )}
+        </span>
         <button
           className="icon light"
           title="Slide actions — or right-click"
@@ -1287,6 +1320,50 @@ function SlideTile({
         >
           ⚙
         </button>
+      </div>
+    </div>
+  );
+}
+
+/** Small box to type a slide's words without leaving Show mode (new slides open in it). */
+function QuickSlideEdit({ p, slide, onClose }: { p: Presentation; slide: Slide; onClose: () => void }) {
+  const set = (patch: Partial<Slide>) => editPres(p.id, (x) => void Object.assign(x.slides.find((y) => y.id === slide.id) ?? {}, patch));
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", k, true);
+    return () => window.removeEventListener("keydown", k, true);
+  }, [onClose]);
+  return (
+    <div className="modal-back" onMouseDown={onClose}>
+      <div className="modal quick-slide" onMouseDown={(e) => e.stopPropagation()}>
+        <header className="row">
+          <h3 className="grow">{p.title}</h3>
+          <button className="icon" title="Close" onClick={onClose}>
+            ✕
+          </button>
+        </header>
+        <label className="inline">
+          Group{" "}
+          <input list="quick-slide-labels" value={slide.label} onChange={(e) => void set({ label: e.target.value })} />
+        </label>
+        <datalist id="quick-slide-labels">
+          {[...new Set([...groupNames(p), "Verse 1", "Verse 2", "Chorus", "Bridge", "Tag", "Blank"])].map((l) => (
+            <option key={l} value={l} />
+          ))}
+        </datalist>
+        <textarea autoFocus value={slide.text} placeholder="Type the words for this slide (leave empty for a blank slide)" onChange={(e) => void set({ text: e.target.value })} />
+        <div className="row end">
+          <small className="muted grow">Saved as you type. Changing the group moves the slide to that section.</small>
+          <button className="primary" onClick={onClose}>
+            Done
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -1407,17 +1484,17 @@ function EditPresentation({ p, show }: { p: Presentation; show: Show }) {
             onDesign={() => setDesigning(s.id)}
           />
         ))}
-        <button
-          className="pp-add-slide"
-          onClick={() =>
-            editSlides(p.id, (ss) => [
-              ...ss,
-              newSlide(nextSlideId(ss), ss[ss.length - 1]?.label ?? "Verse 1"),
-            ])
-          }
-        >
-          + Add slide
-        </button>
+        <div className="pp-add-slide">
+          <button onClick={() => void editPres(p.id, (x) => void insertSlide(x, { after: null, entry: null, blank: false }, (i, l) => newSlide(i, l)))}>
+            + Add slide
+          </button>
+          <button
+            title="An empty slide — shows just the background"
+            onClick={() => void editPres(p.id, (x) => void insertSlide(x, { after: null, entry: null, blank: true }, (i, l) => newSlide(i, l)))}
+          >
+            + Blank slide
+          </button>
+        </div>
       </div>
     </section>
   );
@@ -1519,6 +1596,20 @@ function SlideEditCard({
           }
         >
           ⧉
+        </button>
+        <button
+          className="icon"
+          title="New slide after this one"
+          onClick={() => void editPres(p.id, (x) => void insertSlide(x, { after: slide.id, entry: null, blank: false }, (i, l) => newSlide(i, l)))}
+        >
+          ＋
+        </button>
+        <button
+          className="icon"
+          title="Blank slide after this one"
+          onClick={() => void editPres(p.id, (x) => void insertSlide(x, { after: slide.id, entry: null, blank: true }, (i, l) => newSlide(i, l)))}
+        >
+          ▢
         </button>
         <button
           className={`icon ${designing ? "on" : ""}`}

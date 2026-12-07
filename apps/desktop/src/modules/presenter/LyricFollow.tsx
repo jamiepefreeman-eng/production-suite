@@ -323,6 +323,10 @@ export default function LyricFollowPanel() {
             <input type="checkbox" checked={fs.bias_prompt} onChange={(e) => setFs({ bias_prompt: e.target.checked })} />
             Hint upcoming lyrics to the speech engine (more accurate)
           </label>
+          <label className="inline" title="The speech engine hears words a moment late. With this on, while the singer is still singing it moves on one word at their pace instead of waiting to hear it — never more than one word ahead, and not during pauses.">
+            <input type="checkbox" checked={fs.predict ?? true} onChange={(e) => setFs({ predict: e.target.checked })} />
+            Follow word by word (keeps up with the singer between listens)
+          </label>
         </div>
       )}
     </div>

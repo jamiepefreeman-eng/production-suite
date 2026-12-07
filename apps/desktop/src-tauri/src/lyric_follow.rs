@@ -2,9 +2,12 @@
 //!
 //! ```text
 //!  [capture thread]  audio device, one channel -> 16 kHz -> ring buffer
-//!  [follow thread]   every ~0.9 s: last 6 s -> voice gate -> Whisper -> words
-//!                    -> LyricFollower.hear() -> Assist: highlight Next
-//!                                               Auto:   engine GoSlide(next)
+//!  [follow thread]   every ~0.4 s (or as fast as the computer transcribes): last 6 s -> voice gate
+//!                    -> Whisper (with word end times) -> LyricFollower.hear_timed()
+//!                                               -> Assist: highlight Next
+//!                                                  Auto:   engine GoSlide(next)
+//!  [follow-tick]     every 50 ms: LyricFollower.tick() moves on word by word at the singer's pace
+//!                    between transcriptions (at most one word past what was heard)
 //!  [events thread]   SlideLive -> LyricFollower.set_slides(prev, live, next)
 //! ```
 //! Going through the engine means a slide advanced by Lyric Follow fires its
@@ -19,13 +22,19 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 use suite_core::engine::Command;
-use suite_core::presenter::follow::{strip_annotations, tokenize, FollowMode, LyricFollower, SlideRef, SyncKind};
+use suite_core::presenter::follow::{normalize_word, FollowMode, FollowUpdate, HeardWord, LyricFollower, SlideRef, SyncKind};
 use tauri::{AppHandle, Emitter, Manager, State};
 
 pub const SAMPLE_RATE: u32 = 16_000;
 const WINDOW_SECS: usize = 6;
 const GATE_SECS: f32 = 1.2;
-const STEP: Duration = Duration::from_millis(900);
+/// How often to transcribe (a slower computer just takes longer per pass). Was 0.9 s, which handed the
+/// follower 2-3 words at a time.
+const STEP: Duration = Duration::from_millis(400);
+/// Between transcriptions, how often the follower moves on word by word.
+const TICK: Duration = Duration::from_millis(50);
+/// The voice gate for word-by-word ticks looks at this much recent audio.
+const TICK_GATE_SECS: f32 = 0.35;
 const PENDING_TIMEOUT_MS: u64 = 2500;
 
 fn now_ms() -> u64 {
@@ -297,11 +306,12 @@ fn spawn_follow(state: Arc<AppState>, app: AppHandle, model: PathBuf, ring: Arc<
                     return;
                 }
             };
+            spawn_ticker(state.clone(), app.clone(), ring.clone(), stop.clone());
             while !stop.load(Ordering::SeqCst) {
                 let started = Instant::now();
-                let (samples, gate_samples) = {
+                let (samples, gate_samples, captured_ms) = {
                     let r = ring.lock().unwrap();
-                    (r.last(SAMPLE_RATE as usize * WINDOW_SECS), r.last((SAMPLE_RATE as f32 * GATE_SECS) as usize))
+                    (r.last(SAMPLE_RATE as usize * WINDOW_SECS), r.last((SAMPLE_RATE as f32 * GATE_SECS) as usize), now_ms())
                 };
                 let level = suite_core::audio::rms_dbfs(&gate_samples);
                 let (gate, prompt) = {
@@ -318,7 +328,17 @@ fn spawn_follow(state: Arc<AppState>, app: AppHandle, model: PathBuf, ring: Arc<
                 let voice = level >= gate && samples.len() >= SAMPLE_RATE as usize;
                 if voice {
                     match tx.transcribe(&samples, prompt.as_deref()) {
-                        Ok(text) => handle_text(&state, &text, started.elapsed().as_millis() as u64),
+                        Ok(t) => {
+                            // Word end times on the follower's clock: the chunk ended when it was captured.
+                            let chunk_start = captured_ms.saturating_sub(samples.len() as u64 * 1000 / SAMPLE_RATE as u64);
+                            let words: Vec<HeardWord> = t
+                                .words
+                                .iter()
+                                .map(|(w, end)| HeardWord { word: normalize_word(w), end_ms: chunk_start + *end as u64 })
+                                .filter(|w| !w.word.is_empty())
+                                .collect();
+                            handle_words(&state, &t.text, &words, started.elapsed().as_millis() as u64)
+                        }
                         Err(e) => state.follow.lock().unwrap().status.error = Some(e),
                     }
                 }
@@ -335,39 +355,73 @@ fn spawn_follow(state: Arc<AppState>, app: AppHandle, model: PathBuf, ring: Arc<
         .expect("spawn follow thread");
 }
 
-fn handle_text(state: &AppState, text: &str, latency_ms: u64) {
-    let words = tokenize(&strip_annotations(text));
+/// Every `TICK`: let the follower move on word by word between transcriptions.
+fn spawn_ticker(state: Arc<AppState>, app: AppHandle, ring: Arc<Mutex<Ring>>, stop: Arc<AtomicBool>) {
+    let _ = std::thread::Builder::new().name("follow-tick".into()).spawn(move || {
+        while !stop.load(Ordering::SeqCst) {
+            std::thread::sleep(TICK);
+            let level = suite_core::audio::rms_dbfs(&ring.lock().unwrap().last((SAMPLE_RATE as f32 * TICK_GATE_SECS) as usize));
+            let now = now_ms();
+            let changed;
+            let go;
+            {
+                let mut rt = state.follow.lock().unwrap();
+                let gate = rt.input.as_ref().map(|i| i.gate_db).unwrap_or(-45.0);
+                let Some(f) = rt.follower.as_mut() else { continue };
+                let up = f.tick(now, level >= gate);
+                let before = (rt.status.sung_word, rt.status.ready, rt.status.in_previous);
+                go = apply_update(&state, &mut rt, up, now);
+                changed = before != (rt.status.sung_word, rt.status.ready, rt.status.in_previous);
+                if changed {
+                    emit(&app, &rt);
+                }
+            }
+            if let Some((presentation, slide)) = go {
+                state.dispatch(Command::GoSlide { presentation, slide });
+            }
+        }
+    });
+}
+
+/// Show what the follower decided and, in Auto, pick the slide to go to (dispatched by the caller,
+/// outside the follow lock — the events thread needs it).
+fn apply_update(state: &AppState, rt: &mut FollowRuntime, up: FollowUpdate, now: u64) -> Option<(u32, u32)> {
+    if let Some((_, _, since)) = rt.pending_auto {
+        if now > since + PENDING_TIMEOUT_MS {
+            rt.pending_auto = None;
+        }
+    }
+    rt.status.confidence = up.confidence;
+    rt.status.sung_word = up.sung_word;
+    rt.status.trigger_word = up.trigger_word;
+    rt.status.in_previous = up.in_previous;
+    rt.status.ready = up.advance.as_ref().is_some_and(|a| a.allowed);
+    rt.status.blocked = up.advance.as_ref().and_then(|a| a.blocked.clone());
+    rt.status.reason = up.advance.as_ref().map(|a| a.reason.clone());
+    let a = up.advance.filter(|a| a.allowed)?;
+    if rt.pending_auto.is_some() {
+        return None;
+    }
+    // Only now read the mode (brief engine lock, and only when there's something to do).
+    if state.engine.lock().unwrap().show.lyric_follow.mode != FollowMode::Auto {
+        return None;
+    }
+    let next_pos = rt.pos.map(|p| p + 1).unwrap_or(0);
+    rt.pending_auto = Some(((a.presentation, a.slide), next_pos, now));
+    Some((a.presentation, a.slide))
+}
+
+fn handle_words(state: &AppState, text: &str, words: &[HeardWord], latency_ms: u64) {
     let now = now_ms();
-    let mode = state.engine.lock().unwrap().show.lyric_follow.mode;
-    let mut go: Option<(u32, u32)> = None;
-    {
+    let go = {
         let mut rt = state.follow.lock().unwrap();
         rt.status.heard = text.trim().to_string();
         rt.status.latency_ms = latency_ms;
         rt.status.error = None;
-        if let Some((_, _, since)) = rt.pending_auto {
-            if now > since + PENDING_TIMEOUT_MS {
-                rt.pending_auto = None;
-            }
-        }
         let Some(f) = rt.follower.as_mut() else { return };
-        let up = f.hear(&words, now);
-        rt.status.confidence = up.confidence;
-        rt.status.sung_word = up.sung_word;
-        rt.status.trigger_word = up.trigger_word;
-        rt.status.in_previous = up.in_previous;
-        rt.status.ready = up.advance.as_ref().is_some_and(|a| a.allowed);
-        rt.status.blocked = up.advance.as_ref().and_then(|a| a.blocked.clone());
-        rt.status.reason = up.advance.as_ref().map(|a| a.reason.clone());
-        if let (FollowMode::Auto, Some(a)) = (mode, up.advance) {
-            if a.allowed && rt.pending_auto.is_none() {
-                let next_pos = rt.pos.map(|p| p + 1).unwrap_or(0);
-                rt.pending_auto = Some(((a.presentation, a.slide), next_pos, now));
-                go = Some((a.presentation, a.slide));
-            }
-        }
-    }
-    // Dispatch outside the follow lock (the events thread will need it).
+        let up = f.hear_timed(words, now);
+        apply_update(state, &mut rt, up, now)
+    };
     if let Some((presentation, slide)) = go {
         state.dispatch(Command::GoSlide { presentation, slide });
     }

@@ -503,6 +503,15 @@ fn write_typescript_contract() {
                 error: None,
             },
         );
+        o.add(
+            "ccliDownloads",
+            "T.CcliDownload[]",
+            &vec![
+                crate::ccli_window::CcliDownload { file: "/data/SongSelect downloads/Song-lyrics.txt".into(), outcome: "song".into(), error: None },
+                crate::ccli_window::CcliDownload { file: "/data/SongSelect downloads/Chart.pdf".into(), outcome: "opened".into(), error: None },
+                crate::ccli_window::CcliDownload { file: String::new(), outcome: "failed".into(), error: Some("the download didn't finish".into()) },
+            ],
+        );
         o.add("songWatchOff", "T.SongWatchStatus", &crate::song_watch::SongWatchStatus { error: Some("folder not found".into()), ..Default::default() });
     }
     o.add(

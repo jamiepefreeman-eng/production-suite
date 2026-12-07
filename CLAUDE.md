@@ -356,6 +356,28 @@ dark rounded square (`npx tauri icon <1024px png>`); `public/brand/mark.png` is 
   open. `Ccli.tsx` report: date range, Projected / Streamed columns, Copy, CSV, Print… (`toHtml`). The UI says automatic
   reporting isn't possible (CCLI partner API only) and links reporting.ccli.com.
 
+## SongSelect window, adding slides, word-by-word Lyric Follow (v0.25.0)
+
+* In-app SongSelect: src-tauri `ccli_window.rs` `open_ccli_window(url)` (async; allow-listed CCLI URLs via `songs::ccli_url_allowed`)
+  opens window label `ccli` on the real site (the owner signs in there; no capability lists it, so it has no IPC). `on_download`:
+  `Requested` → saved to app data "SongSelect downloads" (safe unique name; remembered per URL because macOS reports no path on
+  `Finished`); `Finished` → song files go through `import_file` and are emitted as `song-file-found` (same Inbox toast as the
+  watcher); other files (chord-chart PDFs) open with the system viewer. Event `ccli-download {file, outcome: song|opened|failed,
+  error}` → main-window log. Add song › "Open SongSelect" uses it ("Use my web browser instead" keeps `open_ccli_site`); the CCLI
+  panel's reporting link opens in it too.
+* Adding slides: `presenter/groups.ts insertSlide(p, {after, entry, blank}, make)` — a normal slide joins the group of the slide
+  before it; a blank slide gets its own group "Blank", "Blank 2"… and, if an arrangement is selected, is put into it after the
+  clicked entry. Show mode: ＋ on each tile (New slide after / Blank slide after / Edit words…), "+ Slide / + Blank" tile at the end
+  of each presentation, `QuickSlideEdit` box (opens for new slides; Esc / Done). Edit mode: ＋ / ▢ on each card, + Blank slide.
+* Lyric Follow timing (owner: it moved in 2–3 word jumps): `transcribe.rs` asks whisper for token timestamps and returns
+  `Transcript {text, words: [(word, end ms)]}` (`words_from_tokens`, tested: joins sub-word tokens, drops [..]/(..) annotations);
+  the follow thread transcribes every 0.4 s (was 0.9) and maps word ends onto the follower clock (`captured_ms` − chunk length);
+  `LyricFollower::hear_timed` learns the singer's pace (ms/word, smoothed) and when the last heard word ended; a `follow-tick` thread
+  calls `tick(now, voice)` every 50 ms, which runs at most ONE word (`MAX_LEAD`) past what was heard while the voice gate is open and
+  the singer hasn't paused (> 4 words' time), never past the live slide's end. `FollowSettings.predict` (default on) = "Follow word by
+  word". `apply_update` is shared by hearing and ticks (follow lock → engine lock order, dispatch outside the lock).
+  Blank slides have no words, so Lyric Follow never advances off them by itself.
+
 ## Must verify on real gear (tell the owner before relying on it)
 
 - [x] COB Cannon Wash 4ch (= R G B A, Open Fixture Library) and Intimidator Spot LED 250 Advanced 13ch (QLC+ library)
@@ -420,6 +442,11 @@ dark rounded square (`npx tauri icon <1024px png>`); `public/brand/mark.png` is 
       OpenLyrics only from hand-made samples. Downloads watcher on macOS (FSEvents) / Windows: browsers' temporary names
       (.crdownload / .download) and the move into "Imported"; opening URLs / the report with `open` / `explorer` on Windows.
       SongSelect .txt is checked against three of the owner's real downloads (newer footer layout).
+- [ ] SongSelect window (v0.25.0): signing in to CCLI inside WKWebView / WebView2, downloads reaching `on_download` on macOS
+      (needs macOS 11.3+) and Windows, the lyrics download's file name, chord-chart PDFs opening. Not testable in the cloud.
+- [ ] Word-by-word Lyric Follow (v0.25.0): whisper token timestamps (`set_token_timestamps`) on the owner's Mac; 0.4 s passes on the
+      Windows PCs (CPU only — check `latency_ms` stays under ~0.4 s with the tiny/base model); look-ahead feel with a real singer
+      (turn "Follow word by word" off if it changes early on held notes).
 - [ ] SongSelect file variants (lyrics .txt checked against the documented layout; chord-sheet .txt not handled)
 - [ ] MultiTracks Playback / Loop Prime MIDI out → triggers (only simulated MIDI in tests)
 - [ ] Match background fade on a background change looks smooth on real fixtures (1.5 s default) and the role guesses fit the

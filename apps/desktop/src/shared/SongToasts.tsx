@@ -32,6 +32,15 @@ export default function SongToasts({ onEdit }: { onEdit: () => void }) {
 
   useEffect(
     () =>
+      on("ccli-download", (d) => {
+        const name = fileName(d.file);
+        if (d.outcome === "opened") pushLog("info", `Downloaded ${name} from SongSelect — opened it (it isn't a lyrics file)`);
+        else if (d.outcome === "failed") pushLog("warn", `SongSelect download ${name ? `“${name}” ` : ""}failed: ${d.error ?? "unknown error"}`);
+      }),
+    [],
+  );
+  useEffect(
+    () =>
       on("song-file-found", async (found) => {
         const show = getEngine().show;
         const p = found.file.presentation;

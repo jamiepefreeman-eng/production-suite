@@ -53,6 +53,9 @@ pub struct FollowSettings {
     pub manual_hold_ms: u32,
     /// Give the speech engine the upcoming lyrics as a hint (more accurate).
     pub bias_prompt: bool,
+    /// Follow word by word between transcriptions: from the singer's pace, move on at most one word
+    /// past the last word heard while they are still singing (hides the speech engine's delay).
+    pub predict: bool,
 }
 
 impl Default for FollowSettings {
@@ -64,6 +67,7 @@ impl Default for FollowSettings {
             min_slide_ms: 1500,
             manual_hold_ms: 4000,
             bias_prompt: true,
+            predict: true,
         }
     }
 }
@@ -77,6 +81,22 @@ const MIN_MATCHED: usize = 3;
 const GAP_HEARD: f32 = 0.7; // transcriber added a word
 const GAP_LYRIC: f32 = 0.5; // transcriber dropped a word
 const LAST_ROW_SLACK: usize = 2; // newest heard words may be cut off mid-word
+/// Most words the follower runs ahead of what it has actually heard (`FollowSettings::predict`).
+const MAX_LEAD: usize = 1;
+/// Singing pace limits (ms per word) and smoothing.
+const PACE_MIN_MS: f32 = 150.0;
+const PACE_MAX_MS: f32 = 2000.0;
+const PACE_SMOOTH: f32 = 0.3;
+/// Stop running ahead when nothing new was heard for this many words' worth of time (a pause).
+const LEAD_STALE_WORDS: f32 = 4.0;
+
+/// One heard word and when it ended (same clock as `now_ms`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct HeardWord {
+    /// Normalized (`normalize_word`).
+    pub word: String,
+    pub end_ms: u64,
+}
 
 /// Lower-case, letters and digits only. A token with none is not a word.
 /// The UI uses the same rule (any letter/digit) to number words on screen.
@@ -177,12 +197,16 @@ pub struct FollowUpdate {
     pub trigger_word: Option<usize>,
     /// Singer is still finishing the previous slide.
     pub in_previous: bool,
+    /// `sung_word` is one word ahead of what was heard (`FollowSettings::predict`).
+    pub predicted: bool,
     pub advance: Option<Advance>,
 }
 
 #[derive(Debug, Clone)]
 struct Align {
     end: usize, // exclusive index into ctx
+    row: usize, // heard words used, counted from the window's start (the last one aligned is row - 1)
+    start: usize, // first heard row of the match
     score: f32,
     matched: usize,
     conf: f32,
@@ -199,6 +223,12 @@ pub struct LyricFollower {
     cursor: usize, // ctx index of the next word expected
     live_since_ms: u64,
     hold_until_ms: u64,
+    /// When the word just before `cursor` was heard ending.
+    last_word_ms: Option<u64>,
+    /// Smoothed singing pace, ms per word.
+    pace_ms: Option<f32>,
+    last_conf: f32,
+    last_matched: usize,
 }
 
 fn raw_words(text: &str) -> Vec<String> {
@@ -218,7 +248,16 @@ impl LyricFollower {
             cursor: 0,
             live_since_ms: 0,
             hold_until_ms: 0,
+            last_word_ms: None,
+            pace_ms: None,
+            last_conf: 0.0,
+            last_matched: 0,
         }
+    }
+
+    /// Smoothed singing pace (ms per word), once known.
+    pub fn pace_ms(&self) -> Option<f32> {
+        self.pace_ms
     }
 
     pub fn settings(&self) -> &FollowSettings {
@@ -272,6 +311,7 @@ impl LyricFollower {
         };
         if kind == SyncKind::Manual {
             self.hold_until_ms = now_ms + self.settings.manual_hold_ms as u64;
+            self.last_word_ms = None; // don't run ahead until the singer is found on this slide
         }
     }
 
@@ -283,6 +323,7 @@ impl LyricFollower {
         self.prev_len = 0;
         self.live_len = 0;
         self.cursor = 0;
+        self.last_word_ms = None;
     }
 
     /// Word index (in the live slide) where the advance fires.
@@ -296,24 +337,86 @@ impl LyricFollower {
         self.raw.iter().skip(start).take(max_words).cloned().collect::<Vec<_>>().join(" ")
     }
 
-    /// Feed the latest transcript words (normalized, oldest first).
+    /// Feed the latest transcript words (normalized, oldest first), without word timings.
     pub fn hear(&mut self, heard: &[String], now_ms: u64) -> FollowUpdate {
+        let timed: Vec<HeardWord> = heard.iter().map(|w| HeardWord { word: w.clone(), end_ms: now_ms }).collect();
+        self.hear_timed(&timed, now_ms)
+    }
+
+    /// Feed the latest transcript words with the time each one ended (oldest first).
+    pub fn hear_timed(&mut self, heard: &[HeardWord], now_ms: u64) -> FollowUpdate {
         let mut up = FollowUpdate { trigger_word: self.trigger_word(), ..Default::default() };
-        let Some((pres, _)) = self.live else { return up };
-        let h = &heard[heard.len().saturating_sub(HEARD_WINDOW)..];
+        if self.live.is_none() {
+            return up;
+        }
+        let hw = &heard[heard.len().saturating_sub(HEARD_WINDOW)..];
+        let h: Vec<String> = hw.iter().map(|w| w.word.clone()).collect();
         if h.len() >= MIN_MATCHED && !self.ctx.is_empty() {
-            if let Some(a) = self.align(h) {
+            if let Some(a) = self.align(&h) {
                 up.confidence = a.conf;
                 up.matched = a.matched;
-                if a.conf >= self.settings.min_confidence && a.end > self.cursor {
-                    self.cursor = a.end; // only ever forward
+                self.last_conf = a.conf;
+                self.last_matched = a.matched;
+                if a.conf >= self.settings.min_confidence {
+                    // Singing pace from the matched words' timings.
+                    let span = a.row.saturating_sub(a.start);
+                    if span >= 3 {
+                        let (t0, t1) = (hw[a.start].end_ms, hw[a.row - 1].end_ms);
+                        if t1 > t0 {
+                            let sample = ((t1 - t0) as f32 / (span - 1) as f32).clamp(PACE_MIN_MS, PACE_MAX_MS);
+                            self.pace_ms = Some(self.pace_ms.map_or(sample, |p| p + PACE_SMOOTH * (sample - p)));
+                        }
+                    }
+                    if a.end > self.cursor {
+                        self.cursor = a.end; // only ever forward
+                        self.last_word_ms = Some(hw[a.row - 1].end_ms);
+                    } else if a.end == self.cursor {
+                        // The same word again — a later transcription can place its end more exactly.
+                        self.last_word_ms = Some(hw[a.row - 1].end_ms.max(self.last_word_ms.unwrap_or(0)));
+                    }
                 }
             }
         }
+        self.report(self.cursor, false, up, now_ms)
+    }
 
+    /// Between transcriptions (call often, e.g. every 50–100 ms): while the singer is still singing
+    /// (`voice`), move on word by word at their pace — at most `MAX_LEAD` word past what was heard.
+    pub fn tick(&mut self, now_ms: u64, voice: bool) -> FollowUpdate {
+        let up = FollowUpdate {
+            trigger_word: self.trigger_word(),
+            confidence: self.last_conf,
+            matched: self.last_matched,
+            ..Default::default()
+        };
+        if self.live.is_none() {
+            return up;
+        }
+        let lead = self.lead(now_ms, voice);
         let live_end = self.prev_len + self.live_len;
-        if self.cursor > 0 {
-            let s = self.cursor - 1;
+        let cursor = (self.cursor + lead).min(live_end.max(self.cursor));
+        self.report(cursor, cursor > self.cursor, up, now_ms)
+    }
+
+    /// How many words past the heard cursor the singer probably is now.
+    fn lead(&self, now_ms: u64, voice: bool) -> usize {
+        if !self.settings.predict || !voice || self.last_conf < self.settings.min_confidence {
+            return 0;
+        }
+        let (Some(last), Some(pace)) = (self.last_word_ms, self.pace_ms) else { return 0 };
+        let since = now_ms.saturating_sub(last) as f32;
+        if since > pace * LEAD_STALE_WORDS {
+            return 0; // a pause: wait to hear them again
+        }
+        ((since / pace) as usize).min(MAX_LEAD)
+    }
+
+    /// Where the singer is (with `cursor`) and whether to advance.
+    fn report(&self, cursor: usize, predicted: bool, mut up: FollowUpdate, now_ms: u64) -> FollowUpdate {
+        let live_end = self.prev_len + self.live_len;
+        up.predicted = predicted;
+        if cursor > 0 {
+            let s = cursor - 1;
             if s < self.prev_len {
                 up.in_previous = true;
             } else if s < live_end {
@@ -324,11 +427,11 @@ impl LyricFollower {
         }
 
         let Some((np, ns)) = self.next else { return up };
-        let reason = if self.cursor > live_end {
+        let reason = if cursor > live_end {
             Some("already singing the next slide".to_string())
         } else {
             match (up.sung_word, up.trigger_word) {
-                (Some(w), Some(t)) if w >= t && self.cursor > self.prev_len => Some(if self.settings.words_early == 0 {
+                (Some(w), Some(t)) if w >= t && cursor > self.prev_len => Some(if self.settings.words_early == 0 {
                     "last word sung".to_string()
                 } else {
                     format!("{} word(s) before the end", self.settings.words_early)
@@ -344,7 +447,6 @@ impl LyricFollower {
             } else {
                 None
             };
-            let _ = pres;
             up.advance = Some(Advance { presentation: np, slide: ns, allowed: blocked.is_none(), blocked, reason });
         }
         up
@@ -386,7 +488,7 @@ impl LyricFollower {
                     let adjusted = best.score - 0.5 * (m - i) as f32;
                     let span = i - best.start as usize;
                     let conf = (adjusted / span.max(4) as f32).clamp(0.0, 1.0);
-                    cands.push(Align { end: j, score: adjusted, matched: best.matched as usize, conf });
+                    cands.push(Align { end: j, row: i, start: best.start as usize, score: adjusted, matched: best.matched as usize, conf });
                 }
             }
             std::mem::swap(&mut prev, &mut cur);
@@ -524,5 +626,82 @@ mod tests {
         assert_eq!(tokenize(&strip_annotations("[Music] ♪ 'Twas grace (singing) that—")), vec!["twas", "grace", "that"]);
         assert_eq!(trigger_index(2, 5), Some(0));
         assert_eq!(trigger_index(0, 3), None);
+    }
+
+    /// A singer at `pace` ms per word; the speech engine reports every `step` ms, `latency` ms late,
+    /// with exact word end times. Ticks every 50 ms. Returns (time the advance fired, time the trigger
+    /// word was actually sung).
+    fn simulate(predict: bool, pace: u64, step: u64, latency: u64) -> (u64, u64) {
+        let mut f = LyricFollower::new(FollowSettings { predict, ..settings(0) });
+        f.set_slides(None, s(1, A), Some(s(2, B)), 0, SyncKind::Auto);
+        let w = words(A);
+        let sung_at = |k: usize| 1000 + pace * (k as u64 + 1); // end of word k
+        let trigger = sung_at(w.len() - 1);
+        let mut next_report = step;
+        let mut t = 0;
+        while t < trigger + 3000 {
+            if t >= next_report {
+                // Words that had ended by (t - latency), when the audio was captured.
+                let heard: Vec<HeardWord> = (0..w.len())
+                    .filter(|&k| sung_at(k) <= t - latency)
+                    .map(|k| HeardWord { word: w[k].clone(), end_ms: sung_at(k) })
+                    .collect();
+                if f.hear_timed(&heard, t).advance.is_some() {
+                    return (t, trigger);
+                }
+                next_report += step;
+            }
+            let voice = t < trigger + 1000; // the last word is held
+            if f.tick(t, voice).advance.is_some() {
+                return (t, trigger);
+            }
+            t += 50;
+        }
+        panic!("never advanced");
+    }
+
+    #[test]
+    fn follows_word_by_word_not_in_chunks() {
+        // Old behaviour: a report every 900 ms, 300 ms late — the advance lands well after the word.
+        let (fired, sung) = simulate(false, 400, 900, 300);
+        assert!(fired >= sung + 300, "without prediction it is late: {fired} vs {sung}");
+        // Faster reports + word timings + one word of look-ahead: within ~one word of the real moment.
+        let (fired, sung) = simulate(true, 400, 400, 300);
+        assert!(fired + 400 >= sung && fired <= sung + 250, "word by word: fired {fired}, sung {sung}");
+    }
+
+    #[test]
+    fn learns_the_pace_and_never_runs_ahead_in_a_pause() {
+        let mut f = LyricFollower::new(settings(0));
+        f.set_slides(None, s(1, A), Some(s(2, B)), 0, SyncKind::Auto);
+        let w = words(A);
+        let heard: Vec<HeardWord> = w[..5].iter().enumerate().map(|(k, x)| HeardWord { word: x.clone(), end_ms: 1000 + 500 * k as u64 }).collect();
+        let up = f.hear_timed(&heard, 3200);
+        assert_eq!(up.sung_word, Some(4));
+        assert!((f.pace_ms().unwrap() - 500.0).abs() < 1.0);
+        // Still singing 600 ms after "the" (ended at 3000): one word ahead, never two.
+        let up = f.tick(3600, true);
+        assert_eq!((up.sung_word, up.predicted), (Some(5), true));
+        assert_eq!(f.tick(4400, true).sung_word, Some(5), "at most one word past what was heard");
+        // Quiet (gate closed) or a long pause: back to what was heard.
+        assert_eq!(f.tick(3600, false).sung_word, Some(4));
+        assert_eq!(f.tick(3000 + 500 * 5, true).sung_word, Some(4), "paused longer than 4 words");
+        // Turned off: never ahead.
+        f.set_settings(FollowSettings { predict: false, ..settings(0) });
+        assert_eq!(f.tick(3600, true).sung_word, Some(4));
+    }
+
+    #[test]
+    fn look_ahead_stops_at_the_end_of_the_slide() {
+        let mut f = LyricFollower::new(settings(0));
+        f.set_slides(None, s(1, A), Some(s(2, B)), 0, SyncKind::Auto);
+        let w = words(A);
+        let n = w.len();
+        let heard: Vec<HeardWord> = w.iter().enumerate().map(|(k, x)| HeardWord { word: x.clone(), end_ms: 1000 + 300 * k as u64 }).collect();
+        let up = f.hear_timed(&heard, 1000 + 300 * n as u64);
+        assert_eq!(up.sung_word, Some(n - 1));
+        let up = f.tick(1000 + 300 * n as u64 + 100, true);
+        assert_eq!(up.sung_word, Some(n - 1));
+        assert!(up.advance.is_some() && !up.advance.unwrap().reason.contains("next slide"));
     }
 }

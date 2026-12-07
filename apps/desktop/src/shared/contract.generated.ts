@@ -4087,7 +4087,8 @@ export const show: T.Show = {
     "min_confidence": 0.6,
     "min_slide_ms": 1500,
     "manual_hold_ms": 4000,
-    "bias_prompt": true
+    "bias_prompt": true,
+    "predict": true
   },
   "libraries": [
     "Christmas"
@@ -8662,7 +8663,8 @@ export const commands: T.Command[] = [
         "min_confidence": 0.6,
         "min_slide_ms": 1500,
         "manual_hold_ms": 4000,
-        "bias_prompt": true
+        "bias_prompt": true,
+        "predict": true
       },
       "libraries": [
         "Christmas"
@@ -12905,7 +12907,8 @@ export const commands: T.Command[] = [
         "min_confidence": 0.6,
         "min_slide_ms": 1500,
         "manual_hold_ms": 4000,
-        "bias_prompt": true
+        "bias_prompt": true,
+        "predict": true
       },
       "libraries": [
         "Christmas"
@@ -20919,6 +20922,24 @@ export const songWatchStatus: T.SongWatchStatus = {
   "active": true,
   "error": null
 };
+
+export const ccliDownloads: T.CcliDownload[] = [
+  {
+    "file": "/data/SongSelect downloads/Song-lyrics.txt",
+    "outcome": "song",
+    "error": null
+  },
+  {
+    "file": "/data/SongSelect downloads/Chart.pdf",
+    "outcome": "opened",
+    "error": null
+  },
+  {
+    "file": "",
+    "outcome": "failed",
+    "error": "the download didn't finish"
+  }
+];
 
 export const songWatchOff: T.SongWatchStatus = {
   "config": {

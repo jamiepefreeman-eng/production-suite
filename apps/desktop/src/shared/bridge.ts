@@ -30,7 +30,10 @@ export const api = {
   /** Slides for a reviewed song (live preview while changing lines per slide). */
   buildSong: (song: T.ImportedSong, maxLines: number, file?: string) => call<T.Presentation>("build_song", { song, maxLines, file: file ?? null }),
   /** Open SongSelect / CCLI in the system browser (only those sites). */
+  /** SongSelect / CCLI in the system browser. */
   openCcliSite: (url: string) => call<void>("open_ccli_site", { url }),
+  /** SongSelect / CCLI in a window inside the app; its downloads are imported straight away. */
+  openCcliWindow: (url: string) => call<void>("open_ccli_window", { url }),
   /** Write the printable report and open it in the browser. */
   openCcliReport: (html: string) => call<string>("open_ccli_report", { html }),
   songWatchStatus: () => call<T.SongWatchStatus>("song_watch_status"),
@@ -182,6 +185,7 @@ type Events = {
   "mixer-meters": T.MixerMeters;
   "mixer-error": string;
   "song-file-found": T.FoundSong;
+  "ccli-download": T.CcliDownload;
 };
 
 export function on<K extends keyof Events>(name: K, cb: (payload: Events[K]) => void): () => void {

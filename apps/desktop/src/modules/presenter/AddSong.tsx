@@ -133,10 +133,26 @@ export function AddSongDialog({
                 >
                   Choose a folder…
                 </button>
-                <button onClick={() => void api.openCcliSite(SONGSELECT_URL).catch((e) => pushLog("warn", String(e)))} title="Opens SongSelect in your web browser. Download the song's Lyrics file, then drop it here (or let the Downloads watcher pick it up).">
-                  Open SongSelect ↗
+                <button
+                  className="primary"
+                  onClick={() =>
+                    void api
+                      .openCcliWindow(SONGSELECT_URL)
+                      .then(onClose)
+                      .catch((e) => pushLog("warn", String(e)))
+                  }
+                  title="Opens SongSelect in its own window inside the app. Sign in, find a song and press Download › Lyrics — it goes straight into your Library."
+                >
+                  Open SongSelect
                 </button>
               </div>
+              <small className="muted">
+                SongSelect opens in its own window: sign in once, then <b>Download › Lyrics</b> on any song and it lands in your Library’s Inbox
+                (chord charts open in your PDF viewer).{" "}
+                <button className="link" onClick={() => void api.openCcliSite(SONGSELECT_URL).catch((e) => pushLog("warn", String(e)))}>
+                  Use my web browser instead
+                </button>
+              </small>
             </div>
 
             <div className="add-song-paste">

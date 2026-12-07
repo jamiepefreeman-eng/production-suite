@@ -19,6 +19,7 @@ mod midi_link;
 mod mixer_link;
 mod pco;
 mod settings;
+mod ccli_window;
 mod song_watch;
 mod songs;
 mod state;
@@ -113,6 +114,7 @@ pub fn run() {
             songs::parse_song_text,
             songs::build_song,
             songs::open_ccli_site,
+            ccli_window::open_ccli_window,
             songs::open_ccli_report,
             song_watch::song_watch_status,
             song_watch::song_watch_set,

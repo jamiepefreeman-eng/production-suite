@@ -213,7 +213,7 @@ export default function CcliPanel({ show, onClose }: { show: Show; onClose: () =
           {missing > 0 && <span className="warn">{missing} song(s) have no CCLI number — add it in Edit before reporting. </span>}
           Every song you put on screen is logged automatically, once per day — and once more for the stream when a Stream output is open. Enter the counts in your CCLI
           account online:{" "}
-          <button className="link" onClick={() => void api.openCcliSite("https://reporting.ccli.com").catch((e) => pushLog("warn", String(e)))}>
+          <button className="link" onClick={() => void api.openCcliWindow("https://reporting.ccli.com").catch((e) => pushLog("warn", String(e)))}>
             reporting.ccli.com ↗
           </button>
           . Sending them automatically isn't possible — CCLI only allows that for its approved partners. Logged on this computer only.

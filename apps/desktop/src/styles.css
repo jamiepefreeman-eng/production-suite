@@ -187,7 +187,7 @@ td input { width: 100%; }
 .pp-slide.editing .label-input { flex: 1; background: #0003; border: 1px solid #fff4; color: #fff; padding: 2px 6px; font-weight: 600; }
 .pp-text-edit { flex: 1; min-height: 90px; border: none; border-radius: 0; background: #0c0d10; font-size: 13px; line-height: 1.35; resize: none; padding: 8px; }
 .pp-edit-actions { display: flex; align-items: center; padding: 2px 4px; background: var(--panel-2); }
-.pp-add-slide { border: 2px dashed var(--line-2); background: transparent; color: var(--muted); min-height: 140px; font-size: 14px; }
+.pp-add-slide { border: 2px dashed var(--line-2); border-radius: 4px; min-height: 140px; }
 .pp-reflow { display: flex; flex-direction: column; gap: 8px; height: 100%; padding-top: 10px; }
 .pp-reflow-split { flex: 1; min-height: 360px; display: grid; grid-template-columns: minmax(280px, 1fr) minmax(300px, 1.3fr); gap: 10px; }
 .pp-reflow textarea { min-height: 0; height: 100%; font-size: 15px; line-height: 1.5; padding: 12px; background: #0c0d10; resize: none; }
@@ -1166,3 +1166,16 @@ input.mid { width: 110px; }
 .ccli-settings label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); }
 .song-review-slide-pic { aspect-ratio: 16 / 9; position: relative; overflow: hidden; }
 .pp-lib-add > button.primary { grid-column: 1 / -1; background: var(--accent); color: #111; font-weight: 600; border-right: none; border-bottom: 1px solid var(--line); }
+/* Adding slides (v0.25.0) */
+.pp-add-slide { display: flex; flex-direction: column; gap: 6px; padding: 8px; justify-content: center; }
+.pp-add-slide button, .pp-add-tile button { background: transparent; border: 1px dashed var(--line-2); color: var(--muted); }
+.pp-add-slide button:hover, .pp-add-tile button:hover { color: var(--text); border-color: var(--accent); }
+.pp-add-tile { display: flex; flex-direction: column; gap: 6px; justify-content: center; border: 2px dashed var(--line); border-radius: 4px; padding: 8px; min-height: 60px; }
+.pp-insert-wrap { position: relative; display: inline-flex; }
+.pp-slide:not(:hover) .pp-insert-btn:not(:focus) { opacity: 0; }
+.pp-insert-menu { position: absolute; right: 0; bottom: 100%; z-index: 6; display: flex; flex-direction: column; min-width: 150px; background: var(--panel-2); border: 1px solid var(--line-2); border-radius: 6px; padding: 4px; box-shadow: 0 6px 20px #0009; }
+.pp-insert-menu button { text-align: left; background: transparent; border: none; padding: 5px 8px; font-weight: 500; color: var(--text); white-space: nowrap; }
+.pp-insert-menu button:hover { background: var(--panel-3); }
+.quick-slide { width: min(560px, 92vw); display: flex; flex-direction: column; gap: 8px; }
+.quick-slide h3 { margin: 0; }
+.quick-slide textarea { width: 100%; box-sizing: border-box; min-height: 160px; font-size: 15px; line-height: 1.4; resize: vertical; }
