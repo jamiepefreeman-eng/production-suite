@@ -211,6 +211,9 @@ dark rounded square (`npx tauri icon <1024px png>`); `public/brand/mark.png` is 
 - [ ] Hand-over to Lightkey (v0.17.1): tested against a fake Lightkey on Linux only. Owner runs on Wi-Fi — multicast sACN on
       Wi-Fi drops packets, so a node may still switch sources while BOTH consoles light things; prefer wired or unicast.
       Fixtures that do something on DMX loss (sound-active / auto mode) need `keep_sending`
+      Owner's setup (Dec 2026): Lightkey runs on the SAME MacBook (can send sACN or Art-Net), lighting over Wi-Fi.
+      Auto hears Lightkey's sACN multicast and Art-Net broadcast; Art-Net unicast from Lightkey goes straight out
+      and is never heard → use sACN / broadcast in Lightkey, or `quiet`. Node model still unknown.
 - [ ] Open DMX timing on macOS (FTDI VCP driver) and Windows
 - [ ] X32 / X Air processing scalings on a real desk (tested against `tools/fake_x32.py` and the
       community OSC protocol document only); X Air HPF/EQ address map assumed identical to X32
