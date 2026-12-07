@@ -6,7 +6,7 @@ use std::sync::Arc;
 use std::time::Duration;
 use suite_core::engine::Command;
 use suite_core::mixer::connection::MixerConnection;
-use suite_core::mixer::{MixerCommand, MixerConfig, MixerKind};
+use suite_core::mixer::{Capabilities, MixerCommand, MixerConfig, MixerKind};
 use tauri::{AppHandle, Emitter, State};
 
 #[derive(Serialize, Clone)]
@@ -16,6 +16,8 @@ pub struct MixerStatus {
     pub input_channels: u8,
     /// EQ / gate / compressor control (X32, X Air). False for A&H desks.
     pub supports_processing: bool,
+    /// What the connected desk can do (sources, sends, DCAs, FX…); None when offline.
+    pub capabilities: Option<Capabilities>,
     pub kinds: Vec<(MixerKind, String)>,
 }
 
@@ -68,6 +70,7 @@ fn status_of(state: &AppState) -> MixerStatus {
         config: guard.as_ref().map(|c| c.config.clone()),
         input_channels: guard.as_ref().map(|c| c.input_channels()).unwrap_or(0),
         supports_processing: guard.as_ref().is_some_and(|c| c.supports_processing()),
+        capabilities: guard.as_ref().map(|c| c.capabilities()),
         kinds: MixerKind::ALL.iter().map(|k| (*k, k.label().to_string())).collect(),
     }
 }

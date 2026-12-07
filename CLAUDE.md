@@ -19,6 +19,8 @@ cargo clippy --workspace --all-targets   # lint (currently zero warnings — kee
 
 Test the Audio module without a desk: `python3 tools/fake_x32.py` (pretend X32 on 127.0.0.1:10023 that
 answers queries, stores sets and prints every SET), then connect the app to 127.0.0.1 as an X32.
+`python3 tools/fake_x32.py --xair` = pretend XR18 on 10024 (connect as X Air). Both hold sources, routing, sends,
+buses, DCAs, mute groups and the FX rack; send OSC to them from a script to act as "someone on the desk".
 
 Linux (CI / cloud sessions) needs: `libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev
 librsvg2-dev libudev-dev libasound2-dev libssl-dev libxdo-dev`. Headless smoke test: `Xvfb :99 &` then
@@ -275,6 +277,37 @@ dark rounded square (`npx tauri icon <1024px png>`); `public/brand/mark.png` is 
   banner + `ProfileTools.tsx` `ProfileEditor` (channel list editor, clears the flag) / `FindProfile` (library search, highlights
   modes with the same footprint, swaps every fixture using the profile, drops the placeholder).
 
+## Audio desk model (v0.22.0)
+
+* `suite_core::mixer::params` (tested): `MixParam` (serde tag `param`) = input source / USB return / input routing (read only) /
+  head-amp gain + 48 V **by head amp** / send level + on / bus fader, mute, name, to-main / DCA fader, mute, name / DCA + mute-group
+  bitmasks / mute group on / FX type, param (desk 0..1), source (read only), return fader + mute / X Air FX send.
+  `MixQuery` (tag `scope`) routing | headamp | bus | dcas | fx. `MixerCommand::Set {param}` / `Query {scope}`.
+  `MixerFeedback.mix` carries decoded desk-wide values (`update` stays for channel-strip settings).
+* `Capabilities` per profile (`MixerProfile::capabilities`, in `MixerStatus.capabilities` when connected): counts, flags
+  (`input_source_select`, `usb_return_switch`, `preamp_remote`, `send_on_switch`, `bus_to_main`, `names`, `fx_send` none/direct/
+  via_bus…), `sources` + X32 `routing` options (head amp = routing block's base + offset; `headamp_for`, mirrored in TS
+  `desk.ts headampFor`), `fx_types` (`mixer/fx.rs` catalogue: 61 types, named pages for reverbs/delay/chorus/flanger — labels
+  only, the desk's 0..1 value is what's sent), `unsupported` (feature → one-line reason the UI shows; "readback" for A&H) and
+  `untested` (UI shows an "untested" pill).
+* X32: `/ch/NN/config/source` (0 off, 1-32 In, 33-38 Aux In, 39-40 USB, 41-48 FX L/R, 49-64 buses), `/config/routing/IN/1-8…25-32`
+  (0-3 local, 4-9 AES50-A, 10-15 AES50-B, 16-19 card → no head amp), sends `/ch/NN/mix/01-16/level|on`, `/bus/NN/mix/st`
+  (= subgroup; the X32 has no separate groups), FX 1-4 only (5-8 are insert-only, different type list), FX return = `/fxrtn`
+  pair 2n-1/2n (both set, odd decoded), FX fed by `/fx/N/source/l` bus → FX sends are that bus's sends.
+  X Air: `/ch/NN/config/insrc` (0-15 In, 16/17 Aux) + `/ch/NN/preamp/rtnsw` (USB return), `/bus/1-6`, sends 07-10 = FX 1-4,
+  `/rtn/1-4`, no send on/off, no subgroups. SQ: sends (input→aux NRPN base 0x40/0x44 + (in-1)*12 + (aux-1)), aux master
+  level/mute, DCA level/mute (all VERIFY); no patching / pre-amp / FX / DCA assign over MIDI. Avantis: fader/mute/scene only.
+* `processing::osc_decode` no longer decodes `/headamp` (it assumed default routing); `ChannelParam::Gain/Phantom` still encode
+  that way for old callers, but the Audio UI sends `PreampGain/Phantom` to the head amp behind the channel's source.
+* `MixerConnection` queues read requests (`Query`, `QueryChannel`) and sends 16 per 50 ms tick: a burst of ~300 UDP queries
+  overflowed the fake desk's receive buffer (a real desk can drop them too).
+* UI `modules/audio/`: `desk.ts` (DeskState + `applyMix` reducer, source labels, FX unit maths), `DeskViews.tsx` (`SendsView`
+  sends-on-faders per bus with the bus master first, `DcaView` DCA strips + assign grid + mute groups, `FxView` type picker by
+  family, parameter page, return, sends direct or via bus). AudioApp tabs Console | Sends | DCAs & mute groups | FX | Devices
+  (`audio.tab` in localStorage); pre-amp block has the Input picker, gain/48V follow the source, "no remote pre-amp" for USB /
+  FX / bus / card sources; strips show a non-default input under the name. Connect / ⟳ Read desk reads channels + routing +
+  DCAs; buses and FX are read when their view opens.
+
 ## Must verify on real gear (tell the owner before relying on it)
 
 - [x] COB Cannon Wash 4ch (= R G B A, Open Fixture Library) and Intimidator Spot LED 250 Advanced 13ch (QLC+ library)
@@ -301,8 +334,12 @@ dark rounded square (`npx tauri icon <1024px png>`); `public/brand/mark.png` is 
 - [ ] X32 / X Air processing scalings on a real desk (tested against `tools/fake_x32.py` and the
       community OSC protocol document only); X Air HPF/EQ address map assumed identical to X32
 - [ ] Meters: `/meters/1` byte order / value count / X32 gain-reduction meaning (1.0 = no reduction assumed) on a real
-      X32 and X Air (only tested against fake_x32.py). Gain/48V assume channel N is fed by local input N — wrong if the
-      desk's input routing was changed (stage box / AES50 inputs on X32: `/ch/NN/config/source` not read yet)
+      X32 and X Air (only tested against fake_x32.py).
+- [ ] Desk model (v0.22.0, tested against fake_x32.py X32 + `--xair` only). Owner's test desks (Dec 2026): an X32 with NO stage
+      box and an XR18. Check: X32 source numbers (pick USB L / Aux In / FX on a channel and see the desk follow), routing values
+      (In 1-32 should read "Local"), FX type numbers + parameter labels (Hall / Delay / Chorus pages vs the desk screen), FX 1-4
+      fed from buses 13-16, fxrtn pairs, DCA / mute-group bitmasks, `/bus/NN/mix/st`. XR18: `insrc` numbers incl. Aux 17/18,
+      USB return switch, sends 07-10 = FX sends, whether X Air sends really have no on/off. SQ / Avantis: everything (no desk)
 - [ ] Gate acts as a gate only when the desk's gate mode is GATE (mode isn't set by the app)
 - [ ] Video backgrounds (mp4/mov) via the asset protocol on macOS WKWebView and Windows WebView2 —
       Linux WebKitGTK can't stream video from the asset protocol (media error 4), so untested here.
@@ -399,8 +436,9 @@ dark rounded square (`npx tauri icon <1024px png>`); `public/brand/mark.png` is 
    (public-domain KJV/WEB bundled; others need licences), arrangements (V1 C V2 C B C), stage display
    layouts, NDI output, CCLI usage report export. SongSelect import needs a CCLI agreement.
 5. **Audio**: *v0.16.0:* LED signal meters per strip (peak hold, clip, signal), gate/comp gain-reduction LEDs, pre-amp
-   section (gain, 48V with confirm, Ø, trim, HPF) on X32/X Air. Still to do: playback engine (cpal) for walk-in music /
-   tracks / click; main/bus meters; follow `config/source` routing; A&H MIDI feedback parsing; scene name lists.
+   section (gain, 48V with confirm, Ø, trim, HPF) on X32/X Air. *v0.22.0:* desk model + capabilities, input source (gain follows
+   it), sends on faders, DCAs + mute groups, FX rack. Still to do: playback engine (cpal) for walk-in music / tracks / click;
+   main/bus meters; A&H MIDI feedback parsing; matrices; FX 5-8 inserts on X32; scene name lists.
 6. **Visualizer** — *v0.5.0:* screens showing the live audience output (`visualizer/screen.ts` paints a
    canvas texture; mirrors presenter/render.tsx), haze + ambient (saved in `Show.visualizer`), stage items
    (deck, truss, people, drums, keys, guitarist, mic, speaker, wedge; built at a nominal size and scaled

@@ -1,7 +1,8 @@
 //! Network transport shared by every mixer profile.
 
 use super::osc;
-use super::{profile_for, ChannelUpdate, MixerCommand, MixerConfig, MixerMeters, MixerProfile, Transport};
+use super::{profile_for, Capabilities, ChannelUpdate, MixParam, MixerCommand, MixerConfig, MixerMeters, MixerProfile, Transport};
+use std::collections::VecDeque;
 use std::io::{self, Read, Write};
 use std::net::{SocketAddr, TcpStream, ToSocketAddrs, UdpSocket};
 use std::time::{Duration, Instant};
@@ -17,8 +18,14 @@ pub struct MixerConnection {
     last_keepalive: Option<Instant>,
     last_meters: Option<Instant>,
     meters: Option<MixerMeters>,
+    /// Read requests waiting to go out — sent a few per tick so the desk isn't flooded
+    /// (a burst of a few hundred UDP queries overflows the desk's / our receive buffer).
+    queries: VecDeque<Vec<u8>>,
     pub config: MixerConfig,
 }
+
+/// Read requests sent per `tick` (every 50 ms → 320 per second).
+const QUERIES_PER_TICK: usize = 16;
 
 /// Something the desk told us (X32/X Air OSC feedback for now).
 #[derive(Debug, Clone, PartialEq)]
@@ -28,6 +35,8 @@ pub struct MixerFeedback {
     pub value: Option<f32>,
     /// The same message as a typed channel setting, when it is one.
     pub update: Option<ChannelUpdate>,
+    /// The same message as a typed desk-wide setting (source, send, DCA, FX…), when it is one.
+    pub mix: Option<MixParam>,
 }
 
 impl MixerConnection {
@@ -60,6 +69,7 @@ impl MixerConnection {
             last_keepalive: None,
             last_meters: None,
             meters: None,
+            queries: VecDeque::new(),
             config: config.clone(),
         };
         c.tick()?;
@@ -75,6 +85,11 @@ impl MixerConnection {
 
     pub fn send(&mut self, cmd: &MixerCommand) -> io::Result<usize> {
         let packets = self.profile.encode(cmd);
+        if matches!(cmd, MixerCommand::Query { .. } | MixerCommand::QueryChannel { .. }) {
+            let n = packets.len();
+            self.queries.extend(packets);
+            return Ok(n);
+        }
         for p in &packets {
             self.raw(p)?;
         }
@@ -95,6 +110,10 @@ impl MixerConnection {
                 self.raw(&pkt)?;
                 self.last_meters = Some(Instant::now());
             }
+        }
+        for _ in 0..QUERIES_PER_TICK {
+            let Some(q) = self.queries.pop_front() else { break };
+            self.raw(&q)?;
         }
         let mut out = Vec::new();
         let mut buf = [0u8; 2048];
@@ -123,7 +142,8 @@ impl MixerConnection {
                     _ => None,
                 });
                 let update = self.profile.decode(&address, &args);
-                out.push(MixerFeedback { address, value, update });
+                let mix = if update.is_none() { self.profile.decode_mix(&address, &args) } else { None };
+                out.push(MixerFeedback { address, value, update, mix });
             }
             // TODO: parse A&H MIDI feedback (NRPN echoes) for SQ/Avantis.
             if out.len() > 256 {
@@ -140,6 +160,10 @@ impl MixerConnection {
 
     pub fn input_channels(&self) -> u8 {
         self.profile.input_channels()
+    }
+
+    pub fn capabilities(&self) -> Capabilities {
+        self.profile.capabilities()
     }
 
     pub fn supports_processing(&self) -> bool {

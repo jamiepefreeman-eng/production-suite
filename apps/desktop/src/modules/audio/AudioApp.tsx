@@ -1,7 +1,21 @@
 import { useEffect, useRef, useState } from "react";
 import { api, confirmDialog, on } from "../../shared/bridge";
 import { pushLog, send, useEngine } from "../../shared/store";
-import type { AudioDevice, ChannelParam, EqType, MixerCommand, MixerConfig, MixerFeedback, MixerKind, MixerStatus } from "../../shared/types";
+import type {
+  AudioDevice,
+  Capabilities,
+  ChannelParam,
+  EqType,
+  MixerCommand,
+  MixerConfig,
+  MixerFeedback,
+  MixerKind,
+  MixerStatus,
+  MixParam,
+  MixQuery,
+} from "../../shared/types";
+import { DcaView, FxView, SendsView, Unavailable, Untested, type DeskProps } from "./DeskViews";
+import { applyMix, emptyDesk, headampFor, sourceLabel, sourceOf, why, type DeskState } from "./desk";
 import { compCurve, eqCurve, faderToDb, type ChState, defaultChannel } from "./dsp";
 import { GrBar, GrLed, LedMeter, useMeterFeed } from "./meters";
 
@@ -13,6 +27,30 @@ const KIND_HINT: Record<MixerKind, string> = {
 };
 
 const mix = (command: MixerCommand) => send({ type: "mixer", command });
+const query = (scope: MixQuery) => void mix({ type: "query", scope });
+
+type Tab = "console" | "sends" | "dca" | "fx" | "devices";
+const TABS: [Tab, string][] = [
+  ["console", "Console"],
+  ["sends", "Sends"],
+  ["dca", "DCAs & mute groups"],
+  ["fx", "FX"],
+  ["devices", "Devices & feedback"],
+];
+
+/** Pre-amp of a channel: the head amp behind its current source (None = no remote pre-amp). */
+interface Pre {
+  source: number;
+  usb: boolean;
+  headamp: number | null;
+  label: string;
+}
+function preOf(caps: Capabilities | null, desk: DeskState, channel: number): Pre | null {
+  if (!caps?.preamp_remote) return null;
+  const source = sourceOf(caps, desk, channel);
+  const usb = !!desk.usb[channel];
+  return { source, usb, headamp: usb ? null : headampFor(caps, desk, source), label: usb ? "USB return" : sourceLabel(caps, desk, source) };
+}
 
 /** Apply one desk setting to our local copy of that channel. */
 function applyParam(s: ChState, p: ChannelParam): ChState {
@@ -56,7 +94,22 @@ function applyParam(s: ChState, p: ChannelParam): ChState {
 
 export default function AudioApp() {
   const { show } = useEngine();
-  const [tab, setTab] = useState<"console" | "devices">("console");
+  const [tab, setTab] = useState<Tab>(() => {
+    try {
+      return (localStorage.getItem("audio.tab") as Tab) || "console";
+    } catch {
+      return "console";
+    }
+  });
+  const pickTab = (t: Tab) => {
+    setTab(t);
+    try {
+      localStorage.setItem("audio.tab", t);
+    } catch {
+      /* private window */
+    }
+  };
+  const [desk, setDesk] = useState<DeskState>(emptyDesk);
   const [status, setStatus] = useState<MixerStatus | null>(null);
   const [cfg, setCfg] = useState<MixerConfig>({ kind: "x32", ip: "192.168.1.50", midi_channel: 1 });
   const [busy, setBusy] = useState(false);
@@ -68,7 +121,16 @@ export default function AudioApp() {
 
   const connected = !!status?.connected;
   const count = Math.min(status?.input_channels || (cfg.kind === "x_air" ? 16 : 32), 32);
-  const ch = (n: number) => channels[n] ?? defaultChannel(n);
+  const caps = connected ? status?.capabilities ?? null : null;
+  const raw = (n: number) => channels[n] ?? defaultChannel(n);
+  /** Channel as shown: gain / 48 V come from the head amp of its source when the desk tells us sources. */
+  const ch = (n: number): ChState => {
+    const c = raw(n);
+    const pre = preOf(caps, desk, n);
+    if (!pre) return c;
+    const h = pre.headamp === null ? undefined : desk.headamps[pre.headamp];
+    return { ...c, gain: h?.gain ?? 0, phantom: h?.phantom ?? false };
+  };
   useMeterFeed();
   const deskKind = status?.config?.kind ?? cfg.kind;
   const meters = deskKind === "x32" || deskKind === "x_air";
@@ -87,6 +149,8 @@ export default function AudioApp() {
         }
         return next;
       });
+      if (fb.some((f) => f.mix))
+        setDesk((prev) => fb.reduce((d, f) => (f.mix ? applyMix(d, f.mix) : d), prev));
     });
   }, []);
   // Pre-fill from the desk saved in the show — only when that saved value really changes,
@@ -98,7 +162,10 @@ export default function AudioApp() {
 
   // After connecting, read every channel from the desk, gently (one channel per 40 ms).
   const queryTimer = useRef<number | null>(null);
-  const readDesk = (n: number) => {
+  const readDesk = (n: number, cp?: Capabilities | null) => {
+    // Sources + head amps and DCAs first (the connection paces these); buses / FX are read when opened.
+    if (cp?.input_source_select || cp?.preamp_remote) query({ scope: "routing" });
+    if (cp?.dcas || cp?.mute_groups) query({ scope: "dcas" });
     if (queryTimer.current) window.clearInterval(queryTimer.current);
     let c = 1;
     queryTimer.current = window.setInterval(() => {
@@ -113,7 +180,8 @@ export default function AudioApp() {
     try {
       const s = await api.mixerConnect(cfg);
       setStatus(s);
-      if (s.supports_processing) readDesk(Math.min(s.input_channels, 32));
+      setDesk(emptyDesk());
+      if (s.supports_processing) readDesk(Math.min(s.input_channels, 32), s.capabilities);
     } catch (e) {
       pushLog("warn", String(e));
     } finally {
@@ -122,6 +190,20 @@ export default function AudioApp() {
   };
 
   /** Change a setting: update our copy at once (smooth UI), then tell the desk. */
+  /** Change a desk-wide setting: our copy first, then the desk. */
+  const setMix = (p: MixParam) => {
+    setDesk((d) => applyMix(d, p));
+    if (connected) void mix({ type: "set", param: p });
+  };
+  const pre = preOf(caps, desk, selected);
+  // A channel patched to an input we haven't read (e.g. AES50) — ask for that head amp.
+  useEffect(() => {
+    if (pre?.headamp != null && !(pre.headamp in desk.headamps)) query({ scope: "headamp", headamp: pre.headamp });
+  }, [pre?.headamp]);
+  const deskProps: DeskProps | null = caps
+    ? { caps, desk, connected, count, chName: (n) => raw(n).name || `Ch ${n}`, setMix, query, meters }
+    : null;
+
   const setParam = (channel: number, param: ChannelParam) => {
     setChannels((prev) => ({ ...prev, [channel]: applyParam(prev[channel] ?? defaultChannel(channel), param) }));
     if (connected) void mix({ type: "channel", channel, param });
@@ -131,12 +213,11 @@ export default function AudioApp() {
     <div className="audio">
       <div className="au-bar">
         <div className="seg">
-          <button className={tab === "console" ? "on" : ""} onClick={() => setTab("console")}>
-            Console
-          </button>
-          <button className={tab === "devices" ? "on" : ""} onClick={() => setTab("devices")}>
-            Devices & feedback
-          </button>
+          {TABS.map(([t, label]) => (
+            <button key={t} className={tab === t ? "on" : ""} onClick={() => pickTab(t)}>
+              {label}
+            </button>
+          ))}
         </div>
         <div className="grow" />
         <select value={cfg.kind} disabled={connected} onChange={(e) => setCfg({ ...cfg, kind: e.target.value as MixerKind })}>
@@ -156,7 +237,7 @@ export default function AudioApp() {
         {connected ? (
           <>
             {status?.supports_processing && (
-              <button onClick={() => readDesk(count)} title="Read every channel from the desk again">
+              <button onClick={() => readDesk(count, caps)} title="Read every channel, source and DCA from the desk again">
                 ⟳ Read desk
               </button>
             )}
@@ -177,6 +258,7 @@ export default function AudioApp() {
         </button>
       </div>
 
+      {caps && why(caps, "readback") && tab !== "devices" && <small className="muted au-note au-readback">{why(caps, "readback")}</small>}
       {tab === "console" ? (
         <div className="au-console">
           <div className="au-strips">
@@ -189,6 +271,11 @@ export default function AudioApp() {
                 disabled={!connected}
                 meters={meters}
                 grLeds={deskKind === "x32"}
+                source={(() => {
+                  const p = preOf(caps, desk, n);
+                  const dflt = caps && (caps.routing.length ? n : n - 1);
+                  return p && (p.usb || p.source !== dflt) ? p.label : undefined;
+                })()}
                 onSelect={() => {
                   setSelected(n);
                   if (connected && status?.supports_processing) void mix({ type: "query_channel", channel: n });
@@ -225,11 +312,35 @@ export default function AudioApp() {
             connected={connected}
             processing={connected ? !!status?.supports_processing : cfg.kind === "x32" || cfg.kind === "x_air"}
             kind={deskKind}
-            onParam={(p) => setParam(selected, p)}
+            caps={caps}
+            pre={pre}
+            sourceName={(i) => (caps ? sourceLabel(caps, desk, i) : String(i))}
+            onSource={(source, usb) => {
+              if (!caps) return;
+              if (usb !== !!desk.usb[selected]) setMix({ param: "usb_return", channel: selected, on: usb });
+              if (!usb) setMix({ param: "input_source", channel: selected, source });
+            }}
+            onParam={(p) => {
+              // Gain / 48 V go to the head amp behind the channel's source (not "input N").
+              if (pre && (p.param === "gain" || p.param === "phantom")) {
+                if (pre.headamp === null) return;
+                setMix(p.param === "gain" ? { param: "preamp_gain", headamp: pre.headamp, db: p.db } : { param: "phantom", headamp: pre.headamp, on: p.on });
+                return;
+              }
+              setParam(selected, p);
+            }}
           />
         </div>
-      ) : (
+      ) : tab === "devices" ? (
         <Devices feedback={feedback} />
+      ) : !deskProps ? (
+        <Unavailable reason={connected ? "This desk doesn't report its layout." : "Connect to a desk to see its sends, DCAs and FX — the views follow what that desk really has."} />
+      ) : tab === "sends" ? (
+        <SendsView {...deskProps} />
+      ) : tab === "dca" ? (
+        <DcaView {...deskProps} />
+      ) : (
+        <FxView {...deskProps} />
       )}
     </div>
   );
@@ -244,6 +355,7 @@ function Strip({
   disabled,
   meters,
   grLeds,
+  source,
   onSelect,
   onParam,
 }: {
@@ -253,6 +365,8 @@ function Strip({
   disabled: boolean;
   meters: boolean;
   grLeds: boolean;
+  /** Shown when the channel isn't on its default input (e.g. "USB L"). */
+  source?: string;
   onSelect: () => void;
   onParam: (p: ChannelParam) => void;
 }) {
@@ -261,6 +375,11 @@ function Strip({
       <button className="au-strip-name" onClick={onSelect} title="Select to edit EQ / dynamics">
         <span className="num">{n}</span>
         <span className="ellipsis">{s.name || `Ch ${n}`}</span>
+        {source && (
+          <span className="au-src ellipsis" title={`Input: ${source}`}>
+            {source}
+          </span>
+        )}
       </button>
       <div className="au-proc-leds" onClick={onSelect}>
         <span className={s.phantom ? "on p48" : ""} title={s.phantom ? "48 V phantom power is on" : "48 V off"}>
@@ -340,6 +459,10 @@ function ChannelPanel({
   connected,
   processing,
   kind,
+  caps,
+  pre,
+  onSource,
+  sourceName,
   onParam,
 }: {
   n: number;
@@ -347,8 +470,14 @@ function ChannelPanel({
   connected: boolean;
   processing: boolean;
   kind: MixerKind;
+  caps: Capabilities | null;
+  /** Source + head amp (X32 / X Air once connected). */
+  pre: Pre | null;
+  onSource: (source: number, usb: boolean) => void;
+  sourceName: (source: number) => string;
   onParam: (p: ChannelParam) => void;
 }) {
+  const noPreamp = !!pre && pre.headamp === null;
   const [name, setName] = useState(s.name);
   useEffect(() => setName(s.name), [s.name, n]);
 
@@ -386,25 +515,54 @@ function ChannelPanel({
         <div className="au-block preamp">
           <div className="au-block-head">
             <b>Pre-amp</b>
+            {caps?.input_source_select && <Untested caps={caps} feature="input_source" />}
           </div>
+          {caps?.input_source_select && pre && (
+            <label className="au-param au-source">
+              <span>Input</span>
+              <select
+                value={pre.usb ? -1 : pre.source}
+                onChange={(e) => {
+                  const v = Number(e.target.value);
+                  onSource(v < 0 ? pre.source : v, v < 0);
+                }}
+              >
+                {caps.sources.map((src) => (
+                  <option key={src.index} value={src.index}>
+                    {sourceName(src.index)}
+                  </option>
+                ))}
+                {caps.usb_return_switch && <option value={-1}>USB return {n}</option>}
+              </select>
+            </label>
+          )}
+          {!caps?.input_source_select && caps && why(caps, "input_source") && <small className="muted">{why(caps, "input_source")}</small>}
           <div className="au-preamp">
             <LedMeter channel={n} scale />
             <div className="au-preamp-ctrls">
-              <Param
-                label="Gain"
-                value={s.gain}
-                min={-12}
-                max={60}
-                step={kind === "x32" ? 2.5 : 0.5}
-                unit="dB"
-                onChange={(db) => onParam({ param: "gain", db })}
-              />
+              {noPreamp ? (
+                <small className="muted au-note">
+                  No remote pre-amp on {pre!.label} — its level is set where that signal comes from (USB playback, FX, a bus or a card
+                  input). Use Trim / the fader here.
+                </small>
+              ) : (
+                <Param
+                  label="Gain"
+                  value={s.gain}
+                  min={-12}
+                  max={60}
+                  step={caps?.gain_step ?? (kind === "x32" ? 2.5 : 0.5)}
+                  unit="dB"
+                  onChange={(db) => onParam({ param: "gain", db })}
+                />
+              )}
               {kind === "x32" && (
                 <Param label="Trim" value={s.trim} min={-18} max={18} step={0.25} unit="dB" center onChange={(db) => onParam({ param: "trim", db })} />
               )}
               <div className="au-preamp-btns">
                 <button
                   className={`au-toggle p48 ${s.phantom ? "on" : ""}`}
+                  disabled={noPreamp}
                   title="48 V phantom power — for condenser mics and active DI boxes"
                   onClick={async () => {
                     if (
@@ -428,7 +586,7 @@ function ChannelPanel({
               <Param label="HPF" value={s.hpfHz} min={20} max={400} log unit="Hz" onChange={(hz) => onParam({ param: "hpf_freq", hz })} />
               <small className="muted">
                 Set gain so the loudest parts light the yellow LEDs (about -18 to -6). Red CLIP = too much gain.
-                {kind === "x32" ? " Gain/48V follow local inputs 1–32 (desk default routing)." : ""}
+                {pre && pre.headamp !== null ? ` Gain/48V act on ${pre.label}${kind === "x32" ? ` (head amp ${String(pre.headamp).padStart(3, "0")})` : ""}.` : ""}
               </small>
             </div>
           </div>

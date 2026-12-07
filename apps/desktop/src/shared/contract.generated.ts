@@ -13245,6 +13245,39 @@ export const mixerCommands: T.MixerCommand[] = [
   {
     "type": "query_channel",
     "channel": 4
+  },
+  {
+    "type": "query",
+    "scope": {
+      "scope": "routing"
+    }
+  },
+  {
+    "type": "query",
+    "scope": {
+      "scope": "headamp",
+      "headamp": 40
+    }
+  },
+  {
+    "type": "query",
+    "scope": {
+      "scope": "bus",
+      "bus": 2
+    }
+  },
+  {
+    "type": "query",
+    "scope": {
+      "scope": "dcas"
+    }
+  },
+  {
+    "type": "query",
+    "scope": {
+      "scope": "fx",
+      "fx": 1
+    }
   }
 ];
 
@@ -13393,6 +13426,4752 @@ export const channelParams: T.ChannelParam[] = [
   {
     "param": "comp_release",
     "ms": 150.0
+  }
+];
+
+export const mixParams: T.MixParam[] = [
+  {
+    "param": "input_source",
+    "channel": 1,
+    "source": 33
+  },
+  {
+    "param": "usb_return",
+    "channel": 1,
+    "on": true
+  },
+  {
+    "param": "input_routing",
+    "block": 2,
+    "value": 4
+  },
+  {
+    "param": "preamp_gain",
+    "headamp": 0,
+    "db": 30.0
+  },
+  {
+    "param": "phantom",
+    "headamp": 0,
+    "on": true
+  },
+  {
+    "param": "send_level",
+    "channel": 1,
+    "bus": 2,
+    "level": 0.5
+  },
+  {
+    "param": "send_on",
+    "channel": 1,
+    "bus": 2,
+    "on": true
+  },
+  {
+    "param": "bus_fader",
+    "bus": 2,
+    "level": 0.75
+  },
+  {
+    "param": "bus_mute",
+    "bus": 2,
+    "muted": false
+  },
+  {
+    "param": "bus_name",
+    "bus": 2,
+    "name": "Wedge"
+  },
+  {
+    "param": "bus_to_main",
+    "bus": 13,
+    "on": true
+  },
+  {
+    "param": "dca_fader",
+    "dca": 1,
+    "level": 0.75
+  },
+  {
+    "param": "dca_mute",
+    "dca": 1,
+    "muted": true
+  },
+  {
+    "param": "dca_name",
+    "dca": 1,
+    "name": "Band"
+  },
+  {
+    "param": "dca_assign",
+    "channel": 1,
+    "mask": 5
+  },
+  {
+    "param": "mute_group_assign",
+    "channel": 1,
+    "mask": 1
+  },
+  {
+    "param": "mute_group",
+    "group": 1,
+    "on": true
+  },
+  {
+    "param": "fx_type",
+    "fx": 1,
+    "kind": 0
+  },
+  {
+    "param": "fx_param",
+    "fx": 1,
+    "index": 2,
+    "value": 0.4
+  },
+  {
+    "param": "fx_source",
+    "fx": 1,
+    "source": 13
+  },
+  {
+    "param": "fx_return_fader",
+    "fx": 1,
+    "level": 0.6
+  },
+  {
+    "param": "fx_return_mute",
+    "fx": 1,
+    "muted": false
+  },
+  {
+    "param": "fx_send",
+    "channel": 1,
+    "fx": 2,
+    "level": 0.3
+  }
+];
+
+export const mixSetCommands: T.MixerCommand[] = [
+  {
+    "type": "set",
+    "param": {
+      "param": "input_source",
+      "channel": 1,
+      "source": 33
+    }
+  },
+  {
+    "type": "set",
+    "param": {
+      "param": "usb_return",
+      "channel": 1,
+      "on": true
+    }
+  },
+  {
+    "type": "set",
+    "param": {
+      "param": "input_routing",
+      "block": 2,
+      "value": 4
+    }
+  },
+  {
+    "type": "set",
+    "param": {
+      "param": "preamp_gain",
+      "headamp": 0,
+      "db": 30.0
+    }
+  },
+  {
+    "type": "set",
+    "param": {
+      "param": "phantom",
+      "headamp": 0,
+      "on": true
+    }
+  },
+  {
+    "type": "set",
+    "param": {
+      "param": "send_level",
+      "channel": 1,
+      "bus": 2,
+      "level": 0.5
+    }
+  },
+  {
+    "type": "set",
+    "param": {
+      "param": "send_on",
+      "channel": 1,
+      "bus": 2,
+      "on": true
+    }
+  },
+  {
+    "type": "set",
+    "param": {
+      "param": "bus_fader",
+      "bus": 2,
+      "level": 0.75
+    }
+  },
+  {
+    "type": "set",
+    "param": {
+      "param": "bus_mute",
+      "bus": 2,
+      "muted": false
+    }
+  },
+  {
+    "type": "set",
+    "param": {
+      "param": "bus_name",
+      "bus": 2,
+      "name": "Wedge"
+    }
+  },
+  {
+    "type": "set",
+    "param": {
+      "param": "bus_to_main",
+      "bus": 13,
+      "on": true
+    }
+  },
+  {
+    "type": "set",
+    "param": {
+      "param": "dca_fader",
+      "dca": 1,
+      "level": 0.75
+    }
+  },
+  {
+    "type": "set",
+    "param": {
+      "param": "dca_mute",
+      "dca": 1,
+      "muted": true
+    }
+  },
+  {
+    "type": "set",
+    "param": {
+      "param": "dca_name",
+      "dca": 1,
+      "name": "Band"
+    }
+  },
+  {
+    "type": "set",
+    "param": {
+      "param": "dca_assign",
+      "channel": 1,
+      "mask": 5
+    }
+  },
+  {
+    "type": "set",
+    "param": {
+      "param": "mute_group_assign",
+      "channel": 1,
+      "mask": 1
+    }
+  },
+  {
+    "type": "set",
+    "param": {
+      "param": "mute_group",
+      "group": 1,
+      "on": true
+    }
+  },
+  {
+    "type": "set",
+    "param": {
+      "param": "fx_type",
+      "fx": 1,
+      "kind": 0
+    }
+  },
+  {
+    "type": "set",
+    "param": {
+      "param": "fx_param",
+      "fx": 1,
+      "index": 2,
+      "value": 0.4
+    }
+  },
+  {
+    "type": "set",
+    "param": {
+      "param": "fx_source",
+      "fx": 1,
+      "source": 13
+    }
+  },
+  {
+    "type": "set",
+    "param": {
+      "param": "fx_return_fader",
+      "fx": 1,
+      "level": 0.6
+    }
+  },
+  {
+    "type": "set",
+    "param": {
+      "param": "fx_return_mute",
+      "fx": 1,
+      "muted": false
+    }
+  },
+  {
+    "type": "set",
+    "param": {
+      "param": "fx_send",
+      "channel": 1,
+      "fx": 2,
+      "level": 0.3
+    }
+  }
+];
+
+export const capabilities: T.Capabilities[] = [
+  {
+    "inputs": 32,
+    "aux_buses": 16,
+    "fx_units": 4,
+    "fx_returns": 4,
+    "dcas": 8,
+    "groups": 0,
+    "matrices": 6,
+    "mute_groups": 6,
+    "input_source_select": true,
+    "usb_return_switch": false,
+    "preamp_remote": true,
+    "fx_params_remote": true,
+    "send_on_switch": true,
+    "bus_to_main": true,
+    "processing": true,
+    "names": true,
+    "fx_send": "via_bus",
+    "gain_step": 2.5,
+    "sources": [
+      {
+        "index": 0,
+        "label": "Off",
+        "headamp": null,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 1,
+        "label": "In 1",
+        "headamp": null,
+        "block": 0,
+        "offset": 0
+      },
+      {
+        "index": 2,
+        "label": "In 2",
+        "headamp": null,
+        "block": 0,
+        "offset": 1
+      },
+      {
+        "index": 3,
+        "label": "In 3",
+        "headamp": null,
+        "block": 0,
+        "offset": 2
+      },
+      {
+        "index": 4,
+        "label": "In 4",
+        "headamp": null,
+        "block": 0,
+        "offset": 3
+      },
+      {
+        "index": 5,
+        "label": "In 5",
+        "headamp": null,
+        "block": 0,
+        "offset": 4
+      },
+      {
+        "index": 6,
+        "label": "In 6",
+        "headamp": null,
+        "block": 0,
+        "offset": 5
+      },
+      {
+        "index": 7,
+        "label": "In 7",
+        "headamp": null,
+        "block": 0,
+        "offset": 6
+      },
+      {
+        "index": 8,
+        "label": "In 8",
+        "headamp": null,
+        "block": 0,
+        "offset": 7
+      },
+      {
+        "index": 9,
+        "label": "In 9",
+        "headamp": null,
+        "block": 1,
+        "offset": 0
+      },
+      {
+        "index": 10,
+        "label": "In 10",
+        "headamp": null,
+        "block": 1,
+        "offset": 1
+      },
+      {
+        "index": 11,
+        "label": "In 11",
+        "headamp": null,
+        "block": 1,
+        "offset": 2
+      },
+      {
+        "index": 12,
+        "label": "In 12",
+        "headamp": null,
+        "block": 1,
+        "offset": 3
+      },
+      {
+        "index": 13,
+        "label": "In 13",
+        "headamp": null,
+        "block": 1,
+        "offset": 4
+      },
+      {
+        "index": 14,
+        "label": "In 14",
+        "headamp": null,
+        "block": 1,
+        "offset": 5
+      },
+      {
+        "index": 15,
+        "label": "In 15",
+        "headamp": null,
+        "block": 1,
+        "offset": 6
+      },
+      {
+        "index": 16,
+        "label": "In 16",
+        "headamp": null,
+        "block": 1,
+        "offset": 7
+      },
+      {
+        "index": 17,
+        "label": "In 17",
+        "headamp": null,
+        "block": 2,
+        "offset": 0
+      },
+      {
+        "index": 18,
+        "label": "In 18",
+        "headamp": null,
+        "block": 2,
+        "offset": 1
+      },
+      {
+        "index": 19,
+        "label": "In 19",
+        "headamp": null,
+        "block": 2,
+        "offset": 2
+      },
+      {
+        "index": 20,
+        "label": "In 20",
+        "headamp": null,
+        "block": 2,
+        "offset": 3
+      },
+      {
+        "index": 21,
+        "label": "In 21",
+        "headamp": null,
+        "block": 2,
+        "offset": 4
+      },
+      {
+        "index": 22,
+        "label": "In 22",
+        "headamp": null,
+        "block": 2,
+        "offset": 5
+      },
+      {
+        "index": 23,
+        "label": "In 23",
+        "headamp": null,
+        "block": 2,
+        "offset": 6
+      },
+      {
+        "index": 24,
+        "label": "In 24",
+        "headamp": null,
+        "block": 2,
+        "offset": 7
+      },
+      {
+        "index": 25,
+        "label": "In 25",
+        "headamp": null,
+        "block": 3,
+        "offset": 0
+      },
+      {
+        "index": 26,
+        "label": "In 26",
+        "headamp": null,
+        "block": 3,
+        "offset": 1
+      },
+      {
+        "index": 27,
+        "label": "In 27",
+        "headamp": null,
+        "block": 3,
+        "offset": 2
+      },
+      {
+        "index": 28,
+        "label": "In 28",
+        "headamp": null,
+        "block": 3,
+        "offset": 3
+      },
+      {
+        "index": 29,
+        "label": "In 29",
+        "headamp": null,
+        "block": 3,
+        "offset": 4
+      },
+      {
+        "index": 30,
+        "label": "In 30",
+        "headamp": null,
+        "block": 3,
+        "offset": 5
+      },
+      {
+        "index": 31,
+        "label": "In 31",
+        "headamp": null,
+        "block": 3,
+        "offset": 6
+      },
+      {
+        "index": 32,
+        "label": "In 32",
+        "headamp": null,
+        "block": 3,
+        "offset": 7
+      },
+      {
+        "index": 33,
+        "label": "Aux In 1",
+        "headamp": null,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 34,
+        "label": "Aux In 2",
+        "headamp": null,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 35,
+        "label": "Aux In 3",
+        "headamp": null,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 36,
+        "label": "Aux In 4",
+        "headamp": null,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 37,
+        "label": "Aux In 5",
+        "headamp": null,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 38,
+        "label": "Aux In 6",
+        "headamp": null,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 39,
+        "label": "USB L",
+        "headamp": null,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 40,
+        "label": "USB R",
+        "headamp": null,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 41,
+        "label": "FX 1 L",
+        "headamp": null,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 42,
+        "label": "FX 1 R",
+        "headamp": null,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 43,
+        "label": "FX 2 L",
+        "headamp": null,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 44,
+        "label": "FX 2 R",
+        "headamp": null,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 45,
+        "label": "FX 3 L",
+        "headamp": null,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 46,
+        "label": "FX 3 R",
+        "headamp": null,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 47,
+        "label": "FX 4 L",
+        "headamp": null,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 48,
+        "label": "FX 4 R",
+        "headamp": null,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 49,
+        "label": "Bus 1",
+        "headamp": null,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 50,
+        "label": "Bus 2",
+        "headamp": null,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 51,
+        "label": "Bus 3",
+        "headamp": null,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 52,
+        "label": "Bus 4",
+        "headamp": null,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 53,
+        "label": "Bus 5",
+        "headamp": null,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 54,
+        "label": "Bus 6",
+        "headamp": null,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 55,
+        "label": "Bus 7",
+        "headamp": null,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 56,
+        "label": "Bus 8",
+        "headamp": null,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 57,
+        "label": "Bus 9",
+        "headamp": null,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 58,
+        "label": "Bus 10",
+        "headamp": null,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 59,
+        "label": "Bus 11",
+        "headamp": null,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 60,
+        "label": "Bus 12",
+        "headamp": null,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 61,
+        "label": "Bus 13",
+        "headamp": null,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 62,
+        "label": "Bus 14",
+        "headamp": null,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 63,
+        "label": "Bus 15",
+        "headamp": null,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 64,
+        "label": "Bus 16",
+        "headamp": null,
+        "block": null,
+        "offset": 0
+      }
+    ],
+    "routing": [
+      {
+        "value": 0,
+        "label": "Local 1-8",
+        "port": "Local",
+        "first": 1,
+        "headamp_base": 0
+      },
+      {
+        "value": 1,
+        "label": "Local 9-16",
+        "port": "Local",
+        "first": 9,
+        "headamp_base": 8
+      },
+      {
+        "value": 2,
+        "label": "Local 17-24",
+        "port": "Local",
+        "first": 17,
+        "headamp_base": 16
+      },
+      {
+        "value": 3,
+        "label": "Local 25-32",
+        "port": "Local",
+        "first": 25,
+        "headamp_base": 24
+      },
+      {
+        "value": 4,
+        "label": "AES50-A 1-8",
+        "port": "AES50-A",
+        "first": 1,
+        "headamp_base": 32
+      },
+      {
+        "value": 5,
+        "label": "AES50-A 9-16",
+        "port": "AES50-A",
+        "first": 9,
+        "headamp_base": 40
+      },
+      {
+        "value": 6,
+        "label": "AES50-A 17-24",
+        "port": "AES50-A",
+        "first": 17,
+        "headamp_base": 48
+      },
+      {
+        "value": 7,
+        "label": "AES50-A 25-32",
+        "port": "AES50-A",
+        "first": 25,
+        "headamp_base": 56
+      },
+      {
+        "value": 8,
+        "label": "AES50-A 33-40",
+        "port": "AES50-A",
+        "first": 33,
+        "headamp_base": 64
+      },
+      {
+        "value": 9,
+        "label": "AES50-A 41-48",
+        "port": "AES50-A",
+        "first": 41,
+        "headamp_base": 72
+      },
+      {
+        "value": 10,
+        "label": "AES50-B 1-8",
+        "port": "AES50-B",
+        "first": 1,
+        "headamp_base": 80
+      },
+      {
+        "value": 11,
+        "label": "AES50-B 9-16",
+        "port": "AES50-B",
+        "first": 9,
+        "headamp_base": 88
+      },
+      {
+        "value": 12,
+        "label": "AES50-B 17-24",
+        "port": "AES50-B",
+        "first": 17,
+        "headamp_base": 96
+      },
+      {
+        "value": 13,
+        "label": "AES50-B 25-32",
+        "port": "AES50-B",
+        "first": 25,
+        "headamp_base": 104
+      },
+      {
+        "value": 14,
+        "label": "AES50-B 33-40",
+        "port": "AES50-B",
+        "first": 33,
+        "headamp_base": 112
+      },
+      {
+        "value": 15,
+        "label": "AES50-B 41-48",
+        "port": "AES50-B",
+        "first": 41,
+        "headamp_base": 120
+      },
+      {
+        "value": 16,
+        "label": "Card 1-8",
+        "port": "Card",
+        "first": 1,
+        "headamp_base": null
+      },
+      {
+        "value": 17,
+        "label": "Card 9-16",
+        "port": "Card",
+        "first": 9,
+        "headamp_base": null
+      },
+      {
+        "value": 18,
+        "label": "Card 17-24",
+        "port": "Card",
+        "first": 17,
+        "headamp_base": null
+      },
+      {
+        "value": 19,
+        "label": "Card 25-32",
+        "port": "Card",
+        "first": 25,
+        "headamp_base": null
+      }
+    ],
+    "default_routing": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "fx_types": [
+      {
+        "index": 0,
+        "code": "HALL",
+        "name": "Hall reverb",
+        "family": "reverb",
+        "params": [
+          {
+            "index": 1,
+            "name": "Pre-delay",
+            "unit": "ms",
+            "lo": 0.0,
+            "hi": 200.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 2,
+            "name": "Decay",
+            "unit": "s",
+            "lo": 0.2,
+            "hi": 5.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 3,
+            "name": "Size",
+            "unit": "",
+            "lo": 2.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 4,
+            "name": "Damping",
+            "unit": "Hz",
+            "lo": 1000.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 5,
+            "name": "Diffusion",
+            "unit": "",
+            "lo": 1.0,
+            "hi": 30.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 6,
+            "name": "Level",
+            "unit": "dB",
+            "lo": -12.0,
+            "hi": 12.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 7,
+            "name": "Low cut",
+            "unit": "Hz",
+            "lo": 10.0,
+            "hi": 500.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 8,
+            "name": "High cut",
+            "unit": "Hz",
+            "lo": 200.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 9,
+            "name": "Bass multiply",
+            "unit": "×",
+            "lo": 0.5,
+            "hi": 2.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 10,
+            "name": "Spread",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 50.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 11,
+            "name": "Shape",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 250.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 12,
+            "name": "Mod speed",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          }
+        ]
+      },
+      {
+        "index": 1,
+        "code": "AMBI",
+        "name": "Ambience",
+        "family": "reverb",
+        "params": [
+          {
+            "index": 1,
+            "name": "Pre-delay",
+            "unit": "ms",
+            "lo": 0.0,
+            "hi": 200.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 2,
+            "name": "Decay",
+            "unit": "s",
+            "lo": 0.2,
+            "hi": 7.3,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 3,
+            "name": "Size",
+            "unit": "",
+            "lo": 2.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 4,
+            "name": "Damping",
+            "unit": "Hz",
+            "lo": 1000.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 5,
+            "name": "Diffusion",
+            "unit": "",
+            "lo": 1.0,
+            "hi": 30.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 6,
+            "name": "Level",
+            "unit": "dB",
+            "lo": -12.0,
+            "hi": 12.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 7,
+            "name": "Low cut",
+            "unit": "Hz",
+            "lo": 10.0,
+            "hi": 500.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 8,
+            "name": "High cut",
+            "unit": "Hz",
+            "lo": 200.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 9,
+            "name": "Bass multiply",
+            "unit": "×",
+            "lo": 0.5,
+            "hi": 2.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 10,
+            "name": "Spread",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 50.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 11,
+            "name": "Shape",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 250.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 12,
+            "name": "Mod speed",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          }
+        ]
+      },
+      {
+        "index": 2,
+        "code": "RPLT",
+        "name": "Rich plate",
+        "family": "reverb",
+        "params": [
+          {
+            "index": 1,
+            "name": "Pre-delay",
+            "unit": "ms",
+            "lo": 0.0,
+            "hi": 200.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 2,
+            "name": "Decay",
+            "unit": "s",
+            "lo": 0.5,
+            "hi": 10.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 3,
+            "name": "Size",
+            "unit": "",
+            "lo": 2.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 4,
+            "name": "Damping",
+            "unit": "Hz",
+            "lo": 1000.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 5,
+            "name": "Diffusion",
+            "unit": "",
+            "lo": 1.0,
+            "hi": 30.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 6,
+            "name": "Level",
+            "unit": "dB",
+            "lo": -12.0,
+            "hi": 12.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 7,
+            "name": "Low cut",
+            "unit": "Hz",
+            "lo": 10.0,
+            "hi": 500.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 8,
+            "name": "High cut",
+            "unit": "Hz",
+            "lo": 200.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 9,
+            "name": "Bass multiply",
+            "unit": "×",
+            "lo": 0.5,
+            "hi": 2.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 10,
+            "name": "Crossover",
+            "unit": "Hz",
+            "lo": 10.0,
+            "hi": 500.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 11,
+            "name": "Mod depth",
+            "unit": "",
+            "lo": 1.0,
+            "hi": 50.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 12,
+            "name": "Mod speed",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          }
+        ]
+      },
+      {
+        "index": 3,
+        "code": "ROOM",
+        "name": "Room reverb",
+        "family": "reverb",
+        "params": [
+          {
+            "index": 1,
+            "name": "Pre-delay",
+            "unit": "ms",
+            "lo": 0.0,
+            "hi": 200.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 2,
+            "name": "Decay",
+            "unit": "s",
+            "lo": 0.3,
+            "hi": 29.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 3,
+            "name": "Size",
+            "unit": "",
+            "lo": 2.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 4,
+            "name": "Damping",
+            "unit": "Hz",
+            "lo": 1000.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 5,
+            "name": "Diffusion",
+            "unit": "",
+            "lo": 1.0,
+            "hi": 30.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 6,
+            "name": "Level",
+            "unit": "dB",
+            "lo": -12.0,
+            "hi": 12.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 7,
+            "name": "Low cut",
+            "unit": "Hz",
+            "lo": 10.0,
+            "hi": 500.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 8,
+            "name": "High cut",
+            "unit": "Hz",
+            "lo": 200.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 9,
+            "name": "Bass multiply",
+            "unit": "×",
+            "lo": 0.5,
+            "hi": 2.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 10,
+            "name": "Spread",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 50.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 11,
+            "name": "Shape",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 250.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 12,
+            "name": "Mod speed",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          }
+        ]
+      },
+      {
+        "index": 4,
+        "code": "CHAM",
+        "name": "Chamber reverb",
+        "family": "reverb",
+        "params": [
+          {
+            "index": 1,
+            "name": "Pre-delay",
+            "unit": "ms",
+            "lo": 0.0,
+            "hi": 200.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 2,
+            "name": "Decay",
+            "unit": "s",
+            "lo": 0.3,
+            "hi": 29.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 3,
+            "name": "Size",
+            "unit": "",
+            "lo": 2.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 4,
+            "name": "Damping",
+            "unit": "Hz",
+            "lo": 1000.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 5,
+            "name": "Diffusion",
+            "unit": "",
+            "lo": 1.0,
+            "hi": 30.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 6,
+            "name": "Level",
+            "unit": "dB",
+            "lo": -12.0,
+            "hi": 12.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 7,
+            "name": "Low cut",
+            "unit": "Hz",
+            "lo": 10.0,
+            "hi": 500.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 8,
+            "name": "High cut",
+            "unit": "Hz",
+            "lo": 200.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 9,
+            "name": "Bass multiply",
+            "unit": "×",
+            "lo": 0.5,
+            "hi": 2.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 10,
+            "name": "Spread",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 50.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 11,
+            "name": "Shape",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 250.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 12,
+            "name": "Mod speed",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          }
+        ]
+      },
+      {
+        "index": 5,
+        "code": "PLAT",
+        "name": "Plate reverb",
+        "family": "reverb",
+        "params": [
+          {
+            "index": 1,
+            "name": "Pre-delay",
+            "unit": "ms",
+            "lo": 0.0,
+            "hi": 200.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 2,
+            "name": "Decay",
+            "unit": "s",
+            "lo": 0.5,
+            "hi": 10.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 3,
+            "name": "Size",
+            "unit": "",
+            "lo": 2.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 4,
+            "name": "Damping",
+            "unit": "Hz",
+            "lo": 1000.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 5,
+            "name": "Diffusion",
+            "unit": "",
+            "lo": 1.0,
+            "hi": 30.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 6,
+            "name": "Level",
+            "unit": "dB",
+            "lo": -12.0,
+            "hi": 12.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 7,
+            "name": "Low cut",
+            "unit": "Hz",
+            "lo": 10.0,
+            "hi": 500.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 8,
+            "name": "High cut",
+            "unit": "Hz",
+            "lo": 200.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 9,
+            "name": "Bass multiply",
+            "unit": "×",
+            "lo": 0.5,
+            "hi": 2.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 10,
+            "name": "Crossover",
+            "unit": "Hz",
+            "lo": 10.0,
+            "hi": 500.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 11,
+            "name": "Mod depth",
+            "unit": "",
+            "lo": 1.0,
+            "hi": 50.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 12,
+            "name": "Mod speed",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          }
+        ]
+      },
+      {
+        "index": 6,
+        "code": "VREV",
+        "name": "Vintage reverb",
+        "family": "reverb",
+        "params": [
+          {
+            "index": 1,
+            "name": "Pre-delay",
+            "unit": "ms",
+            "lo": 0.0,
+            "hi": 200.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 2,
+            "name": "Decay",
+            "unit": "s",
+            "lo": 0.5,
+            "hi": 10.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 3,
+            "name": "Size",
+            "unit": "",
+            "lo": 2.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 4,
+            "name": "Damping",
+            "unit": "Hz",
+            "lo": 1000.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 5,
+            "name": "Diffusion",
+            "unit": "",
+            "lo": 1.0,
+            "hi": 30.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 6,
+            "name": "Level",
+            "unit": "dB",
+            "lo": -12.0,
+            "hi": 12.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 7,
+            "name": "Low cut",
+            "unit": "Hz",
+            "lo": 10.0,
+            "hi": 500.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 8,
+            "name": "High cut",
+            "unit": "Hz",
+            "lo": 200.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 9,
+            "name": "Bass multiply",
+            "unit": "×",
+            "lo": 0.5,
+            "hi": 2.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 10,
+            "name": "Crossover",
+            "unit": "Hz",
+            "lo": 10.0,
+            "hi": 500.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 11,
+            "name": "Mod depth",
+            "unit": "",
+            "lo": 1.0,
+            "hi": 50.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 12,
+            "name": "Mod speed",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          }
+        ]
+      },
+      {
+        "index": 7,
+        "code": "VRM",
+        "name": "Vintage room",
+        "family": "reverb",
+        "params": [
+          {
+            "index": 1,
+            "name": "Pre-delay",
+            "unit": "ms",
+            "lo": 0.0,
+            "hi": 200.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 2,
+            "name": "Decay",
+            "unit": "s",
+            "lo": 0.3,
+            "hi": 29.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 3,
+            "name": "Size",
+            "unit": "",
+            "lo": 2.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 4,
+            "name": "Damping",
+            "unit": "Hz",
+            "lo": 1000.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 5,
+            "name": "Diffusion",
+            "unit": "",
+            "lo": 1.0,
+            "hi": 30.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 6,
+            "name": "Level",
+            "unit": "dB",
+            "lo": -12.0,
+            "hi": 12.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 7,
+            "name": "Low cut",
+            "unit": "Hz",
+            "lo": 10.0,
+            "hi": 500.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 8,
+            "name": "High cut",
+            "unit": "Hz",
+            "lo": 200.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 9,
+            "name": "Bass multiply",
+            "unit": "×",
+            "lo": 0.5,
+            "hi": 2.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 10,
+            "name": "Spread",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 50.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 11,
+            "name": "Shape",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 250.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 12,
+            "name": "Mod speed",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          }
+        ]
+      },
+      {
+        "index": 8,
+        "code": "GATE",
+        "name": "Gated reverb",
+        "family": "reverb",
+        "params": []
+      },
+      {
+        "index": 9,
+        "code": "RVRS",
+        "name": "Reverse reverb",
+        "family": "reverb",
+        "params": []
+      },
+      {
+        "index": 10,
+        "code": "DLY",
+        "name": "Stereo delay",
+        "family": "delay",
+        "params": [
+          {
+            "index": 1,
+            "name": "Mix",
+            "unit": "%",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 2,
+            "name": "Time",
+            "unit": "ms",
+            "lo": 1.0,
+            "hi": 3000.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 3,
+            "name": "Mode",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 2.0,
+            "curve": "lin",
+            "options": [
+              "Stereo",
+              "Cross",
+              "Mono"
+            ]
+          },
+          {
+            "index": 4,
+            "name": "Factor L",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 8.0,
+            "curve": "lin",
+            "options": [
+              "1/4",
+              "3/8",
+              "1/2",
+              "2/3",
+              "1",
+              "4/3",
+              "3/2",
+              "2",
+              "3"
+            ]
+          },
+          {
+            "index": 5,
+            "name": "Factor R",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 8.0,
+            "curve": "lin",
+            "options": [
+              "1/4",
+              "3/8",
+              "1/2",
+              "2/3",
+              "1",
+              "4/3",
+              "3/2",
+              "2",
+              "3"
+            ]
+          },
+          {
+            "index": 6,
+            "name": "Offset L/R",
+            "unit": "ms",
+            "lo": -100.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 7,
+            "name": "Low cut",
+            "unit": "Hz",
+            "lo": 10.0,
+            "hi": 500.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 8,
+            "name": "High cut",
+            "unit": "Hz",
+            "lo": 200.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 9,
+            "name": "Feedback low cut",
+            "unit": "Hz",
+            "lo": 10.0,
+            "hi": 500.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 10,
+            "name": "Feedback L",
+            "unit": "%",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 11,
+            "name": "Feedback R",
+            "unit": "%",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 12,
+            "name": "Feedback high cut",
+            "unit": "Hz",
+            "lo": 200.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          }
+        ]
+      },
+      {
+        "index": 11,
+        "code": "3TAP",
+        "name": "3-tap delay",
+        "family": "delay",
+        "params": []
+      },
+      {
+        "index": 12,
+        "code": "4TAP",
+        "name": "Rhythm delay",
+        "family": "delay",
+        "params": []
+      },
+      {
+        "index": 13,
+        "code": "CRS",
+        "name": "Stereo chorus",
+        "family": "modulation",
+        "params": [
+          {
+            "index": 1,
+            "name": "Speed",
+            "unit": "Hz",
+            "lo": 0.05,
+            "hi": 4.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 2,
+            "name": "Depth L",
+            "unit": "%",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 3,
+            "name": "Depth R",
+            "unit": "%",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 4,
+            "name": "Delay L",
+            "unit": "ms",
+            "lo": 0.5,
+            "hi": 50.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 5,
+            "name": "Delay R",
+            "unit": "ms",
+            "lo": 0.5,
+            "hi": 50.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 6,
+            "name": "Mix",
+            "unit": "%",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 7,
+            "name": "Low cut",
+            "unit": "Hz",
+            "lo": 10.0,
+            "hi": 500.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 8,
+            "name": "High cut",
+            "unit": "Hz",
+            "lo": 200.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 9,
+            "name": "Phase",
+            "unit": "°",
+            "lo": 0.0,
+            "hi": 180.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 10,
+            "name": "Wave",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 1.0,
+            "curve": "lin",
+            "options": [
+              "Sine",
+              "Triangle"
+            ]
+          },
+          {
+            "index": 11,
+            "name": "Spread",
+            "unit": "%",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          }
+        ]
+      },
+      {
+        "index": 14,
+        "code": "FLNG",
+        "name": "Stereo flanger",
+        "family": "modulation",
+        "params": [
+          {
+            "index": 1,
+            "name": "Speed",
+            "unit": "Hz",
+            "lo": 0.05,
+            "hi": 4.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 2,
+            "name": "Depth L",
+            "unit": "%",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 3,
+            "name": "Depth R",
+            "unit": "%",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 4,
+            "name": "Delay L",
+            "unit": "ms",
+            "lo": 0.5,
+            "hi": 20.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 5,
+            "name": "Delay R",
+            "unit": "ms",
+            "lo": 0.5,
+            "hi": 20.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 6,
+            "name": "Mix",
+            "unit": "%",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 7,
+            "name": "Low cut",
+            "unit": "Hz",
+            "lo": 10.0,
+            "hi": 500.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 8,
+            "name": "High cut",
+            "unit": "Hz",
+            "lo": 200.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 9,
+            "name": "Phase",
+            "unit": "°",
+            "lo": 0.0,
+            "hi": 180.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 10,
+            "name": "Feedback low cut",
+            "unit": "Hz",
+            "lo": 10.0,
+            "hi": 500.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 11,
+            "name": "Feedback high cut",
+            "unit": "Hz",
+            "lo": 200.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 12,
+            "name": "Feedback",
+            "unit": "%",
+            "lo": -90.0,
+            "hi": 90.0,
+            "curve": "lin",
+            "options": []
+          }
+        ]
+      },
+      {
+        "index": 15,
+        "code": "PHAS",
+        "name": "Stereo phaser",
+        "family": "modulation",
+        "params": []
+      },
+      {
+        "index": 16,
+        "code": "DIMC",
+        "name": "Dimensional chorus",
+        "family": "modulation",
+        "params": [
+          {
+            "index": 1,
+            "name": "Speed",
+            "unit": "Hz",
+            "lo": 0.05,
+            "hi": 4.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 2,
+            "name": "Depth L",
+            "unit": "%",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 3,
+            "name": "Depth R",
+            "unit": "%",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 4,
+            "name": "Delay L",
+            "unit": "ms",
+            "lo": 0.5,
+            "hi": 50.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 5,
+            "name": "Delay R",
+            "unit": "ms",
+            "lo": 0.5,
+            "hi": 50.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 6,
+            "name": "Mix",
+            "unit": "%",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 7,
+            "name": "Low cut",
+            "unit": "Hz",
+            "lo": 10.0,
+            "hi": 500.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 8,
+            "name": "High cut",
+            "unit": "Hz",
+            "lo": 200.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 9,
+            "name": "Phase",
+            "unit": "°",
+            "lo": 0.0,
+            "hi": 180.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 10,
+            "name": "Wave",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 1.0,
+            "curve": "lin",
+            "options": [
+              "Sine",
+              "Triangle"
+            ]
+          },
+          {
+            "index": 11,
+            "name": "Spread",
+            "unit": "%",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          }
+        ]
+      },
+      {
+        "index": 17,
+        "code": "FILT",
+        "name": "Mood filter",
+        "family": "modulation",
+        "params": []
+      },
+      {
+        "index": 18,
+        "code": "ROTA",
+        "name": "Rotary speaker",
+        "family": "modulation",
+        "params": []
+      },
+      {
+        "index": 19,
+        "code": "PAN",
+        "name": "Tremolo / panner",
+        "family": "modulation",
+        "params": []
+      },
+      {
+        "index": 20,
+        "code": "SUB",
+        "name": "Sub octaver",
+        "family": "other",
+        "params": []
+      },
+      {
+        "index": 21,
+        "code": "D/RV",
+        "name": "Delay + chamber",
+        "family": "delay",
+        "params": []
+      },
+      {
+        "index": 22,
+        "code": "CR/R",
+        "name": "Chorus + chamber",
+        "family": "modulation",
+        "params": []
+      },
+      {
+        "index": 23,
+        "code": "FL/R",
+        "name": "Flanger + chamber",
+        "family": "modulation",
+        "params": []
+      },
+      {
+        "index": 24,
+        "code": "D/CR",
+        "name": "Delay + chorus",
+        "family": "delay",
+        "params": []
+      },
+      {
+        "index": 25,
+        "code": "D/FL",
+        "name": "Delay + flanger",
+        "family": "delay",
+        "params": []
+      },
+      {
+        "index": 26,
+        "code": "MODD",
+        "name": "Modulation delay",
+        "family": "delay",
+        "params": []
+      },
+      {
+        "index": 27,
+        "code": "GEQ2",
+        "name": "Dual graphic EQ",
+        "family": "eq",
+        "params": []
+      },
+      {
+        "index": 28,
+        "code": "GEQ",
+        "name": "Stereo graphic EQ",
+        "family": "eq",
+        "params": []
+      },
+      {
+        "index": 29,
+        "code": "TEQ2",
+        "name": "Dual TruEQ",
+        "family": "eq",
+        "params": []
+      },
+      {
+        "index": 30,
+        "code": "TEQ",
+        "name": "Stereo TruEQ",
+        "family": "eq",
+        "params": []
+      },
+      {
+        "index": 31,
+        "code": "DES2",
+        "name": "Dual de-esser",
+        "family": "dynamics",
+        "params": []
+      },
+      {
+        "index": 32,
+        "code": "DES",
+        "name": "Stereo de-esser",
+        "family": "dynamics",
+        "params": []
+      },
+      {
+        "index": 33,
+        "code": "P1A",
+        "name": "Stereo Xtec EQ1",
+        "family": "eq",
+        "params": []
+      },
+      {
+        "index": 34,
+        "code": "P1A2",
+        "name": "Dual Xtec EQ1",
+        "family": "eq",
+        "params": []
+      },
+      {
+        "index": 35,
+        "code": "PQ5",
+        "name": "Stereo Xtec EQ5",
+        "family": "eq",
+        "params": []
+      },
+      {
+        "index": 36,
+        "code": "PQ5S",
+        "name": "Dual Xtec EQ5",
+        "family": "eq",
+        "params": []
+      },
+      {
+        "index": 37,
+        "code": "WAVD",
+        "name": "Wave designer",
+        "family": "dynamics",
+        "params": []
+      },
+      {
+        "index": 38,
+        "code": "LIM",
+        "name": "Precision limiter",
+        "family": "dynamics",
+        "params": []
+      },
+      {
+        "index": 39,
+        "code": "CMB",
+        "name": "Stereo combinator",
+        "family": "dynamics",
+        "params": []
+      },
+      {
+        "index": 40,
+        "code": "CMB2",
+        "name": "Dual combinator",
+        "family": "dynamics",
+        "params": []
+      },
+      {
+        "index": 41,
+        "code": "FAC",
+        "name": "Stereo fair compressor",
+        "family": "dynamics",
+        "params": []
+      },
+      {
+        "index": 42,
+        "code": "FAC1M",
+        "name": "M/S fair compressor",
+        "family": "dynamics",
+        "params": []
+      },
+      {
+        "index": 43,
+        "code": "FAC2",
+        "name": "Dual fair compressor",
+        "family": "dynamics",
+        "params": []
+      },
+      {
+        "index": 44,
+        "code": "LEC",
+        "name": "Stereo leisure compressor",
+        "family": "dynamics",
+        "params": []
+      },
+      {
+        "index": 45,
+        "code": "LEC2",
+        "name": "Dual leisure compressor",
+        "family": "dynamics",
+        "params": []
+      },
+      {
+        "index": 46,
+        "code": "ULC",
+        "name": "Stereo ultimo compressor",
+        "family": "dynamics",
+        "params": []
+      },
+      {
+        "index": 47,
+        "code": "ULC2",
+        "name": "Dual ultimo compressor",
+        "family": "dynamics",
+        "params": []
+      },
+      {
+        "index": 48,
+        "code": "ENH2",
+        "name": "Dual enhancer",
+        "family": "other",
+        "params": []
+      },
+      {
+        "index": 49,
+        "code": "ENH",
+        "name": "Stereo enhancer",
+        "family": "other",
+        "params": []
+      },
+      {
+        "index": 50,
+        "code": "EXC2",
+        "name": "Dual exciter",
+        "family": "other",
+        "params": []
+      },
+      {
+        "index": 51,
+        "code": "EXC",
+        "name": "Stereo exciter",
+        "family": "other",
+        "params": []
+      },
+      {
+        "index": 52,
+        "code": "IMG",
+        "name": "Stereo imager",
+        "family": "other",
+        "params": []
+      },
+      {
+        "index": 53,
+        "code": "EDI",
+        "name": "Edison EX1",
+        "family": "other",
+        "params": []
+      },
+      {
+        "index": 54,
+        "code": "SON",
+        "name": "Sound maxer",
+        "family": "other",
+        "params": []
+      },
+      {
+        "index": 55,
+        "code": "AMP2",
+        "name": "Dual guitar amp",
+        "family": "other",
+        "params": []
+      },
+      {
+        "index": 56,
+        "code": "AMP",
+        "name": "Stereo guitar amp",
+        "family": "other",
+        "params": []
+      },
+      {
+        "index": 57,
+        "code": "DRV2",
+        "name": "Dual tube stage",
+        "family": "other",
+        "params": []
+      },
+      {
+        "index": 58,
+        "code": "DRV",
+        "name": "Stereo tube stage",
+        "family": "other",
+        "params": []
+      },
+      {
+        "index": 59,
+        "code": "PIT2",
+        "name": "Dual pitch shifter",
+        "family": "other",
+        "params": []
+      },
+      {
+        "index": 60,
+        "code": "PIT",
+        "name": "Stereo pitch shifter",
+        "family": "other",
+        "params": []
+      }
+    ],
+    "unsupported": [
+      {
+        "feature": "groups",
+        "reason": "The X32 has no separate group buses — any mix bus sent to Main LR works as a subgroup (Buses › “To main”)."
+      },
+      {
+        "feature": "fx",
+        "reason": "FX 5–8 only take insert effects (EQ / dynamics) and aren't shown here."
+      }
+    ],
+    "untested": [
+      "input_source",
+      "fx",
+      "dca",
+      "sends"
+    ]
+  },
+  {
+    "inputs": 16,
+    "aux_buses": 6,
+    "fx_units": 4,
+    "fx_returns": 4,
+    "dcas": 4,
+    "groups": 0,
+    "matrices": 0,
+    "mute_groups": 4,
+    "input_source_select": true,
+    "usb_return_switch": true,
+    "preamp_remote": true,
+    "fx_params_remote": true,
+    "send_on_switch": false,
+    "bus_to_main": false,
+    "processing": true,
+    "names": true,
+    "fx_send": "direct",
+    "gain_step": 0.5,
+    "sources": [
+      {
+        "index": 0,
+        "label": "In 1",
+        "headamp": 1,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 1,
+        "label": "In 2",
+        "headamp": 2,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 2,
+        "label": "In 3",
+        "headamp": 3,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 3,
+        "label": "In 4",
+        "headamp": 4,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 4,
+        "label": "In 5",
+        "headamp": 5,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 5,
+        "label": "In 6",
+        "headamp": 6,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 6,
+        "label": "In 7",
+        "headamp": 7,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 7,
+        "label": "In 8",
+        "headamp": 8,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 8,
+        "label": "In 9",
+        "headamp": 9,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 9,
+        "label": "In 10",
+        "headamp": 10,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 10,
+        "label": "In 11",
+        "headamp": 11,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 11,
+        "label": "In 12",
+        "headamp": 12,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 12,
+        "label": "In 13",
+        "headamp": 13,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 13,
+        "label": "In 14",
+        "headamp": 14,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 14,
+        "label": "In 15",
+        "headamp": 15,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 15,
+        "label": "In 16",
+        "headamp": 16,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 16,
+        "label": "Aux In L (17)",
+        "headamp": null,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 17,
+        "label": "Aux In R (18)",
+        "headamp": null,
+        "block": null,
+        "offset": 0
+      }
+    ],
+    "routing": [],
+    "default_routing": [],
+    "fx_types": [
+      {
+        "index": 0,
+        "code": "HALL",
+        "name": "Hall reverb",
+        "family": "reverb",
+        "params": [
+          {
+            "index": 1,
+            "name": "Pre-delay",
+            "unit": "ms",
+            "lo": 0.0,
+            "hi": 200.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 2,
+            "name": "Decay",
+            "unit": "s",
+            "lo": 0.2,
+            "hi": 5.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 3,
+            "name": "Size",
+            "unit": "",
+            "lo": 2.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 4,
+            "name": "Damping",
+            "unit": "Hz",
+            "lo": 1000.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 5,
+            "name": "Diffusion",
+            "unit": "",
+            "lo": 1.0,
+            "hi": 30.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 6,
+            "name": "Level",
+            "unit": "dB",
+            "lo": -12.0,
+            "hi": 12.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 7,
+            "name": "Low cut",
+            "unit": "Hz",
+            "lo": 10.0,
+            "hi": 500.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 8,
+            "name": "High cut",
+            "unit": "Hz",
+            "lo": 200.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 9,
+            "name": "Bass multiply",
+            "unit": "×",
+            "lo": 0.5,
+            "hi": 2.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 10,
+            "name": "Spread",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 50.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 11,
+            "name": "Shape",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 250.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 12,
+            "name": "Mod speed",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          }
+        ]
+      },
+      {
+        "index": 1,
+        "code": "AMBI",
+        "name": "Ambience",
+        "family": "reverb",
+        "params": [
+          {
+            "index": 1,
+            "name": "Pre-delay",
+            "unit": "ms",
+            "lo": 0.0,
+            "hi": 200.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 2,
+            "name": "Decay",
+            "unit": "s",
+            "lo": 0.2,
+            "hi": 7.3,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 3,
+            "name": "Size",
+            "unit": "",
+            "lo": 2.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 4,
+            "name": "Damping",
+            "unit": "Hz",
+            "lo": 1000.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 5,
+            "name": "Diffusion",
+            "unit": "",
+            "lo": 1.0,
+            "hi": 30.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 6,
+            "name": "Level",
+            "unit": "dB",
+            "lo": -12.0,
+            "hi": 12.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 7,
+            "name": "Low cut",
+            "unit": "Hz",
+            "lo": 10.0,
+            "hi": 500.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 8,
+            "name": "High cut",
+            "unit": "Hz",
+            "lo": 200.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 9,
+            "name": "Bass multiply",
+            "unit": "×",
+            "lo": 0.5,
+            "hi": 2.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 10,
+            "name": "Spread",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 50.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 11,
+            "name": "Shape",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 250.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 12,
+            "name": "Mod speed",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          }
+        ]
+      },
+      {
+        "index": 2,
+        "code": "RPLT",
+        "name": "Rich plate",
+        "family": "reverb",
+        "params": [
+          {
+            "index": 1,
+            "name": "Pre-delay",
+            "unit": "ms",
+            "lo": 0.0,
+            "hi": 200.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 2,
+            "name": "Decay",
+            "unit": "s",
+            "lo": 0.5,
+            "hi": 10.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 3,
+            "name": "Size",
+            "unit": "",
+            "lo": 2.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 4,
+            "name": "Damping",
+            "unit": "Hz",
+            "lo": 1000.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 5,
+            "name": "Diffusion",
+            "unit": "",
+            "lo": 1.0,
+            "hi": 30.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 6,
+            "name": "Level",
+            "unit": "dB",
+            "lo": -12.0,
+            "hi": 12.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 7,
+            "name": "Low cut",
+            "unit": "Hz",
+            "lo": 10.0,
+            "hi": 500.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 8,
+            "name": "High cut",
+            "unit": "Hz",
+            "lo": 200.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 9,
+            "name": "Bass multiply",
+            "unit": "×",
+            "lo": 0.5,
+            "hi": 2.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 10,
+            "name": "Crossover",
+            "unit": "Hz",
+            "lo": 10.0,
+            "hi": 500.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 11,
+            "name": "Mod depth",
+            "unit": "",
+            "lo": 1.0,
+            "hi": 50.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 12,
+            "name": "Mod speed",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          }
+        ]
+      },
+      {
+        "index": 3,
+        "code": "ROOM",
+        "name": "Room reverb",
+        "family": "reverb",
+        "params": [
+          {
+            "index": 1,
+            "name": "Pre-delay",
+            "unit": "ms",
+            "lo": 0.0,
+            "hi": 200.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 2,
+            "name": "Decay",
+            "unit": "s",
+            "lo": 0.3,
+            "hi": 29.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 3,
+            "name": "Size",
+            "unit": "",
+            "lo": 2.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 4,
+            "name": "Damping",
+            "unit": "Hz",
+            "lo": 1000.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 5,
+            "name": "Diffusion",
+            "unit": "",
+            "lo": 1.0,
+            "hi": 30.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 6,
+            "name": "Level",
+            "unit": "dB",
+            "lo": -12.0,
+            "hi": 12.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 7,
+            "name": "Low cut",
+            "unit": "Hz",
+            "lo": 10.0,
+            "hi": 500.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 8,
+            "name": "High cut",
+            "unit": "Hz",
+            "lo": 200.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 9,
+            "name": "Bass multiply",
+            "unit": "×",
+            "lo": 0.5,
+            "hi": 2.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 10,
+            "name": "Spread",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 50.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 11,
+            "name": "Shape",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 250.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 12,
+            "name": "Mod speed",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          }
+        ]
+      },
+      {
+        "index": 4,
+        "code": "CHAM",
+        "name": "Chamber reverb",
+        "family": "reverb",
+        "params": [
+          {
+            "index": 1,
+            "name": "Pre-delay",
+            "unit": "ms",
+            "lo": 0.0,
+            "hi": 200.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 2,
+            "name": "Decay",
+            "unit": "s",
+            "lo": 0.3,
+            "hi": 29.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 3,
+            "name": "Size",
+            "unit": "",
+            "lo": 2.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 4,
+            "name": "Damping",
+            "unit": "Hz",
+            "lo": 1000.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 5,
+            "name": "Diffusion",
+            "unit": "",
+            "lo": 1.0,
+            "hi": 30.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 6,
+            "name": "Level",
+            "unit": "dB",
+            "lo": -12.0,
+            "hi": 12.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 7,
+            "name": "Low cut",
+            "unit": "Hz",
+            "lo": 10.0,
+            "hi": 500.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 8,
+            "name": "High cut",
+            "unit": "Hz",
+            "lo": 200.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 9,
+            "name": "Bass multiply",
+            "unit": "×",
+            "lo": 0.5,
+            "hi": 2.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 10,
+            "name": "Spread",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 50.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 11,
+            "name": "Shape",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 250.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 12,
+            "name": "Mod speed",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          }
+        ]
+      },
+      {
+        "index": 5,
+        "code": "PLAT",
+        "name": "Plate reverb",
+        "family": "reverb",
+        "params": [
+          {
+            "index": 1,
+            "name": "Pre-delay",
+            "unit": "ms",
+            "lo": 0.0,
+            "hi": 200.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 2,
+            "name": "Decay",
+            "unit": "s",
+            "lo": 0.5,
+            "hi": 10.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 3,
+            "name": "Size",
+            "unit": "",
+            "lo": 2.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 4,
+            "name": "Damping",
+            "unit": "Hz",
+            "lo": 1000.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 5,
+            "name": "Diffusion",
+            "unit": "",
+            "lo": 1.0,
+            "hi": 30.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 6,
+            "name": "Level",
+            "unit": "dB",
+            "lo": -12.0,
+            "hi": 12.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 7,
+            "name": "Low cut",
+            "unit": "Hz",
+            "lo": 10.0,
+            "hi": 500.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 8,
+            "name": "High cut",
+            "unit": "Hz",
+            "lo": 200.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 9,
+            "name": "Bass multiply",
+            "unit": "×",
+            "lo": 0.5,
+            "hi": 2.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 10,
+            "name": "Crossover",
+            "unit": "Hz",
+            "lo": 10.0,
+            "hi": 500.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 11,
+            "name": "Mod depth",
+            "unit": "",
+            "lo": 1.0,
+            "hi": 50.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 12,
+            "name": "Mod speed",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          }
+        ]
+      },
+      {
+        "index": 6,
+        "code": "VREV",
+        "name": "Vintage reverb",
+        "family": "reverb",
+        "params": [
+          {
+            "index": 1,
+            "name": "Pre-delay",
+            "unit": "ms",
+            "lo": 0.0,
+            "hi": 200.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 2,
+            "name": "Decay",
+            "unit": "s",
+            "lo": 0.5,
+            "hi": 10.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 3,
+            "name": "Size",
+            "unit": "",
+            "lo": 2.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 4,
+            "name": "Damping",
+            "unit": "Hz",
+            "lo": 1000.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 5,
+            "name": "Diffusion",
+            "unit": "",
+            "lo": 1.0,
+            "hi": 30.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 6,
+            "name": "Level",
+            "unit": "dB",
+            "lo": -12.0,
+            "hi": 12.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 7,
+            "name": "Low cut",
+            "unit": "Hz",
+            "lo": 10.0,
+            "hi": 500.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 8,
+            "name": "High cut",
+            "unit": "Hz",
+            "lo": 200.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 9,
+            "name": "Bass multiply",
+            "unit": "×",
+            "lo": 0.5,
+            "hi": 2.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 10,
+            "name": "Crossover",
+            "unit": "Hz",
+            "lo": 10.0,
+            "hi": 500.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 11,
+            "name": "Mod depth",
+            "unit": "",
+            "lo": 1.0,
+            "hi": 50.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 12,
+            "name": "Mod speed",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          }
+        ]
+      },
+      {
+        "index": 7,
+        "code": "VRM",
+        "name": "Vintage room",
+        "family": "reverb",
+        "params": [
+          {
+            "index": 1,
+            "name": "Pre-delay",
+            "unit": "ms",
+            "lo": 0.0,
+            "hi": 200.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 2,
+            "name": "Decay",
+            "unit": "s",
+            "lo": 0.3,
+            "hi": 29.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 3,
+            "name": "Size",
+            "unit": "",
+            "lo": 2.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 4,
+            "name": "Damping",
+            "unit": "Hz",
+            "lo": 1000.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 5,
+            "name": "Diffusion",
+            "unit": "",
+            "lo": 1.0,
+            "hi": 30.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 6,
+            "name": "Level",
+            "unit": "dB",
+            "lo": -12.0,
+            "hi": 12.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 7,
+            "name": "Low cut",
+            "unit": "Hz",
+            "lo": 10.0,
+            "hi": 500.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 8,
+            "name": "High cut",
+            "unit": "Hz",
+            "lo": 200.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 9,
+            "name": "Bass multiply",
+            "unit": "×",
+            "lo": 0.5,
+            "hi": 2.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 10,
+            "name": "Spread",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 50.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 11,
+            "name": "Shape",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 250.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 12,
+            "name": "Mod speed",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          }
+        ]
+      },
+      {
+        "index": 8,
+        "code": "GATE",
+        "name": "Gated reverb",
+        "family": "reverb",
+        "params": []
+      },
+      {
+        "index": 9,
+        "code": "RVRS",
+        "name": "Reverse reverb",
+        "family": "reverb",
+        "params": []
+      },
+      {
+        "index": 10,
+        "code": "DLY",
+        "name": "Stereo delay",
+        "family": "delay",
+        "params": [
+          {
+            "index": 1,
+            "name": "Mix",
+            "unit": "%",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 2,
+            "name": "Time",
+            "unit": "ms",
+            "lo": 1.0,
+            "hi": 3000.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 3,
+            "name": "Mode",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 2.0,
+            "curve": "lin",
+            "options": [
+              "Stereo",
+              "Cross",
+              "Mono"
+            ]
+          },
+          {
+            "index": 4,
+            "name": "Factor L",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 8.0,
+            "curve": "lin",
+            "options": [
+              "1/4",
+              "3/8",
+              "1/2",
+              "2/3",
+              "1",
+              "4/3",
+              "3/2",
+              "2",
+              "3"
+            ]
+          },
+          {
+            "index": 5,
+            "name": "Factor R",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 8.0,
+            "curve": "lin",
+            "options": [
+              "1/4",
+              "3/8",
+              "1/2",
+              "2/3",
+              "1",
+              "4/3",
+              "3/2",
+              "2",
+              "3"
+            ]
+          },
+          {
+            "index": 6,
+            "name": "Offset L/R",
+            "unit": "ms",
+            "lo": -100.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 7,
+            "name": "Low cut",
+            "unit": "Hz",
+            "lo": 10.0,
+            "hi": 500.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 8,
+            "name": "High cut",
+            "unit": "Hz",
+            "lo": 200.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 9,
+            "name": "Feedback low cut",
+            "unit": "Hz",
+            "lo": 10.0,
+            "hi": 500.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 10,
+            "name": "Feedback L",
+            "unit": "%",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 11,
+            "name": "Feedback R",
+            "unit": "%",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 12,
+            "name": "Feedback high cut",
+            "unit": "Hz",
+            "lo": 200.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          }
+        ]
+      },
+      {
+        "index": 11,
+        "code": "3TAP",
+        "name": "3-tap delay",
+        "family": "delay",
+        "params": []
+      },
+      {
+        "index": 12,
+        "code": "4TAP",
+        "name": "Rhythm delay",
+        "family": "delay",
+        "params": []
+      },
+      {
+        "index": 13,
+        "code": "CRS",
+        "name": "Stereo chorus",
+        "family": "modulation",
+        "params": [
+          {
+            "index": 1,
+            "name": "Speed",
+            "unit": "Hz",
+            "lo": 0.05,
+            "hi": 4.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 2,
+            "name": "Depth L",
+            "unit": "%",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 3,
+            "name": "Depth R",
+            "unit": "%",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 4,
+            "name": "Delay L",
+            "unit": "ms",
+            "lo": 0.5,
+            "hi": 50.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 5,
+            "name": "Delay R",
+            "unit": "ms",
+            "lo": 0.5,
+            "hi": 50.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 6,
+            "name": "Mix",
+            "unit": "%",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 7,
+            "name": "Low cut",
+            "unit": "Hz",
+            "lo": 10.0,
+            "hi": 500.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 8,
+            "name": "High cut",
+            "unit": "Hz",
+            "lo": 200.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 9,
+            "name": "Phase",
+            "unit": "°",
+            "lo": 0.0,
+            "hi": 180.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 10,
+            "name": "Wave",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 1.0,
+            "curve": "lin",
+            "options": [
+              "Sine",
+              "Triangle"
+            ]
+          },
+          {
+            "index": 11,
+            "name": "Spread",
+            "unit": "%",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          }
+        ]
+      },
+      {
+        "index": 14,
+        "code": "FLNG",
+        "name": "Stereo flanger",
+        "family": "modulation",
+        "params": [
+          {
+            "index": 1,
+            "name": "Speed",
+            "unit": "Hz",
+            "lo": 0.05,
+            "hi": 4.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 2,
+            "name": "Depth L",
+            "unit": "%",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 3,
+            "name": "Depth R",
+            "unit": "%",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 4,
+            "name": "Delay L",
+            "unit": "ms",
+            "lo": 0.5,
+            "hi": 20.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 5,
+            "name": "Delay R",
+            "unit": "ms",
+            "lo": 0.5,
+            "hi": 20.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 6,
+            "name": "Mix",
+            "unit": "%",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 7,
+            "name": "Low cut",
+            "unit": "Hz",
+            "lo": 10.0,
+            "hi": 500.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 8,
+            "name": "High cut",
+            "unit": "Hz",
+            "lo": 200.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 9,
+            "name": "Phase",
+            "unit": "°",
+            "lo": 0.0,
+            "hi": 180.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 10,
+            "name": "Feedback low cut",
+            "unit": "Hz",
+            "lo": 10.0,
+            "hi": 500.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 11,
+            "name": "Feedback high cut",
+            "unit": "Hz",
+            "lo": 200.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 12,
+            "name": "Feedback",
+            "unit": "%",
+            "lo": -90.0,
+            "hi": 90.0,
+            "curve": "lin",
+            "options": []
+          }
+        ]
+      },
+      {
+        "index": 15,
+        "code": "PHAS",
+        "name": "Stereo phaser",
+        "family": "modulation",
+        "params": []
+      },
+      {
+        "index": 16,
+        "code": "DIMC",
+        "name": "Dimensional chorus",
+        "family": "modulation",
+        "params": [
+          {
+            "index": 1,
+            "name": "Speed",
+            "unit": "Hz",
+            "lo": 0.05,
+            "hi": 4.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 2,
+            "name": "Depth L",
+            "unit": "%",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 3,
+            "name": "Depth R",
+            "unit": "%",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 4,
+            "name": "Delay L",
+            "unit": "ms",
+            "lo": 0.5,
+            "hi": 50.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 5,
+            "name": "Delay R",
+            "unit": "ms",
+            "lo": 0.5,
+            "hi": 50.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 6,
+            "name": "Mix",
+            "unit": "%",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 7,
+            "name": "Low cut",
+            "unit": "Hz",
+            "lo": 10.0,
+            "hi": 500.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 8,
+            "name": "High cut",
+            "unit": "Hz",
+            "lo": 200.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 9,
+            "name": "Phase",
+            "unit": "°",
+            "lo": 0.0,
+            "hi": 180.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 10,
+            "name": "Wave",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 1.0,
+            "curve": "lin",
+            "options": [
+              "Sine",
+              "Triangle"
+            ]
+          },
+          {
+            "index": 11,
+            "name": "Spread",
+            "unit": "%",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          }
+        ]
+      },
+      {
+        "index": 17,
+        "code": "FILT",
+        "name": "Mood filter",
+        "family": "modulation",
+        "params": []
+      },
+      {
+        "index": 18,
+        "code": "ROTA",
+        "name": "Rotary speaker",
+        "family": "modulation",
+        "params": []
+      },
+      {
+        "index": 19,
+        "code": "PAN",
+        "name": "Tremolo / panner",
+        "family": "modulation",
+        "params": []
+      },
+      {
+        "index": 20,
+        "code": "SUB",
+        "name": "Sub octaver",
+        "family": "other",
+        "params": []
+      },
+      {
+        "index": 21,
+        "code": "D/RV",
+        "name": "Delay + chamber",
+        "family": "delay",
+        "params": []
+      },
+      {
+        "index": 22,
+        "code": "CR/R",
+        "name": "Chorus + chamber",
+        "family": "modulation",
+        "params": []
+      },
+      {
+        "index": 23,
+        "code": "FL/R",
+        "name": "Flanger + chamber",
+        "family": "modulation",
+        "params": []
+      },
+      {
+        "index": 24,
+        "code": "D/CR",
+        "name": "Delay + chorus",
+        "family": "delay",
+        "params": []
+      },
+      {
+        "index": 25,
+        "code": "D/FL",
+        "name": "Delay + flanger",
+        "family": "delay",
+        "params": []
+      },
+      {
+        "index": 26,
+        "code": "MODD",
+        "name": "Modulation delay",
+        "family": "delay",
+        "params": []
+      },
+      {
+        "index": 27,
+        "code": "GEQ2",
+        "name": "Dual graphic EQ",
+        "family": "eq",
+        "params": []
+      },
+      {
+        "index": 28,
+        "code": "GEQ",
+        "name": "Stereo graphic EQ",
+        "family": "eq",
+        "params": []
+      },
+      {
+        "index": 29,
+        "code": "TEQ2",
+        "name": "Dual TruEQ",
+        "family": "eq",
+        "params": []
+      },
+      {
+        "index": 30,
+        "code": "TEQ",
+        "name": "Stereo TruEQ",
+        "family": "eq",
+        "params": []
+      },
+      {
+        "index": 31,
+        "code": "DES2",
+        "name": "Dual de-esser",
+        "family": "dynamics",
+        "params": []
+      },
+      {
+        "index": 32,
+        "code": "DES",
+        "name": "Stereo de-esser",
+        "family": "dynamics",
+        "params": []
+      },
+      {
+        "index": 33,
+        "code": "P1A",
+        "name": "Stereo Xtec EQ1",
+        "family": "eq",
+        "params": []
+      },
+      {
+        "index": 34,
+        "code": "P1A2",
+        "name": "Dual Xtec EQ1",
+        "family": "eq",
+        "params": []
+      },
+      {
+        "index": 35,
+        "code": "PQ5",
+        "name": "Stereo Xtec EQ5",
+        "family": "eq",
+        "params": []
+      },
+      {
+        "index": 36,
+        "code": "PQ5S",
+        "name": "Dual Xtec EQ5",
+        "family": "eq",
+        "params": []
+      },
+      {
+        "index": 37,
+        "code": "WAVD",
+        "name": "Wave designer",
+        "family": "dynamics",
+        "params": []
+      },
+      {
+        "index": 38,
+        "code": "LIM",
+        "name": "Precision limiter",
+        "family": "dynamics",
+        "params": []
+      },
+      {
+        "index": 39,
+        "code": "CMB",
+        "name": "Stereo combinator",
+        "family": "dynamics",
+        "params": []
+      },
+      {
+        "index": 40,
+        "code": "CMB2",
+        "name": "Dual combinator",
+        "family": "dynamics",
+        "params": []
+      },
+      {
+        "index": 41,
+        "code": "FAC",
+        "name": "Stereo fair compressor",
+        "family": "dynamics",
+        "params": []
+      },
+      {
+        "index": 42,
+        "code": "FAC1M",
+        "name": "M/S fair compressor",
+        "family": "dynamics",
+        "params": []
+      },
+      {
+        "index": 43,
+        "code": "FAC2",
+        "name": "Dual fair compressor",
+        "family": "dynamics",
+        "params": []
+      },
+      {
+        "index": 44,
+        "code": "LEC",
+        "name": "Stereo leisure compressor",
+        "family": "dynamics",
+        "params": []
+      },
+      {
+        "index": 45,
+        "code": "LEC2",
+        "name": "Dual leisure compressor",
+        "family": "dynamics",
+        "params": []
+      },
+      {
+        "index": 46,
+        "code": "ULC",
+        "name": "Stereo ultimo compressor",
+        "family": "dynamics",
+        "params": []
+      },
+      {
+        "index": 47,
+        "code": "ULC2",
+        "name": "Dual ultimo compressor",
+        "family": "dynamics",
+        "params": []
+      },
+      {
+        "index": 48,
+        "code": "ENH2",
+        "name": "Dual enhancer",
+        "family": "other",
+        "params": []
+      },
+      {
+        "index": 49,
+        "code": "ENH",
+        "name": "Stereo enhancer",
+        "family": "other",
+        "params": []
+      },
+      {
+        "index": 50,
+        "code": "EXC2",
+        "name": "Dual exciter",
+        "family": "other",
+        "params": []
+      },
+      {
+        "index": 51,
+        "code": "EXC",
+        "name": "Stereo exciter",
+        "family": "other",
+        "params": []
+      },
+      {
+        "index": 52,
+        "code": "IMG",
+        "name": "Stereo imager",
+        "family": "other",
+        "params": []
+      },
+      {
+        "index": 53,
+        "code": "EDI",
+        "name": "Edison EX1",
+        "family": "other",
+        "params": []
+      },
+      {
+        "index": 54,
+        "code": "SON",
+        "name": "Sound maxer",
+        "family": "other",
+        "params": []
+      },
+      {
+        "index": 55,
+        "code": "AMP2",
+        "name": "Dual guitar amp",
+        "family": "other",
+        "params": []
+      },
+      {
+        "index": 56,
+        "code": "AMP",
+        "name": "Stereo guitar amp",
+        "family": "other",
+        "params": []
+      },
+      {
+        "index": 57,
+        "code": "DRV2",
+        "name": "Dual tube stage",
+        "family": "other",
+        "params": []
+      },
+      {
+        "index": 58,
+        "code": "DRV",
+        "name": "Stereo tube stage",
+        "family": "other",
+        "params": []
+      },
+      {
+        "index": 59,
+        "code": "PIT2",
+        "name": "Dual pitch shifter",
+        "family": "other",
+        "params": []
+      },
+      {
+        "index": 60,
+        "code": "PIT",
+        "name": "Stereo pitch shifter",
+        "family": "other",
+        "params": []
+      }
+    ],
+    "unsupported": [
+      {
+        "feature": "groups",
+        "reason": "X Air desks have no subgroups — use a DCA to control several channels together."
+      },
+      {
+        "feature": "send_on",
+        "reason": "X Air sends have no on/off switch — pull the send level down instead."
+      }
+    ],
+    "untested": [
+      "input_source",
+      "fx",
+      "dca",
+      "sends"
+    ]
+  },
+  {
+    "inputs": 48,
+    "aux_buses": 12,
+    "fx_units": 0,
+    "fx_returns": 0,
+    "dcas": 8,
+    "groups": 0,
+    "matrices": 3,
+    "mute_groups": 0,
+    "input_source_select": false,
+    "usb_return_switch": false,
+    "preamp_remote": false,
+    "fx_params_remote": false,
+    "send_on_switch": false,
+    "bus_to_main": false,
+    "processing": false,
+    "names": false,
+    "fx_send": "none",
+    "gain_step": 1.0,
+    "sources": [],
+    "routing": [],
+    "default_routing": [],
+    "fx_types": [],
+    "unsupported": [
+      {
+        "feature": "readback",
+        "reason": "This app can't read the desk's current levels back from A&H desks yet — faders here start at 0 dB until you move them."
+      },
+      {
+        "feature": "input_source",
+        "reason": "A&H's MIDI protocol has no input patching — patch inputs on the desk."
+      },
+      {
+        "feature": "preamp",
+        "reason": "A&H's MIDI protocol has no pre-amp gain or 48 V — set them on the desk or in SQ MixPad."
+      },
+      {
+        "feature": "fx",
+        "reason": "FX types and settings aren't in A&H's MIDI protocol — set them on the desk."
+      },
+      {
+        "feature": "fx_sends",
+        "reason": "FX send / return levels aren't mapped yet for the SQ (needs A&H's table checked)."
+      },
+      {
+        "feature": "groups",
+        "reason": "Group assignments aren't mapped yet for the SQ (needs A&H's table checked)."
+      },
+      {
+        "feature": "mute_groups",
+        "reason": "Mute groups aren't mapped yet for the SQ."
+      },
+      {
+        "feature": "dca_assign",
+        "reason": "A&H's MIDI protocol has no DCA assignment — assign channels on the desk."
+      },
+      {
+        "feature": "send_on",
+        "reason": "Send on/off isn't mapped yet for the SQ — pull the send level down instead."
+      }
+    ],
+    "untested": [
+      "sends",
+      "dca"
+    ]
+  },
+  {
+    "inputs": 64,
+    "aux_buses": 0,
+    "fx_units": 0,
+    "fx_returns": 0,
+    "dcas": 0,
+    "groups": 0,
+    "matrices": 0,
+    "mute_groups": 0,
+    "input_source_select": false,
+    "usb_return_switch": false,
+    "preamp_remote": false,
+    "fx_params_remote": false,
+    "send_on_switch": false,
+    "bus_to_main": false,
+    "processing": false,
+    "names": false,
+    "fx_send": "none",
+    "gain_step": 1.0,
+    "sources": [],
+    "routing": [],
+    "default_routing": [],
+    "fx_types": [],
+    "unsupported": [
+      {
+        "feature": "readback",
+        "reason": "This app can't read the desk's current levels back from A&H desks yet — faders here start at 0 dB until you move them."
+      },
+      {
+        "feature": "input_source",
+        "reason": "A&H's MIDI protocol has no input patching — patch inputs on the desk."
+      },
+      {
+        "feature": "preamp",
+        "reason": "A&H's MIDI protocol has no pre-amp gain or 48 V — set them on the desk or in Director."
+      },
+      {
+        "feature": "fx",
+        "reason": "FX types and settings aren't in A&H's MIDI protocol — set them on the desk."
+      },
+      {
+        "feature": "sends",
+        "reason": "Aux sends isn't mapped yet for Avantis (needs A&H's protocol table checked on a desk)."
+      },
+      {
+        "feature": "dca",
+        "reason": "DCAs isn't mapped yet for Avantis (needs A&H's protocol table checked on a desk)."
+      },
+      {
+        "feature": "groups",
+        "reason": "Groups isn't mapped yet for Avantis (needs A&H's protocol table checked on a desk)."
+      },
+      {
+        "feature": "mute_groups",
+        "reason": "Mute groups isn't mapped yet for Avantis (needs A&H's protocol table checked on a desk)."
+      }
+    ],
+    "untested": []
   }
 ];
 
@@ -15500,6 +20279,1921 @@ export const mixerStatus: T.MixerStatus = {
   },
   "input_channels": 16,
   "supports_processing": true,
+  "capabilities": {
+    "inputs": 16,
+    "aux_buses": 6,
+    "fx_units": 4,
+    "fx_returns": 4,
+    "dcas": 4,
+    "groups": 0,
+    "matrices": 0,
+    "mute_groups": 4,
+    "input_source_select": true,
+    "usb_return_switch": true,
+    "preamp_remote": true,
+    "fx_params_remote": true,
+    "send_on_switch": false,
+    "bus_to_main": false,
+    "processing": true,
+    "names": true,
+    "fx_send": "direct",
+    "gain_step": 0.5,
+    "sources": [
+      {
+        "index": 0,
+        "label": "In 1",
+        "headamp": 1,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 1,
+        "label": "In 2",
+        "headamp": 2,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 2,
+        "label": "In 3",
+        "headamp": 3,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 3,
+        "label": "In 4",
+        "headamp": 4,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 4,
+        "label": "In 5",
+        "headamp": 5,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 5,
+        "label": "In 6",
+        "headamp": 6,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 6,
+        "label": "In 7",
+        "headamp": 7,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 7,
+        "label": "In 8",
+        "headamp": 8,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 8,
+        "label": "In 9",
+        "headamp": 9,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 9,
+        "label": "In 10",
+        "headamp": 10,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 10,
+        "label": "In 11",
+        "headamp": 11,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 11,
+        "label": "In 12",
+        "headamp": 12,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 12,
+        "label": "In 13",
+        "headamp": 13,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 13,
+        "label": "In 14",
+        "headamp": 14,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 14,
+        "label": "In 15",
+        "headamp": 15,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 15,
+        "label": "In 16",
+        "headamp": 16,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 16,
+        "label": "Aux In L (17)",
+        "headamp": null,
+        "block": null,
+        "offset": 0
+      },
+      {
+        "index": 17,
+        "label": "Aux In R (18)",
+        "headamp": null,
+        "block": null,
+        "offset": 0
+      }
+    ],
+    "routing": [],
+    "default_routing": [],
+    "fx_types": [
+      {
+        "index": 0,
+        "code": "HALL",
+        "name": "Hall reverb",
+        "family": "reverb",
+        "params": [
+          {
+            "index": 1,
+            "name": "Pre-delay",
+            "unit": "ms",
+            "lo": 0.0,
+            "hi": 200.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 2,
+            "name": "Decay",
+            "unit": "s",
+            "lo": 0.2,
+            "hi": 5.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 3,
+            "name": "Size",
+            "unit": "",
+            "lo": 2.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 4,
+            "name": "Damping",
+            "unit": "Hz",
+            "lo": 1000.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 5,
+            "name": "Diffusion",
+            "unit": "",
+            "lo": 1.0,
+            "hi": 30.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 6,
+            "name": "Level",
+            "unit": "dB",
+            "lo": -12.0,
+            "hi": 12.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 7,
+            "name": "Low cut",
+            "unit": "Hz",
+            "lo": 10.0,
+            "hi": 500.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 8,
+            "name": "High cut",
+            "unit": "Hz",
+            "lo": 200.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 9,
+            "name": "Bass multiply",
+            "unit": "×",
+            "lo": 0.5,
+            "hi": 2.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 10,
+            "name": "Spread",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 50.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 11,
+            "name": "Shape",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 250.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 12,
+            "name": "Mod speed",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          }
+        ]
+      },
+      {
+        "index": 1,
+        "code": "AMBI",
+        "name": "Ambience",
+        "family": "reverb",
+        "params": [
+          {
+            "index": 1,
+            "name": "Pre-delay",
+            "unit": "ms",
+            "lo": 0.0,
+            "hi": 200.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 2,
+            "name": "Decay",
+            "unit": "s",
+            "lo": 0.2,
+            "hi": 7.3,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 3,
+            "name": "Size",
+            "unit": "",
+            "lo": 2.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 4,
+            "name": "Damping",
+            "unit": "Hz",
+            "lo": 1000.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 5,
+            "name": "Diffusion",
+            "unit": "",
+            "lo": 1.0,
+            "hi": 30.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 6,
+            "name": "Level",
+            "unit": "dB",
+            "lo": -12.0,
+            "hi": 12.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 7,
+            "name": "Low cut",
+            "unit": "Hz",
+            "lo": 10.0,
+            "hi": 500.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 8,
+            "name": "High cut",
+            "unit": "Hz",
+            "lo": 200.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 9,
+            "name": "Bass multiply",
+            "unit": "×",
+            "lo": 0.5,
+            "hi": 2.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 10,
+            "name": "Spread",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 50.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 11,
+            "name": "Shape",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 250.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 12,
+            "name": "Mod speed",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          }
+        ]
+      },
+      {
+        "index": 2,
+        "code": "RPLT",
+        "name": "Rich plate",
+        "family": "reverb",
+        "params": [
+          {
+            "index": 1,
+            "name": "Pre-delay",
+            "unit": "ms",
+            "lo": 0.0,
+            "hi": 200.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 2,
+            "name": "Decay",
+            "unit": "s",
+            "lo": 0.5,
+            "hi": 10.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 3,
+            "name": "Size",
+            "unit": "",
+            "lo": 2.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 4,
+            "name": "Damping",
+            "unit": "Hz",
+            "lo": 1000.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 5,
+            "name": "Diffusion",
+            "unit": "",
+            "lo": 1.0,
+            "hi": 30.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 6,
+            "name": "Level",
+            "unit": "dB",
+            "lo": -12.0,
+            "hi": 12.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 7,
+            "name": "Low cut",
+            "unit": "Hz",
+            "lo": 10.0,
+            "hi": 500.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 8,
+            "name": "High cut",
+            "unit": "Hz",
+            "lo": 200.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 9,
+            "name": "Bass multiply",
+            "unit": "×",
+            "lo": 0.5,
+            "hi": 2.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 10,
+            "name": "Crossover",
+            "unit": "Hz",
+            "lo": 10.0,
+            "hi": 500.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 11,
+            "name": "Mod depth",
+            "unit": "",
+            "lo": 1.0,
+            "hi": 50.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 12,
+            "name": "Mod speed",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          }
+        ]
+      },
+      {
+        "index": 3,
+        "code": "ROOM",
+        "name": "Room reverb",
+        "family": "reverb",
+        "params": [
+          {
+            "index": 1,
+            "name": "Pre-delay",
+            "unit": "ms",
+            "lo": 0.0,
+            "hi": 200.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 2,
+            "name": "Decay",
+            "unit": "s",
+            "lo": 0.3,
+            "hi": 29.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 3,
+            "name": "Size",
+            "unit": "",
+            "lo": 2.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 4,
+            "name": "Damping",
+            "unit": "Hz",
+            "lo": 1000.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 5,
+            "name": "Diffusion",
+            "unit": "",
+            "lo": 1.0,
+            "hi": 30.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 6,
+            "name": "Level",
+            "unit": "dB",
+            "lo": -12.0,
+            "hi": 12.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 7,
+            "name": "Low cut",
+            "unit": "Hz",
+            "lo": 10.0,
+            "hi": 500.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 8,
+            "name": "High cut",
+            "unit": "Hz",
+            "lo": 200.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 9,
+            "name": "Bass multiply",
+            "unit": "×",
+            "lo": 0.5,
+            "hi": 2.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 10,
+            "name": "Spread",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 50.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 11,
+            "name": "Shape",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 250.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 12,
+            "name": "Mod speed",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          }
+        ]
+      },
+      {
+        "index": 4,
+        "code": "CHAM",
+        "name": "Chamber reverb",
+        "family": "reverb",
+        "params": [
+          {
+            "index": 1,
+            "name": "Pre-delay",
+            "unit": "ms",
+            "lo": 0.0,
+            "hi": 200.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 2,
+            "name": "Decay",
+            "unit": "s",
+            "lo": 0.3,
+            "hi": 29.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 3,
+            "name": "Size",
+            "unit": "",
+            "lo": 2.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 4,
+            "name": "Damping",
+            "unit": "Hz",
+            "lo": 1000.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 5,
+            "name": "Diffusion",
+            "unit": "",
+            "lo": 1.0,
+            "hi": 30.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 6,
+            "name": "Level",
+            "unit": "dB",
+            "lo": -12.0,
+            "hi": 12.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 7,
+            "name": "Low cut",
+            "unit": "Hz",
+            "lo": 10.0,
+            "hi": 500.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 8,
+            "name": "High cut",
+            "unit": "Hz",
+            "lo": 200.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 9,
+            "name": "Bass multiply",
+            "unit": "×",
+            "lo": 0.5,
+            "hi": 2.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 10,
+            "name": "Spread",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 50.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 11,
+            "name": "Shape",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 250.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 12,
+            "name": "Mod speed",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          }
+        ]
+      },
+      {
+        "index": 5,
+        "code": "PLAT",
+        "name": "Plate reverb",
+        "family": "reverb",
+        "params": [
+          {
+            "index": 1,
+            "name": "Pre-delay",
+            "unit": "ms",
+            "lo": 0.0,
+            "hi": 200.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 2,
+            "name": "Decay",
+            "unit": "s",
+            "lo": 0.5,
+            "hi": 10.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 3,
+            "name": "Size",
+            "unit": "",
+            "lo": 2.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 4,
+            "name": "Damping",
+            "unit": "Hz",
+            "lo": 1000.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 5,
+            "name": "Diffusion",
+            "unit": "",
+            "lo": 1.0,
+            "hi": 30.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 6,
+            "name": "Level",
+            "unit": "dB",
+            "lo": -12.0,
+            "hi": 12.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 7,
+            "name": "Low cut",
+            "unit": "Hz",
+            "lo": 10.0,
+            "hi": 500.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 8,
+            "name": "High cut",
+            "unit": "Hz",
+            "lo": 200.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 9,
+            "name": "Bass multiply",
+            "unit": "×",
+            "lo": 0.5,
+            "hi": 2.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 10,
+            "name": "Crossover",
+            "unit": "Hz",
+            "lo": 10.0,
+            "hi": 500.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 11,
+            "name": "Mod depth",
+            "unit": "",
+            "lo": 1.0,
+            "hi": 50.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 12,
+            "name": "Mod speed",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          }
+        ]
+      },
+      {
+        "index": 6,
+        "code": "VREV",
+        "name": "Vintage reverb",
+        "family": "reverb",
+        "params": [
+          {
+            "index": 1,
+            "name": "Pre-delay",
+            "unit": "ms",
+            "lo": 0.0,
+            "hi": 200.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 2,
+            "name": "Decay",
+            "unit": "s",
+            "lo": 0.5,
+            "hi": 10.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 3,
+            "name": "Size",
+            "unit": "",
+            "lo": 2.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 4,
+            "name": "Damping",
+            "unit": "Hz",
+            "lo": 1000.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 5,
+            "name": "Diffusion",
+            "unit": "",
+            "lo": 1.0,
+            "hi": 30.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 6,
+            "name": "Level",
+            "unit": "dB",
+            "lo": -12.0,
+            "hi": 12.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 7,
+            "name": "Low cut",
+            "unit": "Hz",
+            "lo": 10.0,
+            "hi": 500.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 8,
+            "name": "High cut",
+            "unit": "Hz",
+            "lo": 200.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 9,
+            "name": "Bass multiply",
+            "unit": "×",
+            "lo": 0.5,
+            "hi": 2.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 10,
+            "name": "Crossover",
+            "unit": "Hz",
+            "lo": 10.0,
+            "hi": 500.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 11,
+            "name": "Mod depth",
+            "unit": "",
+            "lo": 1.0,
+            "hi": 50.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 12,
+            "name": "Mod speed",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          }
+        ]
+      },
+      {
+        "index": 7,
+        "code": "VRM",
+        "name": "Vintage room",
+        "family": "reverb",
+        "params": [
+          {
+            "index": 1,
+            "name": "Pre-delay",
+            "unit": "ms",
+            "lo": 0.0,
+            "hi": 200.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 2,
+            "name": "Decay",
+            "unit": "s",
+            "lo": 0.3,
+            "hi": 29.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 3,
+            "name": "Size",
+            "unit": "",
+            "lo": 2.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 4,
+            "name": "Damping",
+            "unit": "Hz",
+            "lo": 1000.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 5,
+            "name": "Diffusion",
+            "unit": "",
+            "lo": 1.0,
+            "hi": 30.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 6,
+            "name": "Level",
+            "unit": "dB",
+            "lo": -12.0,
+            "hi": 12.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 7,
+            "name": "Low cut",
+            "unit": "Hz",
+            "lo": 10.0,
+            "hi": 500.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 8,
+            "name": "High cut",
+            "unit": "Hz",
+            "lo": 200.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 9,
+            "name": "Bass multiply",
+            "unit": "×",
+            "lo": 0.5,
+            "hi": 2.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 10,
+            "name": "Spread",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 50.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 11,
+            "name": "Shape",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 250.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 12,
+            "name": "Mod speed",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          }
+        ]
+      },
+      {
+        "index": 8,
+        "code": "GATE",
+        "name": "Gated reverb",
+        "family": "reverb",
+        "params": []
+      },
+      {
+        "index": 9,
+        "code": "RVRS",
+        "name": "Reverse reverb",
+        "family": "reverb",
+        "params": []
+      },
+      {
+        "index": 10,
+        "code": "DLY",
+        "name": "Stereo delay",
+        "family": "delay",
+        "params": [
+          {
+            "index": 1,
+            "name": "Mix",
+            "unit": "%",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 2,
+            "name": "Time",
+            "unit": "ms",
+            "lo": 1.0,
+            "hi": 3000.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 3,
+            "name": "Mode",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 2.0,
+            "curve": "lin",
+            "options": [
+              "Stereo",
+              "Cross",
+              "Mono"
+            ]
+          },
+          {
+            "index": 4,
+            "name": "Factor L",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 8.0,
+            "curve": "lin",
+            "options": [
+              "1/4",
+              "3/8",
+              "1/2",
+              "2/3",
+              "1",
+              "4/3",
+              "3/2",
+              "2",
+              "3"
+            ]
+          },
+          {
+            "index": 5,
+            "name": "Factor R",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 8.0,
+            "curve": "lin",
+            "options": [
+              "1/4",
+              "3/8",
+              "1/2",
+              "2/3",
+              "1",
+              "4/3",
+              "3/2",
+              "2",
+              "3"
+            ]
+          },
+          {
+            "index": 6,
+            "name": "Offset L/R",
+            "unit": "ms",
+            "lo": -100.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 7,
+            "name": "Low cut",
+            "unit": "Hz",
+            "lo": 10.0,
+            "hi": 500.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 8,
+            "name": "High cut",
+            "unit": "Hz",
+            "lo": 200.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 9,
+            "name": "Feedback low cut",
+            "unit": "Hz",
+            "lo": 10.0,
+            "hi": 500.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 10,
+            "name": "Feedback L",
+            "unit": "%",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 11,
+            "name": "Feedback R",
+            "unit": "%",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 12,
+            "name": "Feedback high cut",
+            "unit": "Hz",
+            "lo": 200.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          }
+        ]
+      },
+      {
+        "index": 11,
+        "code": "3TAP",
+        "name": "3-tap delay",
+        "family": "delay",
+        "params": []
+      },
+      {
+        "index": 12,
+        "code": "4TAP",
+        "name": "Rhythm delay",
+        "family": "delay",
+        "params": []
+      },
+      {
+        "index": 13,
+        "code": "CRS",
+        "name": "Stereo chorus",
+        "family": "modulation",
+        "params": [
+          {
+            "index": 1,
+            "name": "Speed",
+            "unit": "Hz",
+            "lo": 0.05,
+            "hi": 4.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 2,
+            "name": "Depth L",
+            "unit": "%",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 3,
+            "name": "Depth R",
+            "unit": "%",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 4,
+            "name": "Delay L",
+            "unit": "ms",
+            "lo": 0.5,
+            "hi": 50.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 5,
+            "name": "Delay R",
+            "unit": "ms",
+            "lo": 0.5,
+            "hi": 50.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 6,
+            "name": "Mix",
+            "unit": "%",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 7,
+            "name": "Low cut",
+            "unit": "Hz",
+            "lo": 10.0,
+            "hi": 500.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 8,
+            "name": "High cut",
+            "unit": "Hz",
+            "lo": 200.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 9,
+            "name": "Phase",
+            "unit": "°",
+            "lo": 0.0,
+            "hi": 180.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 10,
+            "name": "Wave",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 1.0,
+            "curve": "lin",
+            "options": [
+              "Sine",
+              "Triangle"
+            ]
+          },
+          {
+            "index": 11,
+            "name": "Spread",
+            "unit": "%",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          }
+        ]
+      },
+      {
+        "index": 14,
+        "code": "FLNG",
+        "name": "Stereo flanger",
+        "family": "modulation",
+        "params": [
+          {
+            "index": 1,
+            "name": "Speed",
+            "unit": "Hz",
+            "lo": 0.05,
+            "hi": 4.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 2,
+            "name": "Depth L",
+            "unit": "%",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 3,
+            "name": "Depth R",
+            "unit": "%",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 4,
+            "name": "Delay L",
+            "unit": "ms",
+            "lo": 0.5,
+            "hi": 20.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 5,
+            "name": "Delay R",
+            "unit": "ms",
+            "lo": 0.5,
+            "hi": 20.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 6,
+            "name": "Mix",
+            "unit": "%",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 7,
+            "name": "Low cut",
+            "unit": "Hz",
+            "lo": 10.0,
+            "hi": 500.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 8,
+            "name": "High cut",
+            "unit": "Hz",
+            "lo": 200.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 9,
+            "name": "Phase",
+            "unit": "°",
+            "lo": 0.0,
+            "hi": 180.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 10,
+            "name": "Feedback low cut",
+            "unit": "Hz",
+            "lo": 10.0,
+            "hi": 500.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 11,
+            "name": "Feedback high cut",
+            "unit": "Hz",
+            "lo": 200.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 12,
+            "name": "Feedback",
+            "unit": "%",
+            "lo": -90.0,
+            "hi": 90.0,
+            "curve": "lin",
+            "options": []
+          }
+        ]
+      },
+      {
+        "index": 15,
+        "code": "PHAS",
+        "name": "Stereo phaser",
+        "family": "modulation",
+        "params": []
+      },
+      {
+        "index": 16,
+        "code": "DIMC",
+        "name": "Dimensional chorus",
+        "family": "modulation",
+        "params": [
+          {
+            "index": 1,
+            "name": "Speed",
+            "unit": "Hz",
+            "lo": 0.05,
+            "hi": 4.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 2,
+            "name": "Depth L",
+            "unit": "%",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 3,
+            "name": "Depth R",
+            "unit": "%",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 4,
+            "name": "Delay L",
+            "unit": "ms",
+            "lo": 0.5,
+            "hi": 50.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 5,
+            "name": "Delay R",
+            "unit": "ms",
+            "lo": 0.5,
+            "hi": 50.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 6,
+            "name": "Mix",
+            "unit": "%",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 7,
+            "name": "Low cut",
+            "unit": "Hz",
+            "lo": 10.0,
+            "hi": 500.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 8,
+            "name": "High cut",
+            "unit": "Hz",
+            "lo": 200.0,
+            "hi": 20000.0,
+            "curve": "log",
+            "options": []
+          },
+          {
+            "index": 9,
+            "name": "Phase",
+            "unit": "°",
+            "lo": 0.0,
+            "hi": 180.0,
+            "curve": "lin",
+            "options": []
+          },
+          {
+            "index": 10,
+            "name": "Wave",
+            "unit": "",
+            "lo": 0.0,
+            "hi": 1.0,
+            "curve": "lin",
+            "options": [
+              "Sine",
+              "Triangle"
+            ]
+          },
+          {
+            "index": 11,
+            "name": "Spread",
+            "unit": "%",
+            "lo": 0.0,
+            "hi": 100.0,
+            "curve": "lin",
+            "options": []
+          }
+        ]
+      },
+      {
+        "index": 17,
+        "code": "FILT",
+        "name": "Mood filter",
+        "family": "modulation",
+        "params": []
+      },
+      {
+        "index": 18,
+        "code": "ROTA",
+        "name": "Rotary speaker",
+        "family": "modulation",
+        "params": []
+      },
+      {
+        "index": 19,
+        "code": "PAN",
+        "name": "Tremolo / panner",
+        "family": "modulation",
+        "params": []
+      },
+      {
+        "index": 20,
+        "code": "SUB",
+        "name": "Sub octaver",
+        "family": "other",
+        "params": []
+      },
+      {
+        "index": 21,
+        "code": "D/RV",
+        "name": "Delay + chamber",
+        "family": "delay",
+        "params": []
+      },
+      {
+        "index": 22,
+        "code": "CR/R",
+        "name": "Chorus + chamber",
+        "family": "modulation",
+        "params": []
+      },
+      {
+        "index": 23,
+        "code": "FL/R",
+        "name": "Flanger + chamber",
+        "family": "modulation",
+        "params": []
+      },
+      {
+        "index": 24,
+        "code": "D/CR",
+        "name": "Delay + chorus",
+        "family": "delay",
+        "params": []
+      },
+      {
+        "index": 25,
+        "code": "D/FL",
+        "name": "Delay + flanger",
+        "family": "delay",
+        "params": []
+      },
+      {
+        "index": 26,
+        "code": "MODD",
+        "name": "Modulation delay",
+        "family": "delay",
+        "params": []
+      },
+      {
+        "index": 27,
+        "code": "GEQ2",
+        "name": "Dual graphic EQ",
+        "family": "eq",
+        "params": []
+      },
+      {
+        "index": 28,
+        "code": "GEQ",
+        "name": "Stereo graphic EQ",
+        "family": "eq",
+        "params": []
+      },
+      {
+        "index": 29,
+        "code": "TEQ2",
+        "name": "Dual TruEQ",
+        "family": "eq",
+        "params": []
+      },
+      {
+        "index": 30,
+        "code": "TEQ",
+        "name": "Stereo TruEQ",
+        "family": "eq",
+        "params": []
+      },
+      {
+        "index": 31,
+        "code": "DES2",
+        "name": "Dual de-esser",
+        "family": "dynamics",
+        "params": []
+      },
+      {
+        "index": 32,
+        "code": "DES",
+        "name": "Stereo de-esser",
+        "family": "dynamics",
+        "params": []
+      },
+      {
+        "index": 33,
+        "code": "P1A",
+        "name": "Stereo Xtec EQ1",
+        "family": "eq",
+        "params": []
+      },
+      {
+        "index": 34,
+        "code": "P1A2",
+        "name": "Dual Xtec EQ1",
+        "family": "eq",
+        "params": []
+      },
+      {
+        "index": 35,
+        "code": "PQ5",
+        "name": "Stereo Xtec EQ5",
+        "family": "eq",
+        "params": []
+      },
+      {
+        "index": 36,
+        "code": "PQ5S",
+        "name": "Dual Xtec EQ5",
+        "family": "eq",
+        "params": []
+      },
+      {
+        "index": 37,
+        "code": "WAVD",
+        "name": "Wave designer",
+        "family": "dynamics",
+        "params": []
+      },
+      {
+        "index": 38,
+        "code": "LIM",
+        "name": "Precision limiter",
+        "family": "dynamics",
+        "params": []
+      },
+      {
+        "index": 39,
+        "code": "CMB",
+        "name": "Stereo combinator",
+        "family": "dynamics",
+        "params": []
+      },
+      {
+        "index": 40,
+        "code": "CMB2",
+        "name": "Dual combinator",
+        "family": "dynamics",
+        "params": []
+      },
+      {
+        "index": 41,
+        "code": "FAC",
+        "name": "Stereo fair compressor",
+        "family": "dynamics",
+        "params": []
+      },
+      {
+        "index": 42,
+        "code": "FAC1M",
+        "name": "M/S fair compressor",
+        "family": "dynamics",
+        "params": []
+      },
+      {
+        "index": 43,
+        "code": "FAC2",
+        "name": "Dual fair compressor",
+        "family": "dynamics",
+        "params": []
+      },
+      {
+        "index": 44,
+        "code": "LEC",
+        "name": "Stereo leisure compressor",
+        "family": "dynamics",
+        "params": []
+      },
+      {
+        "index": 45,
+        "code": "LEC2",
+        "name": "Dual leisure compressor",
+        "family": "dynamics",
+        "params": []
+      },
+      {
+        "index": 46,
+        "code": "ULC",
+        "name": "Stereo ultimo compressor",
+        "family": "dynamics",
+        "params": []
+      },
+      {
+        "index": 47,
+        "code": "ULC2",
+        "name": "Dual ultimo compressor",
+        "family": "dynamics",
+        "params": []
+      },
+      {
+        "index": 48,
+        "code": "ENH2",
+        "name": "Dual enhancer",
+        "family": "other",
+        "params": []
+      },
+      {
+        "index": 49,
+        "code": "ENH",
+        "name": "Stereo enhancer",
+        "family": "other",
+        "params": []
+      },
+      {
+        "index": 50,
+        "code": "EXC2",
+        "name": "Dual exciter",
+        "family": "other",
+        "params": []
+      },
+      {
+        "index": 51,
+        "code": "EXC",
+        "name": "Stereo exciter",
+        "family": "other",
+        "params": []
+      },
+      {
+        "index": 52,
+        "code": "IMG",
+        "name": "Stereo imager",
+        "family": "other",
+        "params": []
+      },
+      {
+        "index": 53,
+        "code": "EDI",
+        "name": "Edison EX1",
+        "family": "other",
+        "params": []
+      },
+      {
+        "index": 54,
+        "code": "SON",
+        "name": "Sound maxer",
+        "family": "other",
+        "params": []
+      },
+      {
+        "index": 55,
+        "code": "AMP2",
+        "name": "Dual guitar amp",
+        "family": "other",
+        "params": []
+      },
+      {
+        "index": 56,
+        "code": "AMP",
+        "name": "Stereo guitar amp",
+        "family": "other",
+        "params": []
+      },
+      {
+        "index": 57,
+        "code": "DRV2",
+        "name": "Dual tube stage",
+        "family": "other",
+        "params": []
+      },
+      {
+        "index": 58,
+        "code": "DRV",
+        "name": "Stereo tube stage",
+        "family": "other",
+        "params": []
+      },
+      {
+        "index": 59,
+        "code": "PIT2",
+        "name": "Dual pitch shifter",
+        "family": "other",
+        "params": []
+      },
+      {
+        "index": 60,
+        "code": "PIT",
+        "name": "Stereo pitch shifter",
+        "family": "other",
+        "params": []
+      }
+    ],
+    "unsupported": [
+      {
+        "feature": "groups",
+        "reason": "X Air desks have no subgroups — use a DCA to control several channels together."
+      },
+      {
+        "feature": "send_on",
+        "reason": "X Air sends have no on/off switch — pull the send level down instead."
+      }
+    ],
+    "untested": [
+      "input_source",
+      "fx",
+      "dca",
+      "sends"
+    ]
+  },
   "kinds": [
     [
       "x32",
@@ -15545,12 +22239,24 @@ export const mixerFeedback: T.MixerFeedback[] = [
         "param": "mute",
         "muted": false
       }
+    },
+    "mix": null
+  },
+  {
+    "address": "/dca/1/fader",
+    "value": 0.75,
+    "update": null,
+    "mix": {
+      "param": "dca_fader",
+      "dca": 1,
+      "level": 0.75
     }
   },
   {
     "address": "/xinfo",
     "value": null,
-    "update": null
+    "update": null,
+    "mix": null
   }
 ];
 

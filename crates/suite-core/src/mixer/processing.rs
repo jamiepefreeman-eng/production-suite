@@ -4,8 +4,9 @@
 //!
 //! Pre-amp gain and 48 V live on the desk's *head amp*, not the channel:
 //! X32 `/headamp/000..127/` (local input 1 = 000), X Air `/headamp/01..24/`.
-//! We assume the desk's default routing (channel N fed by local input N).
-//! VERIFY on a desk whose channel sources were changed.
+//! `ChannelParam::Gain` / `Phantom` assume default routing (channel N fed by local input N);
+//! the Audio UI uses `params::MixParam::PreampGain` / `Phantom` on the head amp of the
+//! channel's real source instead, and head-amp read-back is decoded there (not here).
 //!
 //! Midas M32 / Behringer X32 and Behringer X Air share these OSC addresses and
 //! value scalings (from the community "Unofficial X32/M32 OSC Remote Protocol"
@@ -54,14 +55,6 @@ impl OscDesk {
         match self {
             OscDesk::X32 => format!("{:03}", channel.max(1) - 1),
             OscDesk::XAir => format!("{:02}", channel.max(1)),
-        }
-    }
-    fn channel_of_headamp(self, num: &str) -> Option<u8> {
-        let n: u8 = num.parse().ok()?;
-        match self {
-            OscDesk::X32 if n < 32 => Some(n + 1),
-            OscDesk::XAir if (1..=16).contains(&n) => Some(n),
-            _ => None,
         }
     }
 }
@@ -262,34 +255,15 @@ pub fn query_suffixes(desk: OscDesk) -> Vec<String> {
     v
 }
 
+/// Head amps are read with `params::MixQuery::Routing` / `Headamp` (they belong to inputs, not channels).
 pub fn osc_query(desk: OscDesk, channel: u8) -> Vec<Vec<u8>> {
-    let mut out: Vec<Vec<u8>> =
-        query_suffixes(desk).iter().map(|s| encode(&format!("/ch/{}/{s}", ch(channel)), &[])).collect();
-    for k in ["gain", "phantom"] {
-        out.push(encode(&format!("/headamp/{}/{k}", desk.headamp(channel)), &[]));
-    }
-    out
+    query_suffixes(desk).iter().map(|s| encode(&format!("/ch/{}/{s}", ch(channel)), &[])).collect()
 }
 
 /// Turn a reply / live change from the desk back into a typed setting.
 pub fn osc_decode(desk: OscDesk, address: &str, args: &[OscArg]) -> Option<ChannelUpdate> {
     use ChannelParam::*;
     let arg = args.first()?;
-    let num_f = || match arg {
-        OscArg::Float(x) => Some(*x),
-        OscArg::Int(i) => Some(*i as f32),
-        _ => None,
-    };
-    if let Some(rest) = address.strip_prefix("/headamp/") {
-        let (num, k) = rest.split_once('/')?;
-        let channel = desk.channel_of_headamp(num)?;
-        let param = match k {
-            "gain" => Gain { db: lin_inv(num_f()?, -12.0, 60.0) },
-            "phantom" => Phantom { on: num_f()? >= 0.5 },
-            _ => return None,
-        };
-        return Some(ChannelUpdate { channel, param });
-    }
     let rest = address.strip_prefix("/ch/")?;
     let (num, suffix) = rest.split_once('/')?;
     let channel: u8 = num.parse().ok()?;
@@ -393,9 +367,8 @@ mod tests {
 
     #[test]
     fn every_param_round_trips_through_the_desk_format() {
+        // Gain / Phantom read back by head amp: see params.rs.
         let params = vec![
-            ChannelParam::Gain { db: 31.5 },
-            ChannelParam::Phantom { on: true },
             ChannelParam::Invert { on: true },
             ChannelParam::Trim { db: -4.5 },
             ChannelParam::Fader { level: 0.75 },
@@ -459,7 +432,7 @@ mod tests {
     #[test]
     fn query_covers_every_setting() {
         let q = osc_query(OscDesk::X32, 3);
-        assert_eq!(q.len(), query_suffixes(OscDesk::X32).len() + 2);
+        assert_eq!(q.len(), query_suffixes(OscDesk::X32).len());
         let (a, args) = decode(&q[1]).unwrap();
         assert_eq!(a, "/ch/03/mix/fader");
         assert!(args.is_empty());
@@ -493,15 +466,9 @@ mod tests {
         assert_eq!(a, "/headamp/01/gain");
         assert!(osc_set(OscDesk::XAir, 1, &ChannelParam::Trim { db: 3.0 }).is_empty());
         assert!(!query_suffixes(OscDesk::XAir).iter().any(|s| s == "preamp/trim"));
-        // Read-back maps head amps to channels (and ignores ones that aren't a channel's).
-        let u = osc_decode(OscDesk::X32, "/headamp/011/gain", &[OscArg::Float(0.5)]).unwrap();
-        assert_eq!(u.channel, 12);
-        assert!(matches!(u.param, ChannelParam::Gain { db } if close(db, 24.0, 1e-3)));
-        let u = osc_decode(OscDesk::XAir, "/headamp/05/phantom", &[OscArg::Int(1)]).unwrap();
-        assert_eq!((u.channel, u.param), (5, ChannelParam::Phantom { on: true }));
-        assert!(osc_decode(OscDesk::X32, "/headamp/100/gain", &[OscArg::Float(0.5)]).is_none());
-        assert!(osc_decode(OscDesk::XAir, "/headamp/00/gain", &[OscArg::Float(0.5)]).is_none());
-        // Every query (channel + head amp) decodes when answered.
+        // Head-amp read-back belongs to params.rs (by head amp, not channel).
+        assert!(osc_decode(OscDesk::X32, "/headamp/011/gain", &[OscArg::Float(0.5)]).is_none());
+        // Every channel query decodes when answered.
         for pk in osc_query(OscDesk::XAir, 2) {
             let (a, _) = decode(&pk).unwrap();
             let arg = if a.ends_with("config/name") { OscArg::Str("x".into()) } else { OscArg::Float(0.5) };

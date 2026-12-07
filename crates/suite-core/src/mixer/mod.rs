@@ -14,11 +14,14 @@
 pub mod allen_heath;
 pub mod behringer;
 pub mod connection;
+pub mod fx;
 pub mod meters;
 pub mod osc;
+pub mod params;
 pub mod processing;
 
 pub use meters::MixerMeters;
+pub use params::{Capabilities, MixParam, MixQuery};
 pub use processing::{ChannelParam, ChannelUpdate, EqType};
 
 use std::time::Duration;
@@ -69,6 +72,10 @@ pub enum MixerCommand {
     Channel { channel: u8, param: ChannelParam },
     /// Ask the desk for every setting of one channel; answers arrive as feedback.
     QueryChannel { channel: u8 },
+    /// Any desk-wide setting: input source, head amp, sends, buses, DCAs, mute groups, FX.
+    Set { param: MixParam },
+    /// Read a part of the desk (routing, a bus, DCAs, an FX unit); answers arrive as feedback.
+    Query { scope: MixQuery },
 }
 
 impl MixerCommand {
@@ -82,7 +89,7 @@ impl MixerCommand {
             MixerCommand::Channel { channel, param: ChannelParam::Mute { muted } } => {
                 Some(MixerCommand::Mute { channel: *channel, muted: *muted })
             }
-            MixerCommand::Channel { .. } | MixerCommand::QueryChannel { .. } => None,
+            MixerCommand::Channel { .. } | MixerCommand::QueryChannel { .. } | MixerCommand::Query { .. } => None,
             other => Some(other.clone()),
         }
     }
@@ -107,6 +114,12 @@ pub trait MixerProfile: Send {
     /// EQ / gate / compressor control and read-back available.
     fn supports_processing(&self) -> bool {
         false
+    }
+    /// What this desk can do over its protocol (shown / greyed in the UI).
+    fn capabilities(&self) -> Capabilities;
+    /// Turn an OSC message from the desk into a typed desk-wide setting.
+    fn decode_mix(&self, _address: &str, _args: &[osc::OscArg]) -> Option<MixParam> {
+        None
     }
     /// Turn an OSC message from the desk into a typed channel setting.
     fn decode(&self, _address: &str, _args: &[osc::OscArg]) -> Option<ChannelUpdate> {

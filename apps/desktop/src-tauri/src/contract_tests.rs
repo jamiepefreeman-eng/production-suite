@@ -25,7 +25,7 @@ use suite_core::presenter::{
 use suite_core::show::{Scenery, SceneryKind};
 use suite_core::lighting::{FixtureState, FixtureVisual, Look, Rgb};
 use suite_core::mixer::connection::MixerFeedback;
-use suite_core::mixer::{ChannelParam, ChannelUpdate, EqType, MixerCommand, MixerConfig, MixerKind, MixerMeters};
+use suite_core::mixer::{Capabilities, ChannelParam, ChannelUpdate, EqType, MixParam, MixQuery, MixerCommand, MixerConfig, MixerKind, MixerMeters};
 
 struct Out(String);
 
@@ -229,6 +229,36 @@ fn write_typescript_contract() {
         MixerCommand::MainFader { level: 0.5 },
         MixerCommand::RecallScene { scene: 3 },
         MixerCommand::QueryChannel { channel: 4 },
+        MixerCommand::Query { scope: MixQuery::Routing },
+        MixerCommand::Query { scope: MixQuery::Headamp { headamp: 40 } },
+        MixerCommand::Query { scope: MixQuery::Bus { bus: 2 } },
+        MixerCommand::Query { scope: MixQuery::Dcas },
+        MixerCommand::Query { scope: MixQuery::Fx { fx: 1 } },
+    ];
+    let mix_params = vec![
+        MixParam::InputSource { channel: 1, source: 33 },
+        MixParam::UsbReturn { channel: 1, on: true },
+        MixParam::InputRouting { block: 2, value: 4 },
+        MixParam::PreampGain { headamp: 0, db: 30.0 },
+        MixParam::Phantom { headamp: 0, on: true },
+        MixParam::SendLevel { channel: 1, bus: 2, level: 0.5 },
+        MixParam::SendOn { channel: 1, bus: 2, on: true },
+        MixParam::BusFader { bus: 2, level: 0.75 },
+        MixParam::BusMute { bus: 2, muted: false },
+        MixParam::BusName { bus: 2, name: "Wedge".into() },
+        MixParam::BusToMain { bus: 13, on: true },
+        MixParam::DcaFader { dca: 1, level: 0.75 },
+        MixParam::DcaMute { dca: 1, muted: true },
+        MixParam::DcaName { dca: 1, name: "Band".into() },
+        MixParam::DcaAssign { channel: 1, mask: 5 },
+        MixParam::MuteGroupAssign { channel: 1, mask: 1 },
+        MixParam::MuteGroup { group: 1, on: true },
+        MixParam::FxType { fx: 1, kind: 0 },
+        MixParam::FxParam { fx: 1, index: 2, value: 0.4 },
+        MixParam::FxSource { fx: 1, source: 13 },
+        MixParam::FxReturnFader { fx: 1, level: 0.6 },
+        MixParam::FxReturnMute { fx: 1, muted: false },
+        MixParam::FxSend { channel: 1, fx: 2, level: 0.3 },
     ];
     let channel_params = vec![
         ChannelParam::Gain { db: 30.0 },
@@ -356,6 +386,13 @@ fn write_typescript_contract() {
     o.add("events", "T.EngineEvent[]", &events);
     o.add("mixerCommands", "T.MixerCommand[]", &mixer_cmds);
     o.add("channelParams", "T.ChannelParam[]", &channel_params);
+    o.add("mixParams", "T.MixParam[]", &mix_params);
+    o.add(
+        "mixSetCommands",
+        "T.MixerCommand[]",
+        &mix_params.iter().map(|p| MixerCommand::Set { param: p.clone() }).collect::<Vec<_>>(),
+    );
+    o.add("capabilities", "T.Capabilities[]", &vec![Capabilities::x32(), Capabilities::xair(), Capabilities::sq(), Capabilities::avantis()]);
     o.add(
         "channelCommands",
         "T.MixerCommand[]",
@@ -580,6 +617,7 @@ fn write_typescript_contract() {
             config: Some(cfg),
             input_channels: 16,
             supports_processing: true,
+            capabilities: Some(Capabilities::xair()),
             kinds: MixerKind::ALL.iter().map(|k| (*k, k.label().to_string())).collect(),
         },
     );
@@ -593,8 +631,15 @@ fn write_typescript_contract() {
                 address: "/ch/01/mix/on".into(),
                 value: Some(1.0),
                 update: Some(ChannelUpdate { channel: 1, param: ChannelParam::Mute { muted: false } }),
+                mix: None,
             },
-            MixerFeedback { address: "/xinfo".into(), value: None, update: None },
+            MixerFeedback {
+                address: "/dca/1/fader".into(),
+                value: Some(0.75),
+                update: None,
+                mix: Some(MixParam::DcaFader { dca: 1, level: 0.75 }),
+            },
+            MixerFeedback { address: "/xinfo".into(), value: None, update: None, mix: None },
         ]);
     o.add(
         "audioDevices",

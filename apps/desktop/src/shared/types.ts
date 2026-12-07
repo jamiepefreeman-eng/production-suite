@@ -114,7 +114,75 @@ export type MixerCommand =
   | { type: "main_fader"; level: number }
   | { type: "recall_scene"; scene: number }
   | { type: "channel"; channel: number; param: ChannelParam }
-  | { type: "query_channel"; channel: number };
+  | { type: "query_channel"; channel: number }
+  | { type: "set"; param: MixParam }
+  | { type: "query"; scope: MixQuery };
+
+/** Desk-wide setting (crates/suite-core/src/mixer/params.rs). Levels 0..1 of fader travel. */
+export type MixParam =
+  | { param: "input_source"; channel: number; source: number }
+  | { param: "usb_return"; channel: number; on: boolean }
+  | { param: "input_routing"; block: number; value: number }
+  | { param: "preamp_gain"; headamp: number; db: number }
+  | { param: "phantom"; headamp: number; on: boolean }
+  | { param: "send_level"; channel: number; bus: number; level: number }
+  | { param: "send_on"; channel: number; bus: number; on: boolean }
+  | { param: "bus_fader"; bus: number; level: number }
+  | { param: "bus_mute"; bus: number; muted: boolean }
+  | { param: "bus_name"; bus: number; name: string }
+  | { param: "bus_to_main"; bus: number; on: boolean }
+  | { param: "dca_fader"; dca: number; level: number }
+  | { param: "dca_mute"; dca: number; muted: boolean }
+  | { param: "dca_name"; dca: number; name: string }
+  | { param: "dca_assign"; channel: number; mask: number }
+  | { param: "mute_group_assign"; channel: number; mask: number }
+  | { param: "mute_group"; group: number; on: boolean }
+  | { param: "fx_type"; fx: number; kind: number }
+  | { param: "fx_param"; fx: number; index: number; value: number }
+  | { param: "fx_source"; fx: number; source: number }
+  | { param: "fx_return_fader"; fx: number; level: number }
+  | { param: "fx_return_mute"; fx: number; muted: boolean }
+  | { param: "fx_send"; channel: number; fx: number; level: number };
+export type MixQuery =
+  | { scope: "routing" }
+  | { scope: "headamp"; headamp: number }
+  | { scope: "bus"; bus: number }
+  | { scope: "dcas" }
+  | { scope: "fx"; fx: number };
+
+export interface FxParamInfo { index: number; name: string; unit: string; lo: number; hi: number; curve: "lin" | "log"; options: string[] }
+export interface FxTypeInfo { index: number; code: string; name: string; family: string; params: FxParamInfo[] }
+export interface MixSourceInfo { index: number; label: string; headamp: number | null; block: number | null; offset: number }
+export interface RoutingOption { value: number; label: string; port: string; first: number; headamp_base: number | null }
+export interface CapNote { feature: string; reason: string }
+/** What the connected desk can do over its protocol; see Capabilities in params.rs. */
+export interface Capabilities {
+  inputs: number;
+  aux_buses: number;
+  fx_units: number;
+  fx_returns: number;
+  dcas: number;
+  groups: number;
+  matrices: number;
+  mute_groups: number;
+  input_source_select: boolean;
+  usb_return_switch: boolean;
+  preamp_remote: boolean;
+  fx_params_remote: boolean;
+  send_on_switch: boolean;
+  bus_to_main: boolean;
+  processing: boolean;
+  /** Bus / DCA names can be read and set remotely. */
+  names: boolean;
+  fx_send: "none" | "direct" | "via_bus";
+  gain_step: number;
+  sources: MixSourceInfo[];
+  routing: RoutingOption[];
+  default_routing: number[];
+  fx_types: FxTypeInfo[];
+  unsupported: CapNote[];
+  untested: string[];
+}
 
 export type EqType = "low_cut" | "low_shelf" | "peq" | "veq" | "high_shelf" | "high_cut";
 /** One channel setting in real units (see crates/suite-core/src/mixer/processing.rs for ranges). */
@@ -522,11 +590,12 @@ export interface MixerStatus {
   config: MixerConfig | null;
   input_channels: number;
   supports_processing: boolean;
+  capabilities: Capabilities | null;
   kinds: [MixerKind, string][];
 }
 /** Signal meters from the desk, dB (levels: dBFS, -90 = nothing; gain reduction ≥ 0). */
 export interface MixerMeters { levels: number[]; gate_gr: number[]; comp_gr: number[] }
-export interface MixerFeedback { address: string; value: number | null; update: ChannelUpdate | null }
+export interface MixerFeedback { address: string; value: number | null; update: ChannelUpdate | null; mix: MixParam | null }
 
 export interface AudioDevice {
   host: string;

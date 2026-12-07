@@ -6,7 +6,7 @@
 
 use super::osc::{encode, OscArg};
 use super::processing::OscDesk;
-use super::{meters, processing, ChannelUpdate, MixerCommand, MixerKind, MixerProfile, Transport};
+use super::{meters, params, processing, Capabilities, ChannelUpdate, MixParam, MixerCommand, MixerKind, MixerProfile, Transport};
 use std::time::Duration;
 
 fn ch(n: u8) -> String {
@@ -42,7 +42,15 @@ impl MixerProfile for X32 {
             }
             MixerCommand::Channel { channel, param } => processing::osc_set(OscDesk::X32, *channel, param),
             MixerCommand::QueryChannel { channel } => processing::osc_query(OscDesk::X32, *channel),
+            MixerCommand::Set { param } => params::mix_set(OscDesk::X32, param),
+            MixerCommand::Query { scope } => params::mix_query(OscDesk::X32, scope),
         }
+    }
+    fn capabilities(&self) -> Capabilities {
+        Capabilities::for_desk(OscDesk::X32)
+    }
+    fn decode_mix(&self, address: &str, args: &[OscArg]) -> Option<MixParam> {
+        params::mix_decode(OscDesk::X32, address, args)
     }
     fn keepalive(&self) -> Option<(Vec<u8>, Duration)> {
         Some((encode("/xremote", &[]), Duration::from_secs(8)))
@@ -90,7 +98,15 @@ impl MixerProfile for XAir {
             }
             MixerCommand::Channel { channel, param } => processing::osc_set(OscDesk::XAir, *channel, param),
             MixerCommand::QueryChannel { channel } => processing::osc_query(OscDesk::XAir, *channel),
+            MixerCommand::Set { param } => params::mix_set(OscDesk::XAir, param),
+            MixerCommand::Query { scope } => params::mix_query(OscDesk::XAir, scope),
         }
+    }
+    fn capabilities(&self) -> Capabilities {
+        Capabilities::for_desk(OscDesk::XAir)
+    }
+    fn decode_mix(&self, address: &str, args: &[OscArg]) -> Option<MixParam> {
+        params::mix_decode(OscDesk::XAir, address, args)
     }
     fn keepalive(&self) -> Option<(Vec<u8>, Duration)> {
         Some((encode("/xremote", &[]), Duration::from_secs(8)))
