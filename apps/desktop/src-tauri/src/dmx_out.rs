@@ -10,9 +10,10 @@ use crate::viz_input::VizSource;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
-use suite_core::dmx::sources::{Protocol, SourceInfo};
-use suite_core::dmx::{output_conflicts, DmxFrame, DmxOutput, DmxOutputConfig, DmxSink, OutputConflict};
-use suite_core::lighting::{decode_visuals, FixtureVisual};
+use std::collections::BTreeMap;
+use suite_core::dmx::sources::{Protocol, SourceInfo, SourceTable};
+use suite_core::dmx::{output_conflicts, should_go_quiet, DmxFrame, DmxOutput, DmxOutputConfig, DmxSink, OutputConflict};
+use suite_core::lighting::{decode_visuals, universe_is_dark, FixtureVisual};
 use tauri::{AppHandle, Emitter};
 
 const DMX_HZ: u64 = 40;
@@ -30,6 +31,10 @@ pub struct OutputSlot {
     /// Send times in the last second.
     pub sent: Vec<Instant>,
     pub last_error: Option<String>,
+    /// When this output's universe last went dark (nothing lit); None while something is lit.
+    pub dark_since: Option<Instant>,
+    /// Not sending because nothing is lit and another console has control (`WhenDark`).
+    pub quiet: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -95,7 +100,16 @@ pub fn rebuild(state: &AppState) {
             next_due: Instant::now(),
             sent: Vec::new(),
             last_error: None,
+            dark_since: None,
+            quiet: false,
         });
+    }
+    // sACN outputs that stopped (removed, paused, moved to another universe): tell receivers
+    // now so another console takes over at once, not after a 2.5 s timeout.
+    for o in old.iter().filter(|o| !o.quiet && o.last_sent.is_some()) {
+        if !slots.iter().any(|n| same_stream(&n.out, &o.out)) {
+            let _ = state.net.terminate(&o.out, o.last_data.as_deref().unwrap_or(&[0u8; 512]));
+        }
     }
     // Old USB ports are closed here (dropped) before the new ones are used.
     drop(old);
@@ -103,6 +117,42 @@ pub fn rebuild(state: &AppState) {
     *state.outputs.lock().unwrap() = slots;
     *state.output_errors.lock().unwrap() = errors;
     *state.outputs_built_from.lock().unwrap() = configs;
+}
+
+/// Same sACN universe to the same place (multicast or the same unicast IP).
+fn same_stream(a: &DmxOutput, b: &DmxOutput) -> bool {
+    match (&a.kind, &b.kind) {
+        (DmxOutputConfig::Sacn { sacn_universe: ua, unicast_ip: ia, .. }, DmxOutputConfig::Sacn { sacn_universe: ub, unicast_ip: ib, .. }) => {
+            ua == ub && ia.as_deref().unwrap_or("").trim() == ib.as_deref().unwrap_or("").trim()
+        }
+        _ => false,
+    }
+}
+
+/// Other consoles a receiver of this output would also hear: the same protocol universe, plus
+/// the other protocol on the matching universe (sACN universe N ↔ Art-Net port address N−1,
+/// how most nodes pair them) — a node fed both may switch between them too.
+fn others_for(table: &SourceTable, out: &DmxOutput, now: Instant) -> Vec<SourceInfo> {
+    let (sacn_u, art_p) = match &out.kind {
+        DmxOutputConfig::Sacn { sacn_universe, .. } => (*sacn_universe, sacn_universe.checked_sub(1)),
+        DmxOutputConfig::ArtNet { artnet_universe, .. } => (artnet_universe + 1, Some(*artnet_universe)),
+        _ => return vec![],
+    };
+    let mut v = table.sources(Protocol::Sacn, sacn_u, now);
+    if let Some(p) = art_p {
+        v.extend(table.sources(Protocol::ArtNet, p, now));
+    }
+    v.retain(|s| !s.own);
+    v
+}
+
+/// Stop every network output (app closing): sACN receivers are told straight away.
+pub fn stop_all(state: &AppState) {
+    let mut outs = state.outputs.lock().unwrap();
+    for o in outs.iter().filter(|o| !o.quiet && o.last_sent.is_some()) {
+        let _ = state.net.terminate(&o.out, o.last_data.as_deref().unwrap_or(&[0u8; 512]));
+    }
+    outs.clear();
 }
 
 pub fn rebuild_if_needed(state: &AppState) {
@@ -196,6 +246,24 @@ fn send_outputs(state: &AppState, frame: &DmxFrame, now: Instant) {
     // The test pattern needs the patch; read it before taking the outputs lock (never hold both long).
     let test = state.dmx_test.lock().unwrap().as_ref().map(|t| (t.index, t.kind, t.started));
     let show_for_test = test.map(|_| state.engine.lock().unwrap().show.clone());
+    // Which outputs could hand over to another console: is their universe dark, is anyone else
+    // sending it? Worked out before taking the outputs lock (never hold two locks long).
+    let configs: Vec<(usize, DmxOutput)> = state.outputs.lock().unwrap().iter().filter(|s| s.usb.is_none()).map(|s| (s.index, s.out.clone())).collect();
+    let mut dark: BTreeMap<u16, bool> = BTreeMap::new();
+    let mut others: BTreeMap<usize, bool> = BTreeMap::new();
+    if !configs.is_empty() {
+        {
+            let engine = state.engine.lock().unwrap();
+            for (_, o) in &configs {
+                let u = o.show_universe();
+                dark.entry(u).or_insert_with(|| frame.universes.get(&u).is_none_or(|d| universe_is_dark(&engine.show, u, d)));
+            }
+        }
+        let table = state.net.table.lock().unwrap();
+        for (i, o) in &configs {
+            others.insert(*i, !others_for(&table, o, now).is_empty());
+        }
+    }
     let mut syncs = Vec::new();
     let mut test_over = false;
     {
@@ -224,6 +292,22 @@ fn send_outputs(state: &AppState, frame: &DmxFrame, now: Instant) {
                         None => test_over = true,
                     }
                 }
+            }
+            // Hand over to another console while nothing is lit here (network outputs only).
+            if slot.usb.is_none() {
+                let is_dark = !testing && dark.get(&slot.out.show_universe()).copied().unwrap_or(false);
+                slot.dark_since = if is_dark { slot.dark_since.or(Some(now)) } else { None };
+                let dark_ms = slot.dark_since.map(|t| now.duration_since(t).as_millis() as u64);
+                if should_go_quiet(slot.out.when_dark, dark_ms, others.get(&slot.index).copied().unwrap_or(false)) {
+                    if !slot.quiet {
+                        slot.quiet = true;
+                        if let Err(e) = state.net.terminate(&slot.out, &data) {
+                            slot.last_error = Some(e.to_string());
+                        }
+                    }
+                    continue;
+                }
+                slot.quiet = false;
             }
             if slot.out.send_on_change
                 && !testing
@@ -295,8 +379,10 @@ pub struct OutputStatus {
     pub running: bool,
     pub packets_per_sec: u32,
     pub error: Option<String>,
-    /// Other senders on this output's protocol universe (not us).
+    /// Other senders a receiver of this output also hears (not us).
     pub other_sources: Vec<SourceInfo>,
+    /// Not sending right now: nothing lit here and another console has control.
+    pub quiet: bool,
     pub warning: Option<String>,
 }
 
@@ -313,22 +399,20 @@ pub struct DmxStatus {
 pub fn status(state: &AppState) -> DmxStatus {
     let configs = state.engine.lock().unwrap().show.dmx_outputs.clone();
     let now = Instant::now();
-    let running: Vec<(usize, u32, Option<String>)> =
-        state.outputs.lock().unwrap().iter().map(|s| (s.index, s.sent.iter().filter(|t| now.duration_since(**t) < Duration::from_secs(1)).count() as u32, s.last_error.clone())).collect();
+    let running: Vec<(usize, u32, Option<String>, bool)> = state
+        .outputs
+        .lock()
+        .unwrap()
+        .iter()
+        .map(|s| (s.index, s.sent.iter().filter(|t| now.duration_since(**t) < Duration::from_secs(1)).count() as u32, s.last_error.clone(), s.quiet))
+        .collect();
     let table = state.net.table.lock().unwrap();
     let outputs = configs
         .iter()
         .enumerate()
         .map(|(index, o)| {
             let r = running.iter().find(|r| r.0 == index);
-            let others = match &o.kind {
-                DmxOutputConfig::Sacn { sacn_universe, .. } => table.sources(Protocol::Sacn, *sacn_universe, now),
-                DmxOutputConfig::ArtNet { artnet_universe, .. } => table.sources(Protocol::ArtNet, *artnet_universe, now),
-                _ => vec![],
-            }
-            .into_iter()
-            .filter(|s| !s.own)
-            .collect::<Vec<_>>();
+            let others = others_for(&table, o, now);
             let warning = match &o.kind {
                 DmxOutputConfig::ArtNet { .. } => state.net.art_port_warning(&o.interface),
                 _ => None,
@@ -339,6 +423,7 @@ pub fn status(state: &AppState) -> DmxStatus {
                 running: r.is_some(),
                 packets_per_sec: r.map(|r| r.1).unwrap_or(0),
                 error: r.and_then(|r| r.2.clone()),
+                quiet: r.is_some_and(|r| r.3),
                 other_sources: others,
                 warning,
             }

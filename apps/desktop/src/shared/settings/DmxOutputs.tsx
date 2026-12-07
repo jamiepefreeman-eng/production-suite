@@ -8,9 +8,9 @@
 import { useEffect, useState } from "react";
 import { api } from "../bridge";
 import { updateShow } from "../store";
-import type { ArtNode, DmxOutput, DmxOutputConfig, DmxStatus, NetInterface, OutputConflict, SerialPortInfo, Show, SourceInfo } from "../types";
+import type { ArtNode, DmxOutput, DmxOutputConfig, DmxStatus, NetInterface, OutputConflict, SerialPortInfo, Show, SourceInfo, WhenDark } from "../types";
 
-const base = { name: "", enabled: true, interface: null, refresh_hz: 40, send_on_change: false };
+const base = { name: "", enabled: true, interface: null, refresh_hz: 40, send_on_change: false, when_dark: "auto" as const };
 
 /** Conflicts the given outputs would have (mirrors suite_core::dmx::output_conflicts). */
 export function conflictsOf(outs: DmxOutput[]): OutputConflict[] {
@@ -48,7 +48,9 @@ export function portAddr(p: number) {
 }
 
 const sourceLine = (s: SourceInfo) =>
-  `${s.name || "(no name)"} — ${s.protocol === "sacn" ? `priority ${s.priority}, CID ${s.id.slice(0, 8)}…` : ""} ${s.ip} · ${Math.round(s.packets_per_sec)}/s`;
+  `${s.name || "(no name)"} — ${s.protocol === "sacn" ? `sACN ${s.universe}, priority ${s.priority}, CID ${s.id.slice(0, 8)}…` : `Art-Net port address ${s.universe},`} ${s.ip} · ${Math.round(s.packets_per_sec)}/s`;
+
+const whoHasControl = (others: SourceInfo[]) => others.map((s) => s.name || s.ip).filter((v, i, a) => a.indexOf(v) === i).join(", ") || "another console";
 
 export default function Outputs({ show }: { show: Show }) {
   const [ports, setPorts] = useState<SerialPortInfo[]>([]);
@@ -91,17 +93,18 @@ export default function Outputs({ show }: { show: Show }) {
             const mine = conflicts.filter((c) => c.a === i || c.b === i);
             const others = st?.other_sources ?? [];
             const bad = !!st?.error || mine.some((c) => c.blocking && c.b === i);
-            const dot = !o.enabled ? "off" : bad ? "bad" : others.length ? "warn" : st?.running ? "ok" : "bad";
+            const quiet = !!st?.quiet;
+            const dot = !o.enabled ? "off" : bad ? "bad" : quiet ? "idle" : others.length ? "warn" : st?.running ? "ok" : "bad";
             return (
               <li key={i} className={`dmx-out ${o.enabled ? "" : "disabled"}`}>
                 <div className="row">
-                  <span className={`dmx-dot ${dot}`} title={dot === "ok" ? "Sending" : dot === "off" ? "Disabled" : "See below"} />
+                  <span className={`dmx-dot ${dot}`} title={dot === "ok" ? "Sending" : dot === "off" ? "Disabled" : dot === "idle" ? "Quiet: nothing lit here" : "See below"} />
                   <span className="tag">U{o.universe}</span>
                   <span className="grow ellipsis">
                     <b>{o.name || describe(o)}</b>
                     {o.name && <span className="muted"> · {describe(o)}</span>}
                   </span>
-                  <span className="muted small">{o.enabled ? `${st?.packets_per_sec ?? 0}/s` : "disabled"}</span>
+                  <span className="muted small">{!o.enabled ? "disabled" : quiet ? "quiet" : `${st?.packets_per_sec ?? 0}/s`}</span>
                   <button className="small" onClick={() => setEditing({ index: i, out: structuredClone(o) })}>
                     Edit
                   </button>
@@ -123,9 +126,16 @@ export default function Outputs({ show }: { show: Show }) {
                     ⚠ {c.message}
                   </div>
                 ))}
-                {others.length > 0 && (
+                {quiet && (
+                  <div className="muted small">
+                    Nothing is lit here, so this output has gone quiet and {whoHasControl(others)} has control. It starts sending again as
+                    soon as you light something.
+                  </div>
+                )}
+                {others.length > 0 && !quiet && (
                   <div className="warn small">
-                    ⚠ Another source is also sending this universe — lights will flicker between them unless one stops (or gets a higher priority):
+                    ⚠ Another console is also sending this universe. While both light things the lights jump between them. This output
+                    goes quiet by itself when nothing is lit here — or pause it (⏸) while the other console runs the lights:
                     <ul>
                       {others.map((s) => (
                         <li key={s.id}>{sourceLine(s)}</li>
@@ -228,7 +238,7 @@ function OutputEditor({
   initial: DmxOutput;
   ifaces: NetInterface[];
   ports: SerialPortInfo[];
-  status?: { packets_per_sec: number; error: string | null; other_sources: SourceInfo[]; warning: string | null };
+  status?: { packets_per_sec: number; error: string | null; other_sources: SourceInfo[]; warning: string | null; quiet: boolean };
   testing: boolean;
   onClose: () => void;
   onSave: (o: DmxOutput) => void;
@@ -443,13 +453,31 @@ function OutputEditor({
               <input type="checkbox" checked={o.send_on_change} onChange={(e) => set({ send_on_change: e.target.checked })} /> only send when something changes (plus a keep-alive every second)
             </label>
           </div>
+
+          {(o.type === "sacn" || o.type === "art_net") && (
+            <>
+              <label>When nothing is lit</label>
+              <div>
+                <select value={o.when_dark ?? "auto"} onChange={(e) => set({ when_dark: e.target.value as WhenDark })}>
+                  <option value="auto">Hand over to another console if one is sending (recommended)</option>
+                  <option value="quiet">Always go quiet (another console this app can't hear)</option>
+                  <option value="keep_sending">Keep sending black</option>
+                </select>
+                <small className="muted" style={{ display: "block" }}>
+                  Two consoles on one universe make the lights jump between them. When this app has every light off for 1.5 s it can stop
+                  sending, so Lightkey (or a desk) keeps control. It starts again as soon as you light something. Keep sending if this is the
+                  only console and your fixtures do something odd when DMX stops.
+                </small>
+              </div>
+            </>
+          )}
         </div>
 
         {index !== null && (
           <div className="dmx-live">
             <div className="row wrap">
               <b>Live</b>
-              <span className="muted">{status ? `${status.packets_per_sec} packets/s` : "not running"}</span>
+              <span className="muted">{!status ? "not running" : status.quiet ? "quiet — nothing lit, another console has control" : `${status.packets_per_sec} packets/s`}</span>
               <span className="grow" />
               <button className={`small ${testing ? "on" : ""}`} onClick={() => void api.dmxOutputTest(index, testing ? null : "flash")} title="Channel 1 on/off every half second">
                 Flash channel 1
@@ -468,7 +496,7 @@ function OutputEditor({
             {status?.warning && <div className="warn small">⚠ {status.warning}</div>}
             {status && status.other_sources.length > 0 ? (
               <div className="warn small">
-                Other sources on this universe:
+                Other consoles a receiver of this universe also hears:
                 <ul>
                   {status.other_sources.map((s) => (
                     <li key={s.id}>{sourceLine(s)}</li>

@@ -433,6 +433,7 @@ fn write_typescript_contract() {
         art.interface = Some("192.168.1.20".into());
         art.send_on_change = true;
         art.refresh_hz = 30;
+        art.when_dark = suite_core::dmx::WhenDark::Quiet;
         o.add(
             "dmxOutputs",
             "T.DmxOutput[]",
@@ -492,6 +493,7 @@ fn write_typescript_contract() {
                 error: None,
                 other_sources: vec![src],
                 warning: Some("Port 6454 is in use".into()),
+                quiet: true,
             }],
             conflicts: vec![suite_core::dmx::OutputConflict { a: 0, b: 1, blocking: true, message: "Outputs 1 and 2 both send sACN 1".into() }],
             errors: vec!["sACN listener: address in use".into()],

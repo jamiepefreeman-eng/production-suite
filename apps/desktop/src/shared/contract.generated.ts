@@ -1542,7 +1542,8 @@ export const show: T.Show = {
       "enabled": true,
       "interface": null,
       "refresh_hz": 40,
-      "send_on_change": false
+      "send_on_change": false,
+      "when_dark": "auto"
     }
   ],
   "presentations": [
@@ -4777,7 +4778,8 @@ export const commands: T.Command[] = [
           "enabled": true,
           "interface": null,
           "refresh_hz": 40,
-          "send_on_change": false
+          "send_on_change": false,
+          "when_dark": "auto"
         }
       ],
       "presentations": [
@@ -7781,7 +7783,8 @@ export const commands: T.Command[] = [
           "enabled": true,
           "interface": null,
           "refresh_hz": 40,
-          "send_on_change": false
+          "send_on_change": false,
+          "when_dark": "auto"
         }
       ],
       "presentations": [
@@ -10216,7 +10219,8 @@ export const dmxOutputs: T.DmxOutput[] = [
     "enabled": true,
     "interface": "192.168.1.20",
     "refresh_hz": 30,
-    "send_on_change": true
+    "send_on_change": true,
+    "when_dark": "quiet"
   },
   {
     "type": "sacn",
@@ -10230,7 +10234,8 @@ export const dmxOutputs: T.DmxOutput[] = [
     "enabled": true,
     "interface": null,
     "refresh_hz": 40,
-    "send_on_change": false
+    "send_on_change": false,
+    "when_dark": "auto"
   },
   {
     "type": "enttec_pro",
@@ -10240,7 +10245,8 @@ export const dmxOutputs: T.DmxOutput[] = [
     "enabled": true,
     "interface": null,
     "refresh_hz": 40,
-    "send_on_change": false
+    "send_on_change": false,
+    "when_dark": "auto"
   },
   {
     "type": "open_dmx",
@@ -10250,7 +10256,8 @@ export const dmxOutputs: T.DmxOutput[] = [
     "enabled": true,
     "interface": null,
     "refresh_hz": 40,
-    "send_on_change": false
+    "send_on_change": false,
+    "when_dark": "auto"
   }
 ];
 
@@ -10325,6 +10332,7 @@ export const dmxStatus: T.DmxStatus = {
           "own": false
         }
       ],
+      "quiet": true,
       "warning": "Port 6454 is in use"
     }
   ],

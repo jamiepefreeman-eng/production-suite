@@ -101,6 +101,36 @@ fn get(frame: &DmxFrame, u: u16, base: u16, p: &FixtureProfile, attr: Attr) -> O
     p.offset(&attr).map(|o| frame.get(u, base + o))
 }
 
+/// True when nothing on this universe gives out light: every patched fixture's dimmer is at 0
+/// (or, without a dimmer, its colour/white emitters are), and unpatched channels are 0.
+/// Pan/tilt, gobos and other defaults don't count — a parked mover with its dimmer closed is dark.
+/// Used to let another console (Lightkey) take over while this app shows nothing.
+pub fn universe_is_dark(show: &Show, universe: u16, data: &[u8]) -> bool {
+    let at = |addr: u16| data.get(addr as usize - 1).copied().unwrap_or(0);
+    let mut patched = vec![false; data.len()];
+    for fx in show.fixtures.iter().filter(|f| f.universe == universe) {
+        let Some(p) = show.profile(&fx.profile_id) else { continue };
+        for i in 0..p.channels.len() {
+            if let Some(m) = patched.get_mut(fx.address as usize - 1 + i) {
+                *m = true;
+            }
+        }
+        let emitters = [Attr::Red, Attr::Green, Attr::Blue, Attr::White, Attr::Amber, Attr::Uv, Attr::Lime];
+        let lit = if let Some(o) = p.offset(&Attr::Dimmer) {
+            at(fx.address + o) > 0
+        } else if emitters.iter().any(|a| p.has(a)) {
+            emitters.iter().filter_map(|a| p.offset(a)).any(|o| at(fx.address + o) > 0)
+        } else {
+            // No dimmer and no emitters (fogger, unknown): dark only at its defaults.
+            p.channels.iter().enumerate().any(|(i, c)| at(fx.address + i as u16) != c.default)
+        };
+        if lit {
+            return false;
+        }
+    }
+    data.iter().zip(&patched).all(|(v, p)| *p || *v == 0)
+}
+
 pub fn decode_visuals(show: &Show, frame: &DmxFrame) -> Vec<FixtureVisual> {
     let mut out = Vec::with_capacity(show.fixtures.len());
     for fx in &show.fixtures {
@@ -167,6 +197,30 @@ pub fn decode_visuals(show: &Show, frame: &DmxFrame) -> Vec<FixtureVisual> {
 mod cmy_tests {
     use super::*;
     use crate::lighting::{ChannelDef, Fixture, FixtureKind, FixtureState};
+
+    #[test]
+    fn dark_universe_ignores_pan_tilt_but_not_light() {
+        let show = crate::demo::demo_show();
+        let mut look = Look::default();
+        let ids: Vec<u32> = show.fixtures.iter().map(|f| f.id).collect();
+        for id in &ids {
+            look.fixtures.insert(*id, FixtureState { intensity: Some(0.0), pan: Some(0.3), tilt: Some(0.7), ..Default::default() });
+        }
+        let frame = render_look(&show, &look);
+        for u in frame.universes.keys() {
+            assert!(universe_is_dark(&show, *u, &frame.universes[u]), "universe {u} is dark with dimmers at 0");
+        }
+        // One light at 50% makes its universe lit.
+        let fx = &show.fixtures[0];
+        look.fixtures.get_mut(&fx.id).unwrap().intensity = Some(0.5);
+        let frame = render_look(&show, &look);
+        assert!(!universe_is_dark(&show, fx.universe, &frame.universes[&fx.universe]));
+        // An unpatched channel above 0 (e.g. the Flash test) counts as lit.
+        let mut data = vec![0u8; 512];
+        data[511] = 255;
+        assert!(!universe_is_dark(&Show::default(), 1, &data));
+        assert!(universe_is_dark(&Show::default(), 1, &[0u8; 512]));
+    }
 
     /// Subtractive colour: red light = no cyan, full magenta and yellow — and it decodes back.
     #[test]

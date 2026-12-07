@@ -165,6 +165,13 @@ Signing needs the owner's Apple Developer account / Windows certificate as repo 
   for that port address (so Lightkey on the same Mac still shows up).
 * `dmx_out.rs`: per-output refresh (≤ 40 Hz), send-on-change + 1 s keep-alive, Test (flash ch 1 / chase patched
   fixtures, 8 s), `dmx_output_status` = packets/s, last error, other sources, conflicts, CID.
+* Sharing with Lightkey (v0.17.1, owner saw Lightkey's white flash back to this app's black): `DmxOutput.when_dark`
+  (`WhenDark` auto | quiet | keep_sending, default auto). `lighting::universe_is_dark` (dimmers 0, or emitters 0 without a
+  dimmer; pan/tilt/defaults ignored; unpatched channels 0) + `dmx::should_go_quiet` (dark ≥ `QUIET_AFTER_MS` 1.5 s and,
+  in auto, another source heard on the same or matching universe — sACN N ↔ Art-Net port N−1, `dmx_out::others_for`).
+  Going quiet sends 3 sACN stream-terminated packets (`NetHub::terminate`); also when an sACN output is removed/paused
+  (`rebuild`) and on app exit (`RunEvent::Exit` → `dmx_out::stop_all`). Network outputs only. `OutputStatus.quiet`.
+  Auto can't hear Art-Net unicast between other machines → offer "quiet".
 * UI `shared/settings/DmxOutputs.tsx`: list with status dots + an Edit dialog (destination, Net/Sub-Net/Universe ↔ port
   address with the numbering note, Discover nodes → Use, adapter, refresh, live status, tests). Visualizer › external
   input picks protocol + adapter and lists who it hears.
@@ -201,6 +208,9 @@ dark rounded square (`npx tauri icon <1024px png>`); `public/brand/mark.png` is 
       also has 6454 open with address reuse (macOS/Windows may hand the packet to only one of them); Art-Net discovery
       with a real node; sACN `multicast_if` on the chosen adapter over Wi-Fi vs wired; E1.31 sync on real nodes;
       Art-Net "Universe 1" numbering on the owner's node (port address 0 vs 1); Windows firewall prompt on first send
+- [ ] Hand-over to Lightkey (v0.17.1): tested against a fake Lightkey on Linux only. Owner runs on Wi-Fi — multicast sACN on
+      Wi-Fi drops packets, so a node may still switch sources while BOTH consoles light things; prefer wired or unicast.
+      Fixtures that do something on DMX loss (sound-active / auto mode) need `keep_sending`
 - [ ] Open DMX timing on macOS (FTDI VCP driver) and Windows
 - [ ] X32 / X Air processing scalings on a real desk (tested against `tools/fake_x32.py` and the
       community OSC protocol document only); X Air HPF/EQ address map assumed identical to X32

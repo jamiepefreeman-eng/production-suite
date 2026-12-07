@@ -99,6 +99,13 @@ pub struct NetHub {
     pub input: Mutex<InputWanted>,
 }
 
+fn sacn_target(unicast_ip: &Option<String>, universe: u16) -> io::Result<SocketAddr> {
+    Ok(match unicast_ip.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        Some(ip) => SocketAddr::new(IpAddr::V4(ip.parse().map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "bad unicast IP"))?), sacn::PORT),
+        None => SocketAddr::V4(SocketAddrV4::new(sacn::multicast_addr(universe), sacn::PORT)),
+    })
+}
+
 impl NetHub {
     pub fn new(cid: Cid) -> Self {
         Self {
@@ -192,10 +199,7 @@ impl NetHub {
                     sync_universe: *sync_universe,
                 };
                 let pkt = src.data_packet(&mut self.seq.lock().unwrap(), *sacn_universe, data);
-                let target = match unicast_ip.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
-                    Some(ip) => SocketAddr::new(IpAddr::V4(ip.parse().map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "bad unicast IP"))?), sacn::PORT),
-                    None => SocketAddr::V4(SocketAddrV4::new(sacn::multicast_addr(*sacn_universe), sacn::PORT)),
-                };
+                let target = sacn_target(unicast_ip, *sacn_universe)?;
                 self.sacn_socket(iface)?.send_to(&pkt, target)?;
                 Ok((*sync_universe != 0).then_some((*sync_universe, iface, target)))
             }
@@ -222,6 +226,31 @@ impl NetHub {
             }
             _ => Err(io::Error::new(io::ErrorKind::InvalidInput, "not a network output")),
         }
+    }
+
+    /// Tell receivers this app has stopped sending an sACN output (three "stream terminated"
+    /// packets), so they switch to another console at once. Art-Net has no such message:
+    /// nodes keep the last look until they hear someone else.
+    pub fn terminate(&self, out: &DmxOutput, data: &[u8]) -> io::Result<()> {
+        let DmxOutputConfig::Sacn { sacn_universe, priority, unicast_ip, source_name, sync_universe, .. } = &out.kind else {
+            return Ok(());
+        };
+        if !sacn::universe_ok(*sacn_universe) {
+            return Ok(());
+        }
+        let src = SacnSource {
+            cid: self.cid(),
+            name: if source_name.trim().is_empty() { sacn::DEFAULT_SOURCE_NAME.into() } else { source_name.clone() },
+            priority: *priority,
+            sync_universe: *sync_universe,
+        };
+        let target = sacn_target(unicast_ip, *sacn_universe)?;
+        let sock = self.sacn_socket(iface_ip(&out.interface))?;
+        for _ in 0..3 {
+            let pkt = src.terminate_packet(&mut self.seq.lock().unwrap(), *sacn_universe, data);
+            sock.send_to(&pkt, target)?;
+        }
+        Ok(())
     }
 
     /// One E1.31 sync packet (after the data packets of a frame).
@@ -442,6 +471,14 @@ mod tests {
             seqs.push(pk.sequence);
         }
         assert_eq!(seqs, vec![0, 1, 2]);
+        // Stopping: three "stream terminated" packets, still counting on.
+        hub.terminate(&mk(100), &[0; 512]).unwrap();
+        for want in [3, 4, 5] {
+            let (n, _) = l.recv_from(&mut buf).unwrap();
+            let pk = sacn::parse_packet(&buf[..n]).unwrap();
+            assert!(pk.terminated());
+            assert_eq!(pk.sequence, want);
+        }
     }
 
     // Same hub as above: one process can only have one socket receiving unicast on 6454.

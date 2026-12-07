@@ -11,4 +11,4 @@ pub mod render;
 pub use color::Rgb;
 pub use fixture::*;
 pub use look::*;
-pub use render::{decode_visuals, render_look, FixtureVisual};
+pub use render::{decode_visuals, render_look, universe_is_dark, FixtureVisual};

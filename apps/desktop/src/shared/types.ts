@@ -55,6 +55,7 @@ export type DmxOutputConfig =
   | { type: "enttec_pro"; port: string; universe: number }
   | { type: "open_dmx"; port: string; universe: number };
 /** One output: protocol fields (flattened, tagged by `type`) + settings every output has. */
+export type WhenDark = 'auto' | 'quiet' | 'keep_sending';
 export type DmxOutput = DmxOutputConfig & {
   name: string;
   enabled: boolean;
@@ -62,6 +63,8 @@ export type DmxOutput = DmxOutputConfig & {
   interface: string | null;
   refresh_hz: number;
   send_on_change: boolean;
+  /** While nothing is lit here: auto = go quiet if another console is heard. */
+  when_dark: WhenDark;
 };
 export interface OutputConflict { a: number; b: number; blocking: boolean; message: string }
 export interface NetInterface { name: string; ip: string; netmask: string; broadcast: string; loopback: boolean }
@@ -86,6 +89,7 @@ export interface OutputStatus {
   packets_per_sec: number;
   error: string | null;
   other_sources: SourceInfo[];
+  quiet: boolean;
   warning: string | null;
 }
 export interface DmxStatus { outputs: OutputStatus[]; conflicts: OutputConflict[]; errors: string[]; cid: string; testing: number | null }

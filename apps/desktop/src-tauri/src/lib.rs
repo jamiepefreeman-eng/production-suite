@@ -134,6 +134,14 @@ pub fn run() {
             windows::open_output_window,
             windows::open_module_window,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running Production Suite");
+        .build(tauri::generate_context!())
+        .expect("error while building Production Suite")
+        .run(|app, event| {
+            // Closing the app: tell sACN receivers we've stopped, so another console takes over at once.
+            if let tauri::RunEvent::Exit = event {
+                if let Some(state) = app.try_state::<Arc<AppState>>() {
+                    dmx_out::stop_all(&state);
+                }
+            }
+        });
 }

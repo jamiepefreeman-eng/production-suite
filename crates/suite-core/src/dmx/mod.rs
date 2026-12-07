@@ -165,11 +165,48 @@ pub struct DmxOutput {
     /// Send only when something changes, plus a keep-alive every second.
     #[cfg_attr(feature = "serde", serde(default))]
     pub send_on_change: bool,
+    /// What to do while this app has nothing lit on the universe (sharing with Lightkey etc.).
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub when_dark: WhenDark,
+}
+
+/// Behaviour while nothing is lit on an output's universe.
+///
+/// Two consoles sending the same universe make the lights jump between them (most nodes switch
+/// between sources, some merge). Going quiet when this app has nothing lit lets another console
+/// (Lightkey) keep control without having to remember to pause the output.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
+pub enum WhenDark {
+    /// Go quiet only while another console is heard on this universe (default).
+    #[default]
+    Auto,
+    /// Go quiet whenever nothing is lit, heard or not (another console we can't hear, e.g. Art-Net unicast).
+    Quiet,
+    /// Always keep sending (a single console; nodes that black out or fixtures that go to
+    /// sound-active mode when DMX stops).
+    KeepSending,
+}
+
+/// How long the universe must stay dark before going quiet. Long enough that a fade to black
+/// has finished and the receivers' "hold last look" holds black.
+pub const QUIET_AFTER_MS: u64 = 1500;
+
+/// Should an output stop sending now? `dark_for_ms` = how long it has had nothing lit
+/// (None = something is lit); `others_heard` = another console is sending this universe.
+pub fn should_go_quiet(mode: WhenDark, dark_for_ms: Option<u64>, others_heard: bool) -> bool {
+    let dark = dark_for_ms.is_some_and(|ms| ms >= QUIET_AFTER_MS);
+    match mode {
+        WhenDark::KeepSending => false,
+        WhenDark::Quiet => dark,
+        WhenDark::Auto => dark && others_heard,
+    }
 }
 
 impl From<DmxOutputConfig> for DmxOutput {
     fn from(kind: DmxOutputConfig) -> Self {
-        Self { kind, name: String::new(), enabled: true, interface: None, refresh_hz: 40, send_on_change: false }
+        Self { kind, name: String::new(), enabled: true, interface: None, refresh_hz: 40, send_on_change: false, when_dark: WhenDark::Auto }
     }
 }
 
@@ -253,6 +290,17 @@ mod tests {
 
     fn sacn(show: u16, u: u16, ip: Option<&str>) -> DmxOutput {
         DmxOutputConfig::Sacn { universe: show, sacn_universe: u, priority: 100, unicast_ip: ip.map(Into::into), source_name: String::new(), sync_universe: 0 }.into()
+    }
+
+    #[test]
+    fn quiet_only_when_dark_long_enough() {
+        use super::{should_go_quiet, WhenDark::*, QUIET_AFTER_MS as Q};
+        assert!(!should_go_quiet(Auto, None, true), "something lit: keep sending");
+        assert!(!should_go_quiet(Auto, Some(Q - 1), true), "fade still finishing");
+        assert!(should_go_quiet(Auto, Some(Q), true), "dark + Lightkey heard: hand over");
+        assert!(!should_go_quiet(Auto, Some(Q * 10), false), "alone: keep the lights black");
+        assert!(should_go_quiet(Quiet, Some(Q), false));
+        assert!(!should_go_quiet(KeepSending, Some(Q * 10), true));
     }
 
     #[test]

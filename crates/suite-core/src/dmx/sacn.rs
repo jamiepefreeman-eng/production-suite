@@ -75,6 +75,13 @@ impl SacnSource {
         let seq = counters.next(universe);
         build_packet(&self.cid, &self.name, self.priority, self.sync_universe, seq, 0, universe, data)
     }
+
+    /// "Stream terminated" packet (E1.31 §6.2.6): send three when stopping, so receivers switch
+    /// to another source straight away instead of waiting 2.5 s.
+    pub fn terminate_packet(&self, counters: &mut SequenceCounters, universe: u16, data: &[u8]) -> Vec<u8> {
+        let seq = counters.next(universe);
+        build_packet(&self.cid, &self.name, self.priority, self.sync_universe, seq, OPT_TERMINATED, universe, data)
+    }
 }
 
 /// One sequence counter per universe (E1.31 §6.2.4: per universe per source).
@@ -262,12 +269,16 @@ mod tests {
         let other = parse_packet(&a.data_packet(&mut c, 2, &[])).unwrap().sequence;
         assert_eq!((s1, s2, other), (0, 1, 0));
         // "Rebuilding" outputs = a new SacnSource with the same counters: keeps counting.
-        let b = SacnSource { priority: 50, ..a };
+        let b = SacnSource { priority: 50, ..a.clone() };
         assert_eq!(parse_packet(&b.data_packet(&mut c, 1, &[])).unwrap().sequence, 2);
         for _ in 0..300 {
             c.next(1);
         }
         assert_eq!(c.next(1), (303 % 256) as u8); // wraps
+        // Terminate packets carry the flag and keep counting.
+        let t = parse_packet(&a.terminate_packet(&mut c, 1, &[])).unwrap();
+        assert!(t.terminated());
+        assert_eq!(t.sequence, (304 % 256) as u8);
     }
 
     #[test]
