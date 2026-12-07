@@ -38,6 +38,8 @@ export function triggerLabel(t: SlideTrigger, show?: Show | null): string {
       return `✕ Clear ${t.layer}`;
     case "effect":
       return `💡 ${t.on ? "Start" : "Stop"} ${show?.effects.find((e) => e.id === t.effect)?.name ?? `effect ${t.effect}`}`;
+    case "tempo":
+      return `♩ Tempo ${Math.round(t.bpm * 10) / 10} BPM`;
   }
 }
 
@@ -711,6 +713,7 @@ const CLEARS: ClearLayer[] = ["all", "slide", "media", "audio", "props", "timer"
 function ActionList({ show, actions, onChange, excludeMacro }: { show: Show; actions: SlideTrigger[]; onChange: (a: SlideTrigger[]) => void; excludeMacro?: number }) {
   const [text, setText] = useState("");
   const [scene, setScene] = useState(1);
+  const [bpm, setBpm] = useState("120");
   const add = (t: SlideTrigger) => onChange([...actions, t]);
   const pick = (placeholder: string, options: [string, string][], make: (v: string) => SlideTrigger) => (
     <select value="" onChange={(e) => e.target.value && add(make(e.target.value))}>
@@ -773,6 +776,14 @@ function ActionList({ show, actions, onChange, excludeMacro }: { show: Show; act
         <input type="number" min={1} value={scene} onChange={(e) => setScene(Number(e.target.value))} />
         <button onClick={() => add({ type: "mixer", command: { type: "recall_scene", scene } })}>Add</button>
         <button onClick={() => add({ type: "blackout" })}>+ Blackout</button>
+      </div>
+      <div className="row">
+        <span className="muted">Tempo</span>
+        <input type="number" min={20} max={300} value={bpm} onChange={(e) => setBpm(e.target.value)} />
+        <span className="muted">BPM</span>
+        <button disabled={!(Number(bpm) >= 20 && Number(bpm) <= 300)} onClick={() => add({ type: "tempo", bpm: Number(bpm) })} title="Sets the master tempo that lighting effects follow">
+          Add
+        </button>
       </div>
     </div>
   );

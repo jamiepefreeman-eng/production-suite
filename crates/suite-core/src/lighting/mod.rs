@@ -7,6 +7,7 @@ pub mod effects;
 pub mod fixture;
 pub mod look;
 pub mod render;
+pub mod tempo;
 
 pub use color::Rgb;
 pub use fixture::*;

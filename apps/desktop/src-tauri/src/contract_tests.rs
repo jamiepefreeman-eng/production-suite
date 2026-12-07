@@ -84,6 +84,16 @@ fn write_typescript_contract() {
     for (i, kind) in EffectKind::ALL.into_iter().enumerate() {
         show.effects.push(Effect { id: 100 + i as u32, kind, ..Effect::default() });
     }
+    {
+        use suite_core::lighting::effects::EffectRate;
+        show.effects[0].rate = EffectRate::Fixed;
+        show.effects[0].bpm = 128.0;
+        show.effects[1].rate = EffectRate::Free;
+        show.effects[2].multiplier = 0.5;
+    }
+    show.presentations[1].bpm = Some(72.0);
+    show.cues[0].bpm = Some(140.0);
+    show.tempo = suite_core::show::TempoSettings { tap_overrides_song: true, tap_key: " ".into(), follow_midi_clock: true };
     show.show_page.items[0].midi = Some(MidiControl { kind: MidiControlKind::Note, channel: 1, number: 36 });
     show.show_page.items[1].midi = Some(MidiControl { kind: MidiControlKind::Cc, channel: 1, number: 7 });
     show.show_page.items[1].label = "Walk-in".into();
@@ -94,7 +104,7 @@ fn write_typescript_contract() {
     show.screens.push(suite_core::show::ScreenOutput { id: 4, name: "Lobby TV".into(), kind: suite_core::show::ScreenKind::Audience, theme: "Worship".into() });
     {
         let n = show.show_page.items.len() as u32;
-        for (i, kind) in [suite_core::show::ShowItemKind::CueListGo, suite_core::show::ShowItemKind::CueListBack].into_iter().enumerate() {
+        for (i, kind) in [suite_core::show::ShowItemKind::CueListGo, suite_core::show::ShowItemKind::CueListBack, suite_core::show::ShowItemKind::TapTempo].into_iter().enumerate() {
             show.show_page.items.push(suite_core::show::ShowItem { id: 100 + n + i as u32, kind, label: String::new(), color: String::new(), midi: None });
         }
     }
@@ -133,6 +143,7 @@ fn write_typescript_contract() {
         SlideTrigger::Prop { prop: 1, on: true },
         SlideTrigger::Macro { id: 1 },
         SlideTrigger::Effect { effect: 1, on: true },
+        SlideTrigger::Tempo { bpm: 96.0 },
         SlideTrigger::Clear { layer: ClearLayer::All },
         SlideTrigger::Clear { layer: ClearLayer::Slide },
         SlideTrigger::Clear { layer: ClearLayer::Media },
@@ -267,11 +278,21 @@ fn write_typescript_contract() {
         Command::RecordPosition { name: "Pulpit".into() },
         Command::MoveFixture { fixture: 1, position: [0.0, 5.0, -1.0], rotation: [180.0, 0.0, 0.0] },
         Command::Mixer { command: mixer_cmds[0].clone() },
+        Command::TapTempo,
+        Command::SetBpm { bpm: 120.0 },
+        Command::ScaleBpm { factor: 0.5 },
+        Command::MidiClock { start: true },
         Command::LoadShow { show: show.clone() },
         Command::ReplaceShow { show: show.clone() },
     ];
     let events = vec![
         Event::ShowChanged,
+        Event::TempoChanged { bpm: 128.0, beat_phase: 0.25, source: suite_core::engine::TempoSource::Tap },
+        Event::TempoChanged { bpm: 72.0, beat_phase: 0.0, source: suite_core::engine::TempoSource::Song },
+        Event::TempoChanged { bpm: 140.0, beat_phase: 0.0, source: suite_core::engine::TempoSource::Cue },
+        Event::TempoChanged { bpm: 96.0, beat_phase: 0.0, source: suite_core::engine::TempoSource::Action },
+        Event::TempoChanged { bpm: 120.0, beat_phase: 0.0, source: suite_core::engine::TempoSource::Manual },
+        Event::TempoChanged { bpm: 124.0, beat_phase: 0.0, source: suite_core::engine::TempoSource::MidiClock },
         Event::LayersChanged { layers: layers.clone() },
         Event::LayersChanged { layers: Layers::default() },
         Event::SlideLive { presentation: 1, slide: 2, title: "Song".into(), label: "Verse 1".into(), text: "…".into() },
@@ -323,6 +344,9 @@ fn write_typescript_contract() {
             group_levels: vec![GroupLevel { group: "Front Wash".into(), level: 0.7 }],
             blackout: false,
             cue_list_entry: Some(10),
+            bpm: 120.0,
+            beat_phase: 0.5,
+            tempo_source: suite_core::engine::TempoSource::Manual,
         },
     );
     let follow_input = crate::lyric_follow::FollowInput { device: "X32".into(), channel: 3, model: "/m/ggml-base.en.bin".into(), gate_db: -45.0 };
@@ -391,6 +415,7 @@ fn write_typescript_contract() {
             arrangement: "Default".into(),
             lyrics: "Verse 1\nx".into(),
             sequence: vec!["Verse 1".into()],
+            bpm: Some(72.0),
         };
         o.add(
             "pcoPlan",

@@ -66,8 +66,19 @@ fn worker(state: Arc<AppState>) -> Sender<Request> {
                     &port,
                     "production-suite-in",
                     move |_, bytes, _| {
-                        if let Some(message) = MidiMessage::parse(bytes) {
-                            s.dispatch(Command::MidiInput { message });
+                        match bytes.first() {
+                            // MIDI clock (24 per beat) and Start: tempo only, never "MIDI learn".
+                            Some(0xF8) => {
+                                s.dispatch(Command::MidiClock { start: false });
+                            }
+                            Some(0xFA) => {
+                                s.dispatch(Command::MidiClock { start: true });
+                            }
+                            _ => {
+                                if let Some(message) = MidiMessage::parse(bytes) {
+                                    s.dispatch(Command::MidiInput { message });
+                                }
+                            }
                         }
                     },
                     (),

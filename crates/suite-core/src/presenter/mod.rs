@@ -158,6 +158,8 @@ pub enum SlideTrigger {
     Clear { layer: ClearLayer },
     /// Start or stop a lighting effect (rainbow, chase…).
     Effect { effect: u32, on: bool },
+    /// Set the master tempo (BPM).
+    Tempo { bpm: f32 },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -386,6 +388,9 @@ pub struct Presentation {
     /// Copyright line ("© 2006 sixsteps Music …"), shown with the CCLI licence on the slides.
     #[cfg_attr(feature = "serde", serde(default))]
     pub copyright: String,
+    /// Song tempo: when the song goes live the master tempo is set to it (lights' effects follow).
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub bpm: Option<f32>,
 }
 
 impl Presentation {

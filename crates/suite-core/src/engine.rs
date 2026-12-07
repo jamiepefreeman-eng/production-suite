@@ -10,6 +10,7 @@
 
 use crate::ai::{self, Intent};
 use crate::dmx::DmxFrame;
+use crate::lighting::tempo::TempoClock;
 use crate::lighting::{render_look, Cue, FixtureState, Look, PanTilt, PositionPreset};
 use crate::mixer::MixerCommand;
 use crate::presenter::{ClearLayer, SlideTrigger};
@@ -88,6 +89,14 @@ pub enum Command {
     CueListJump { entry: u32 },
     /// Brightness of one group (0..1), on top of everything else.
     GroupMaster { group: String, level: f32 },
+    /// Tap tempo (TAP button / key).
+    TapTempo,
+    /// Set the master tempo (BPM field, ±1 nudge).
+    SetBpm { bpm: f32 },
+    /// ×2 / ÷2 the master tempo.
+    ScaleBpm { factor: f32 },
+    /// MIDI clock from a connected input: a tick (0xF8), or Start (0xFA) when `start`.
+    MidiClock { start: bool },
     /// A show-page button pressed (`value` 1) or fader moved (`value` 0..1).
     TriggerShowItem { item: u32, value: f32 },
     /// A message from a MIDI controller; mapped to the show page by `ShowItem.midi`.
@@ -121,6 +130,9 @@ pub enum Event {
     BlackoutChanged { on: bool },
     /// Which effects are running.
     EffectsChanged { active: Vec<u32> },
+    /// The master tempo changed. `beat_phase` (0..1) = how far into the beat we were when this
+    /// was sent, so a window can flash its tempo light in time.
+    TempoChanged { bpm: f32, beat_phase: f32, source: TempoSource },
     /// The cue list moved to this step (id), or left it (`None`).
     CueListChanged { entry: Option<u32> },
     /// Grand master and group levels.
@@ -147,6 +159,22 @@ fn info(m: impl Into<String>) -> Event {
 }
 fn warn(m: impl Into<String>) -> Event {
     Event::Log { level: LogLevel::Warn, message: m.into() }
+}
+
+/// What last set the master tempo.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
+pub enum TempoSource {
+    Tap,
+    /// BPM field, nudge, ×2 / ÷2.
+    Manual,
+    /// A song going live.
+    Song,
+    Cue,
+    /// A slide / macro / media / MIDI-trigger action.
+    Action,
+    MidiClock,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -182,6 +210,9 @@ pub struct Engine {
     epoch: Option<Instant>,
     /// Last value seen per MIDI control (to turn CC buttons into presses).
     midi_last: BTreeMap<(u8, u8, u8), f32>,
+    /// Master tempo every tempo-linked effect follows.
+    tempo: TempoClock,
+    tempo_source: TempoSource,
 }
 
 impl Engine {
@@ -203,6 +234,8 @@ impl Engine {
             group_levels: BTreeMap::new(),
             epoch: None,
             midi_last: BTreeMap::new(),
+            tempo: TempoClock::default(),
+            tempo_source: TempoSource::Manual,
         }
     }
 
@@ -263,6 +296,32 @@ impl Engine {
 
     pub fn group_levels(&self) -> Vec<GroupLevel> {
         self.group_levels.iter().map(|(group, level)| GroupLevel { group: group.clone(), level: *level }).collect()
+    }
+
+    /// Seconds since the engine started (the clock effects and the tempo run on).
+    fn secs(&mut self, now: Instant) -> f64 {
+        now.saturating_duration_since(*self.epoch.get_or_insert(now)).as_secs_f64()
+    }
+
+    pub fn bpm(&self) -> f32 {
+        self.tempo.bpm()
+    }
+
+    /// The tempo-changed event for windows (also sent when they ask for the current state).
+    pub fn tempo_event(&mut self, now: Instant) -> Event {
+        let t = self.secs(now);
+        Event::TempoChanged { bpm: self.tempo.bpm(), beat_phase: self.tempo.beat_phase(t), source: self.tempo_source }
+    }
+
+    fn set_tempo(&mut self, bpm: f32, source: TempoSource, now: Instant, ev: &mut Vec<Event>) {
+        if !bpm.is_finite() || bpm <= 0.0 {
+            ev.push(warn(format!("Tempo {bpm} isn't a BPM")));
+            return;
+        }
+        let t = self.secs(now);
+        self.tempo.set_bpm(bpm, t);
+        self.tempo_source = source;
+        ev.push(self.tempo_event(now));
     }
 
     fn masters_changed(&self) -> Event {
@@ -327,6 +386,7 @@ impl Engine {
             ShowItemKind::MatchBackground => ev.push(Event::ToggleMatchBackground),
             ShowItemKind::CueListGo => self.handle(Command::CueListGo, now).into_iter().for_each(|e| ev.push(e)),
             ShowItemKind::CueListBack => self.handle(Command::CueListBack, now).into_iter().for_each(|e| ev.push(e)),
+            ShowItemKind::TapTempo => self.handle(Command::TapTempo, now).into_iter().for_each(|e| ev.push(e)),
         }
     }
 
@@ -542,6 +602,30 @@ impl Engine {
             }
             Command::TriggerShowItem { item, value } => self.trigger_item(item, value, now, &mut ev),
             Command::MidiInput { message } => self.midi_input(message, now, &mut ev),
+            Command::TapTempo => {
+                let t = self.secs(now);
+                self.tempo.tap(t);
+                self.tempo_source = TempoSource::Tap;
+                ev.push(self.tempo_event(now));
+            }
+            Command::SetBpm { bpm } => self.set_tempo(bpm, TempoSource::Manual, now, &mut ev),
+            Command::ScaleBpm { factor } => {
+                let bpm = self.tempo.bpm() * factor;
+                self.set_tempo(bpm, TempoSource::Manual, now, &mut ev);
+            }
+            Command::MidiClock { start } => {
+                if self.show.tempo.follow_midi_clock {
+                    let t = self.secs(now);
+                    if start {
+                        self.tempo.midi_start(t);
+                        self.tempo_source = TempoSource::MidiClock;
+                        ev.push(self.tempo_event(now));
+                    } else if self.tempo.midi_tick(t).is_some() {
+                        self.tempo_source = TempoSource::MidiClock;
+                        ev.push(self.tempo_event(now));
+                    }
+                }
+            }
             Command::ClearProgrammer => {
                 self.programmer.clear();
                 ev.push(Event::ProgrammerChanged { look: self.programmer.clone() });
@@ -573,7 +657,7 @@ impl Engine {
                     ev.push(warn("Nothing to record — the programmer and playback are empty"));
                 } else {
                     let id = self.show.next_cue_id();
-                    self.show.cues.push(Cue { id, name: name.clone(), look: look.clone(), fade_ms, source_text: None });
+                    self.show.cues.push(Cue { id, name: name.clone(), look: look.clone(), fade_ms, source_text: None, bpm: None });
                     self.programmer.clear();
                     self.playback = look;
                     self.active_cue = Some(id);
@@ -625,7 +709,10 @@ impl Engine {
                 ev.push(Event::ShowChanged);
             }
             Command::LoadShow { show } => {
+                // A new service file keeps the tempo running (it's live state, like the clock).
+                let (tempo, source, epoch) = (self.tempo.clone(), self.tempo_source, self.epoch);
                 *self = Engine::new(show);
+                (self.tempo, self.tempo_source, self.epoch) = (tempo, source, epoch);
                 for w in self.show.patch_warnings() {
                     ev.push(warn(w));
                 }
@@ -645,7 +732,17 @@ impl Engine {
             return;
         };
         let (title, label, text, triggers) = (p.title.clone(), s.label.clone(), s.text.clone(), s.triggers.clone());
+        // A song's tempo applies when the song goes live (not on every slide, so a tap
+        // mid-song sticks), unless "tap overrides song" is on and the tempo was tapped.
+        let song_bpm = p.bpm;
+        let new_song = self.live_slide.map(|(pid, _)| pid) != Some(presentation);
         self.live_slide = Some((presentation, slide));
+        if let Some(bpm) = song_bpm.filter(|_| new_song) {
+            let tapped = matches!(self.tempo_source, TempoSource::Tap | TempoSource::MidiClock);
+            if !(self.show.tempo.tap_overrides_song && tapped) {
+                self.set_tempo(bpm, TempoSource::Song, now, ev);
+            }
+        }
         ev.push(Event::SlideLive { presentation, slide, title, label, text });
         for t in triggers {
             self.run_trigger(t, now, ev, 0);
@@ -697,6 +794,7 @@ impl Engine {
                 }
             }
             SlideTrigger::Effect { effect, on } => self.set_effect(effect, on, ev),
+            SlideTrigger::Tempo { bpm } => self.set_tempo(bpm, TempoSource::Action, now, ev),
             SlideTrigger::Audio { audio, looped } => {
                 if self.media_ok(audio, ev) {
                     self.layers.audio = audio;
@@ -764,6 +862,9 @@ impl Engine {
         self.playback = c.look;
         self.active_cue = Some(c.id);
         self.blackout = false;
+        if let Some(bpm) = c.bpm {
+            self.set_tempo(bpm, TempoSource::Cue, now, ev);
+        }
         if !self.programmer.is_empty() {
             self.programmer.clear();
             ev.push(Event::ProgrammerChanged { look: self.programmer.clone() });
@@ -791,10 +892,11 @@ impl Engine {
     /// Render the current output. Call at the DMX refresh rate (~40 Hz).
     pub fn frame(&mut self, now: Instant) -> DmxFrame {
         let mut look = self.playback.merged(&self.programmer);
-        let t = now.saturating_duration_since(*self.epoch.get_or_insert(now)).as_secs_f32();
+        let t = self.secs(now);
         for id in &self.active_effects {
             if let Some(e) = self.show.effects.iter().find(|e| e.id == *id) {
-                crate::lighting::effects::apply(&self.show, e, t, &mut look);
+                let cycles = crate::lighting::effects::cycles(e, &self.tempo, t);
+                crate::lighting::effects::apply(&self.show, e, cycles, &mut look);
             }
         }
         for (group, level) in &self.group_levels {
@@ -852,7 +954,7 @@ mod tests {
         e.handle(super::Command::TriggerShowItem { item: fx, value: 1.0 }, now);
         assert_eq!(e.active_effects(), &[1]);
         let a = e.frame(now);
-        let b = e.frame(now + std::time::Duration::from_secs(2));
+        let b = e.frame(now + std::time::Duration::from_secs(1)); // half a bar at 120 BPM
         assert_ne!(a, b, "rainbow moves");
         // Cue button: go, press again = release.
         let cue = item_id(&e, |k| matches!(k, ShowItemKind::Cue { .. }));
@@ -1125,6 +1227,81 @@ mod tests {
         e.handle(Command::RecordCue { name: "Blue wash".into(), fade_ms: 2000 }, now);
         assert_eq!(e.show.cues.len(), n + 1);
         assert!(e.programmer.is_empty());
+    }
+
+    #[test]
+    fn tempo_from_taps_songs_cues_and_actions() {
+        use super::{Command, Event, TempoSource};
+        use crate::presenter::SlideTrigger;
+        let mut show = crate::demo::demo_show();
+        let song = show.presentations.iter().find(|p| p.bpm.is_some() && !p.slides.is_empty()).unwrap();
+        let (song_id, song_bpm, first, second) = (song.id, song.bpm.unwrap(), song.slides[0].id, song.slides[1].id);
+        let other = show.presentations.iter().find(|p| p.id != song_id && !p.slides.is_empty()).unwrap();
+        let (other_id, other_slide) = (other.id, other.slides[0].id);
+        // (Its slide actions would fire a cue with its own tempo; keep this about songs.)
+        show.presentations.iter_mut().filter(|p| p.id == other_id).for_each(|p| p.slides.iter_mut().for_each(|s| s.triggers.clear()));
+        show.cues[0].bpm = Some(140.0);
+        let cue = show.cues[0].id;
+        show.effects.push(crate::lighting::effects::Effect { id: 9, ..Default::default() });
+        let mut e = super::Engine::new(show);
+        let t0 = std::time::Instant::now();
+        let at = |ms: u64| t0 + std::time::Duration::from_millis(ms);
+        let tempo = |ev: &[Event]| {
+            ev.iter().find_map(|x| match x {
+                Event::TempoChanged { bpm, source, .. } => Some((*bpm, *source)),
+                _ => None,
+            })
+        };
+
+        // Tap 100 BPM.
+        for i in 0..4 {
+            e.handle(Command::TapTempo, at(i * 600));
+        }
+        assert!((e.bpm() - 100.0).abs() < 0.1);
+        // The song going live sets its BPM; the next slide of the same song doesn't re-set it.
+        let ev = e.handle(Command::GoSlide { presentation: song_id, slide: first }, at(3000));
+        assert_eq!(tempo(&ev), Some((song_bpm, TempoSource::Song)));
+        e.handle(Command::TapTempo, at(4000));
+        e.handle(Command::TapTempo, at(4500));
+        let ev = e.handle(Command::GoSlide { presentation: song_id, slide: second }, at(5000));
+        assert_eq!(tempo(&ev), None, "a tap mid-song sticks");
+        assert!((e.bpm() - 120.0).abs() < 0.1);
+        // "Tap overrides song": a tapped tempo survives the next song.
+        e.show.tempo.tap_overrides_song = true;
+        e.handle(Command::GoSlide { presentation: other_id, slide: other_slide }, at(6000));
+        let ev = e.handle(Command::GoSlide { presentation: song_id, slide: first }, at(7000));
+        assert_eq!(tempo(&ev), None);
+        e.show.tempo.tap_overrides_song = false;
+        // Cues, actions, the BPM field, ×2.
+        let ev = e.handle(Command::GoCue { cue }, at(8000));
+        assert_eq!(tempo(&ev), Some((140.0, TempoSource::Cue)));
+        e.handle(Command::RunMacro { id: 0 }, at(8000)); // unknown macro: no tempo change
+        assert_eq!(e.bpm(), 140.0);
+        let mut ev = Vec::new();
+        e.run_trigger(SlideTrigger::Tempo { bpm: 90.0 }, at(8100), &mut ev, 0);
+        assert_eq!(tempo(&ev), Some((90.0, TempoSource::Action)));
+        e.handle(Command::ScaleBpm { factor: 2.0 }, at(8200));
+        assert_eq!(e.bpm(), 180.0);
+        let ev = e.handle(Command::SetBpm { bpm: -3.0 }, at(8300));
+        assert!(tempo(&ev).is_none() && e.bpm() == 180.0, "nonsense is refused");
+        // MIDI clock only when switched on.
+        let tick = 60.0 / 128.0 / 24.0;
+        for i in 0..60 {
+            e.handle(Command::MidiClock { start: false }, at(9000 + (i as f64 * tick * 1000.0) as u64));
+        }
+        assert_eq!(e.bpm(), 180.0);
+        e.show.tempo.follow_midi_clock = true;
+        for i in 0..60 {
+            e.handle(Command::MidiClock { start: false }, t0 + std::time::Duration::from_secs_f64(20.0 + i as f64 * tick));
+        }
+        assert!((e.bpm() - 128.0).abs() <= 0.5, "{}", e.bpm());
+        // The effect runs on the tempo: one bar at 128 BPM = 1.875 s.
+        e.handle(Command::SetBpm { bpm: 120.0 }, at(30_000));
+        e.handle(Command::SetEffect { effect: 9, on: true }, at(30_000));
+        let a = e.frame(at(30_000));
+        let b = e.frame(at(32_000)); // a whole bar later at 120
+        assert_eq!(a, b);
+        assert_ne!(a, e.frame(at(31_000)));
     }
 
     #[test]

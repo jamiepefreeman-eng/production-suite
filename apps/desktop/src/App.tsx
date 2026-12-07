@@ -5,6 +5,7 @@ import { MODULES } from "./modules/registry";
 import AudioLayer from "./shared/AudioLayer";
 import { listenForRemoteToggle } from "./shared/bgmatch";
 import Settings from "./shell/Settings";
+import { TempoChip, isTapKey } from "./shared/Tempo";
 
 export default function App() {
   const [active, setActive] = useState<ModuleId>("presenter");
@@ -17,6 +18,11 @@ export default function App() {
   // Cmd/Ctrl+1–4 switch modules; Esc = clear slide.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (isTapKey(e)) {
+        e.preventDefault();
+        void send({ type: "tap_tempo" });
+        return;
+      }
       if ((e.target as HTMLElement)?.closest("input, textarea, select")) return;
       const hit = (Object.keys(MODULES) as ModuleId[]).find((k) => MODULES[k].key === e.key);
       if (hit && (e.metaKey || e.ctrlKey)) {
@@ -87,6 +93,7 @@ export default function App() {
         </div>
 
         <div className="topbar-actions">
+          <TempoChip />
           <div className="seg">
             <button onClick={openFile} title="Open show">Open</button>
             <button onClick={saveFile} title="Save show">Save</button>

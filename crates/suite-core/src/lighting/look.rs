@@ -131,4 +131,7 @@ pub struct Cue {
     pub fade_ms: u32,
     /// The sentence that built it, if the AI scene builder made it.
     pub source_text: Option<String>,
+    /// Firing the cue sets the master tempo to this.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub bpm: Option<f32>,
 }

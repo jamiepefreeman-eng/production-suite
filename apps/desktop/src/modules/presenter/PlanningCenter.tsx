@@ -49,8 +49,17 @@ async function songFrom(item: PcoItem): Promise<Presentation> {
         library: "",
         authors: "",
         copyright: "",
+        bpm: null,
       } as Presentation);
-  const p: Presentation = { ...base, title: item.title, kind: "song", ccli: item.ccli ?? base.ccli, authors: item.authors || base.authors, copyright: item.copyright || base.copyright };
+  const p: Presentation = {
+    ...base,
+    title: item.title,
+    kind: "song",
+    ccli: item.ccli ?? base.ccli,
+    authors: item.authors || base.authors,
+    copyright: item.copyright || base.copyright,
+    bpm: item.bpm ?? base.bpm ?? null,
+  };
   const order = mapSequence(item.sequence, [...new Set(p.slides.map((s) => s.label))]);
   if (order) {
     const name = item.arrangement || "Planning Center";
@@ -135,6 +144,7 @@ export default function PlanningCenterImport({ show, onClose, onDone }: { show: 
           if (!p.ccli && item.ccli) p.ccli = item.ccli;
           if (!p.authors && item.authors) p.authors = item.authors;
           if (!p.copyright && item.copyright) p.copyright = item.copyright;
+          if (p.bpm == null && item.bpm) p.bpm = item.bpm;
           const order = mapSequence(item.sequence, [...new Set(p.slides.map((s) => s.label))]);
           if (order) {
             const name = item.arrangement || "Planning Center";
@@ -164,6 +174,7 @@ export default function PlanningCenterImport({ show, onClose, onDone }: { show: 
             library: item.kind === "header" || BUILT_IN_LIBRARIES.includes(lib) ? "" : lib,
             authors: "",
             copyright: "",
+            bpm: null,
             slides: item.kind === "header" ? [] : [newSlide(1, item.title, "")],
           });
           return id;

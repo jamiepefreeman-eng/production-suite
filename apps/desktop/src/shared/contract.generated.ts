@@ -1088,7 +1088,8 @@ export const show: T.Show = {
         }
       },
       "fade_ms": 3000,
-      "source_text": null
+      "source_text": null,
+      "bpm": 140.0
     },
     {
       "id": 2,
@@ -1340,7 +1341,8 @@ export const show: T.Show = {
         }
       },
       "fade_ms": 2000,
-      "source_text": null
+      "source_text": null,
+      "bpm": null
     },
     {
       "id": 3,
@@ -1526,7 +1528,8 @@ export const show: T.Show = {
         }
       },
       "fade_ms": 4000,
-      "source_text": null
+      "source_text": null,
+      "bpm": null
     }
   ],
   "dmx_outputs": [
@@ -1559,7 +1562,8 @@ export const show: T.Show = {
       "arrangement": null,
       "library": "",
       "authors": "",
-      "copyright": ""
+      "copyright": "",
+      "bpm": null
     },
     {
       "id": 1,
@@ -1609,6 +1613,10 @@ export const show: T.Show = {
               "type": "effect",
               "effect": 1,
               "on": true
+            },
+            {
+              "type": "tempo",
+              "bpm": 96.0
             },
             {
               "type": "clear",
@@ -1740,7 +1748,8 @@ export const show: T.Show = {
       "arrangement": "Sunday",
       "library": "Christmas",
       "authors": "",
-      "copyright": ""
+      "copyright": "",
+      "bpm": 72.0
     },
     {
       "id": 2,
@@ -1805,7 +1814,8 @@ export const show: T.Show = {
       "arrangement": null,
       "library": "",
       "authors": "John Newton",
-      "copyright": "Public Domain"
+      "copyright": "Public Domain",
+      "bpm": 72.0
     },
     {
       "id": 3,
@@ -1843,7 +1853,8 @@ export const show: T.Show = {
       "arrangement": null,
       "library": "",
       "authors": "",
-      "copyright": ""
+      "copyright": "",
+      "bpm": null
     }
   ],
   "playlist": [
@@ -2508,6 +2519,9 @@ export const show: T.Show = {
         "b": 1.0
       },
       "speed": 0.15,
+      "rate": "fixed",
+      "multiplier": 1.0,
+      "bpm": 128.0,
       "spread": 1.0,
       "level": 1.0
     },
@@ -2527,6 +2541,9 @@ export const show: T.Show = {
         "b": 1.0
       },
       "speed": 0.5,
+      "rate": "free",
+      "multiplier": 1.0,
+      "bpm": 120.0,
       "spread": 1.0,
       "level": 1.0
     },
@@ -2546,6 +2563,9 @@ export const show: T.Show = {
         "b": 1.0
       },
       "speed": 0.2,
+      "rate": "master",
+      "multiplier": 0.5,
+      "bpm": 120.0,
       "spread": 0.5,
       "level": 1.0
     },
@@ -2565,6 +2585,9 @@ export const show: T.Show = {
         "b": 1.0
       },
       "speed": 8.0,
+      "rate": "master",
+      "multiplier": 1.0,
+      "bpm": 120.0,
       "spread": 0.0,
       "level": 1.0
     },
@@ -2584,6 +2607,9 @@ export const show: T.Show = {
         "b": 1.0
       },
       "speed": 0.25,
+      "rate": "master",
+      "multiplier": 1.0,
+      "bpm": 120.0,
       "spread": 1.0,
       "level": 1.0
     },
@@ -2603,6 +2629,9 @@ export const show: T.Show = {
         "b": 1.0
       },
       "speed": 0.25,
+      "rate": "master",
+      "multiplier": 1.0,
+      "bpm": 120.0,
       "spread": 1.0,
       "level": 1.0
     },
@@ -2622,6 +2651,9 @@ export const show: T.Show = {
         "b": 1.0
       },
       "speed": 0.25,
+      "rate": "master",
+      "multiplier": 1.0,
+      "bpm": 120.0,
       "spread": 1.0,
       "level": 1.0
     },
@@ -2641,6 +2673,9 @@ export const show: T.Show = {
         "b": 1.0
       },
       "speed": 0.25,
+      "rate": "master",
+      "multiplier": 1.0,
+      "bpm": 120.0,
       "spread": 1.0,
       "level": 1.0
     },
@@ -2660,6 +2695,9 @@ export const show: T.Show = {
         "b": 1.0
       },
       "speed": 0.25,
+      "rate": "master",
+      "multiplier": 1.0,
+      "bpm": 120.0,
       "spread": 1.0,
       "level": 1.0
     }
@@ -2747,7 +2785,7 @@ export const show: T.Show = {
       {
         "id": 8,
         "kind": {
-          "type": "match_background"
+          "type": "tap_tempo"
         },
         "label": "",
         "color": "",
@@ -2756,7 +2794,7 @@ export const show: T.Show = {
       {
         "id": 9,
         "kind": {
-          "type": "blackout"
+          "type": "match_background"
         },
         "label": "",
         "color": "",
@@ -2765,7 +2803,7 @@ export const show: T.Show = {
       {
         "id": 10,
         "kind": {
-          "type": "release"
+          "type": "blackout"
         },
         "label": "",
         "color": "",
@@ -2774,7 +2812,7 @@ export const show: T.Show = {
       {
         "id": 11,
         "kind": {
-          "type": "grand_master"
+          "type": "release"
         },
         "label": "",
         "color": "",
@@ -2783,8 +2821,7 @@ export const show: T.Show = {
       {
         "id": 12,
         "kind": {
-          "type": "group_master",
-          "group": "Back Wall"
+          "type": "grand_master"
         },
         "label": "",
         "color": "",
@@ -2794,7 +2831,7 @@ export const show: T.Show = {
         "id": 13,
         "kind": {
           "type": "group_master",
-          "group": "Front Wash"
+          "group": "Back Wall"
         },
         "label": "",
         "color": "",
@@ -2804,7 +2841,7 @@ export const show: T.Show = {
         "id": 14,
         "kind": {
           "type": "group_master",
-          "group": "Side Walls"
+          "group": "Front Wash"
         },
         "label": "",
         "color": "",
@@ -2814,7 +2851,7 @@ export const show: T.Show = {
         "id": 15,
         "kind": {
           "type": "group_master",
-          "group": "Movers"
+          "group": "Side Walls"
         },
         "label": "",
         "color": "",
@@ -2824,16 +2861,17 @@ export const show: T.Show = {
         "id": 16,
         "kind": {
           "type": "group_master",
-          "group": "Backlights"
+          "group": "Movers"
         },
         "label": "",
         "color": "",
         "midi": null
       },
       {
-        "id": 116,
+        "id": 17,
         "kind": {
-          "type": "cue_list_go"
+          "type": "group_master",
+          "group": "Backlights"
         },
         "label": "",
         "color": "",
@@ -2842,7 +2880,25 @@ export const show: T.Show = {
       {
         "id": 117,
         "kind": {
+          "type": "cue_list_go"
+        },
+        "label": "",
+        "color": "",
+        "midi": null
+      },
+      {
+        "id": 118,
+        "kind": {
           "type": "cue_list_back"
+        },
+        "label": "",
+        "color": "",
+        "midi": null
+      },
+      {
+        "id": 119,
+        "kind": {
+          "type": "tap_tempo"
         },
         "label": "",
         "color": "",
@@ -3003,7 +3059,12 @@ export const show: T.Show = {
       "kind": "audience",
       "theme": "Worship"
     }
-  ]
+  ],
+  "tempo": {
+    "tap_overrides_song": true,
+    "tap_key": " ",
+    "follow_midi_clock": true
+  }
 };
 
 export const commands: T.Command[] = [
@@ -3236,6 +3297,21 @@ export const commands: T.Command[] = [
       "channel": 1,
       "level": 0.75
     }
+  },
+  {
+    "type": "tap_tempo"
+  },
+  {
+    "type": "set_bpm",
+    "bpm": 120.0
+  },
+  {
+    "type": "scale_bpm",
+    "factor": 0.5
+  },
+  {
+    "type": "midi_clock",
+    "start": true
   },
   {
     "type": "load_show",
@@ -4324,7 +4400,8 @@ export const commands: T.Command[] = [
             }
           },
           "fade_ms": 3000,
-          "source_text": null
+          "source_text": null,
+          "bpm": 140.0
         },
         {
           "id": 2,
@@ -4576,7 +4653,8 @@ export const commands: T.Command[] = [
             }
           },
           "fade_ms": 2000,
-          "source_text": null
+          "source_text": null,
+          "bpm": null
         },
         {
           "id": 3,
@@ -4762,7 +4840,8 @@ export const commands: T.Command[] = [
             }
           },
           "fade_ms": 4000,
-          "source_text": null
+          "source_text": null,
+          "bpm": null
         }
       ],
       "dmx_outputs": [
@@ -4795,7 +4874,8 @@ export const commands: T.Command[] = [
           "arrangement": null,
           "library": "",
           "authors": "",
-          "copyright": ""
+          "copyright": "",
+          "bpm": null
         },
         {
           "id": 1,
@@ -4845,6 +4925,10 @@ export const commands: T.Command[] = [
                   "type": "effect",
                   "effect": 1,
                   "on": true
+                },
+                {
+                  "type": "tempo",
+                  "bpm": 96.0
                 },
                 {
                   "type": "clear",
@@ -4976,7 +5060,8 @@ export const commands: T.Command[] = [
           "arrangement": "Sunday",
           "library": "Christmas",
           "authors": "",
-          "copyright": ""
+          "copyright": "",
+          "bpm": 72.0
         },
         {
           "id": 2,
@@ -5041,7 +5126,8 @@ export const commands: T.Command[] = [
           "arrangement": null,
           "library": "",
           "authors": "John Newton",
-          "copyright": "Public Domain"
+          "copyright": "Public Domain",
+          "bpm": 72.0
         },
         {
           "id": 3,
@@ -5079,7 +5165,8 @@ export const commands: T.Command[] = [
           "arrangement": null,
           "library": "",
           "authors": "",
-          "copyright": ""
+          "copyright": "",
+          "bpm": null
         }
       ],
       "playlist": [
@@ -5744,6 +5831,9 @@ export const commands: T.Command[] = [
             "b": 1.0
           },
           "speed": 0.15,
+          "rate": "fixed",
+          "multiplier": 1.0,
+          "bpm": 128.0,
           "spread": 1.0,
           "level": 1.0
         },
@@ -5763,6 +5853,9 @@ export const commands: T.Command[] = [
             "b": 1.0
           },
           "speed": 0.5,
+          "rate": "free",
+          "multiplier": 1.0,
+          "bpm": 120.0,
           "spread": 1.0,
           "level": 1.0
         },
@@ -5782,6 +5875,9 @@ export const commands: T.Command[] = [
             "b": 1.0
           },
           "speed": 0.2,
+          "rate": "master",
+          "multiplier": 0.5,
+          "bpm": 120.0,
           "spread": 0.5,
           "level": 1.0
         },
@@ -5801,6 +5897,9 @@ export const commands: T.Command[] = [
             "b": 1.0
           },
           "speed": 8.0,
+          "rate": "master",
+          "multiplier": 1.0,
+          "bpm": 120.0,
           "spread": 0.0,
           "level": 1.0
         },
@@ -5820,6 +5919,9 @@ export const commands: T.Command[] = [
             "b": 1.0
           },
           "speed": 0.25,
+          "rate": "master",
+          "multiplier": 1.0,
+          "bpm": 120.0,
           "spread": 1.0,
           "level": 1.0
         },
@@ -5839,6 +5941,9 @@ export const commands: T.Command[] = [
             "b": 1.0
           },
           "speed": 0.25,
+          "rate": "master",
+          "multiplier": 1.0,
+          "bpm": 120.0,
           "spread": 1.0,
           "level": 1.0
         },
@@ -5858,6 +5963,9 @@ export const commands: T.Command[] = [
             "b": 1.0
           },
           "speed": 0.25,
+          "rate": "master",
+          "multiplier": 1.0,
+          "bpm": 120.0,
           "spread": 1.0,
           "level": 1.0
         },
@@ -5877,6 +5985,9 @@ export const commands: T.Command[] = [
             "b": 1.0
           },
           "speed": 0.25,
+          "rate": "master",
+          "multiplier": 1.0,
+          "bpm": 120.0,
           "spread": 1.0,
           "level": 1.0
         },
@@ -5896,6 +6007,9 @@ export const commands: T.Command[] = [
             "b": 1.0
           },
           "speed": 0.25,
+          "rate": "master",
+          "multiplier": 1.0,
+          "bpm": 120.0,
           "spread": 1.0,
           "level": 1.0
         }
@@ -5983,7 +6097,7 @@ export const commands: T.Command[] = [
           {
             "id": 8,
             "kind": {
-              "type": "match_background"
+              "type": "tap_tempo"
             },
             "label": "",
             "color": "",
@@ -5992,7 +6106,7 @@ export const commands: T.Command[] = [
           {
             "id": 9,
             "kind": {
-              "type": "blackout"
+              "type": "match_background"
             },
             "label": "",
             "color": "",
@@ -6001,7 +6115,7 @@ export const commands: T.Command[] = [
           {
             "id": 10,
             "kind": {
-              "type": "release"
+              "type": "blackout"
             },
             "label": "",
             "color": "",
@@ -6010,7 +6124,7 @@ export const commands: T.Command[] = [
           {
             "id": 11,
             "kind": {
-              "type": "grand_master"
+              "type": "release"
             },
             "label": "",
             "color": "",
@@ -6019,8 +6133,7 @@ export const commands: T.Command[] = [
           {
             "id": 12,
             "kind": {
-              "type": "group_master",
-              "group": "Back Wall"
+              "type": "grand_master"
             },
             "label": "",
             "color": "",
@@ -6030,7 +6143,7 @@ export const commands: T.Command[] = [
             "id": 13,
             "kind": {
               "type": "group_master",
-              "group": "Front Wash"
+              "group": "Back Wall"
             },
             "label": "",
             "color": "",
@@ -6040,7 +6153,7 @@ export const commands: T.Command[] = [
             "id": 14,
             "kind": {
               "type": "group_master",
-              "group": "Side Walls"
+              "group": "Front Wash"
             },
             "label": "",
             "color": "",
@@ -6050,7 +6163,7 @@ export const commands: T.Command[] = [
             "id": 15,
             "kind": {
               "type": "group_master",
-              "group": "Movers"
+              "group": "Side Walls"
             },
             "label": "",
             "color": "",
@@ -6060,16 +6173,17 @@ export const commands: T.Command[] = [
             "id": 16,
             "kind": {
               "type": "group_master",
-              "group": "Backlights"
+              "group": "Movers"
             },
             "label": "",
             "color": "",
             "midi": null
           },
           {
-            "id": 116,
+            "id": 17,
             "kind": {
-              "type": "cue_list_go"
+              "type": "group_master",
+              "group": "Backlights"
             },
             "label": "",
             "color": "",
@@ -6078,7 +6192,25 @@ export const commands: T.Command[] = [
           {
             "id": 117,
             "kind": {
+              "type": "cue_list_go"
+            },
+            "label": "",
+            "color": "",
+            "midi": null
+          },
+          {
+            "id": 118,
+            "kind": {
               "type": "cue_list_back"
+            },
+            "label": "",
+            "color": "",
+            "midi": null
+          },
+          {
+            "id": 119,
+            "kind": {
+              "type": "tap_tempo"
             },
             "label": "",
             "color": "",
@@ -6239,7 +6371,12 @@ export const commands: T.Command[] = [
           "kind": "audience",
           "theme": "Worship"
         }
-      ]
+      ],
+      "tempo": {
+        "tap_overrides_song": true,
+        "tap_key": " ",
+        "follow_midi_clock": true
+      }
     }
   },
   {
@@ -7329,7 +7466,8 @@ export const commands: T.Command[] = [
             }
           },
           "fade_ms": 3000,
-          "source_text": null
+          "source_text": null,
+          "bpm": 140.0
         },
         {
           "id": 2,
@@ -7581,7 +7719,8 @@ export const commands: T.Command[] = [
             }
           },
           "fade_ms": 2000,
-          "source_text": null
+          "source_text": null,
+          "bpm": null
         },
         {
           "id": 3,
@@ -7767,7 +7906,8 @@ export const commands: T.Command[] = [
             }
           },
           "fade_ms": 4000,
-          "source_text": null
+          "source_text": null,
+          "bpm": null
         }
       ],
       "dmx_outputs": [
@@ -7800,7 +7940,8 @@ export const commands: T.Command[] = [
           "arrangement": null,
           "library": "",
           "authors": "",
-          "copyright": ""
+          "copyright": "",
+          "bpm": null
         },
         {
           "id": 1,
@@ -7850,6 +7991,10 @@ export const commands: T.Command[] = [
                   "type": "effect",
                   "effect": 1,
                   "on": true
+                },
+                {
+                  "type": "tempo",
+                  "bpm": 96.0
                 },
                 {
                   "type": "clear",
@@ -7981,7 +8126,8 @@ export const commands: T.Command[] = [
           "arrangement": "Sunday",
           "library": "Christmas",
           "authors": "",
-          "copyright": ""
+          "copyright": "",
+          "bpm": 72.0
         },
         {
           "id": 2,
@@ -8046,7 +8192,8 @@ export const commands: T.Command[] = [
           "arrangement": null,
           "library": "",
           "authors": "John Newton",
-          "copyright": "Public Domain"
+          "copyright": "Public Domain",
+          "bpm": 72.0
         },
         {
           "id": 3,
@@ -8084,7 +8231,8 @@ export const commands: T.Command[] = [
           "arrangement": null,
           "library": "",
           "authors": "",
-          "copyright": ""
+          "copyright": "",
+          "bpm": null
         }
       ],
       "playlist": [
@@ -8749,6 +8897,9 @@ export const commands: T.Command[] = [
             "b": 1.0
           },
           "speed": 0.15,
+          "rate": "fixed",
+          "multiplier": 1.0,
+          "bpm": 128.0,
           "spread": 1.0,
           "level": 1.0
         },
@@ -8768,6 +8919,9 @@ export const commands: T.Command[] = [
             "b": 1.0
           },
           "speed": 0.5,
+          "rate": "free",
+          "multiplier": 1.0,
+          "bpm": 120.0,
           "spread": 1.0,
           "level": 1.0
         },
@@ -8787,6 +8941,9 @@ export const commands: T.Command[] = [
             "b": 1.0
           },
           "speed": 0.2,
+          "rate": "master",
+          "multiplier": 0.5,
+          "bpm": 120.0,
           "spread": 0.5,
           "level": 1.0
         },
@@ -8806,6 +8963,9 @@ export const commands: T.Command[] = [
             "b": 1.0
           },
           "speed": 8.0,
+          "rate": "master",
+          "multiplier": 1.0,
+          "bpm": 120.0,
           "spread": 0.0,
           "level": 1.0
         },
@@ -8825,6 +8985,9 @@ export const commands: T.Command[] = [
             "b": 1.0
           },
           "speed": 0.25,
+          "rate": "master",
+          "multiplier": 1.0,
+          "bpm": 120.0,
           "spread": 1.0,
           "level": 1.0
         },
@@ -8844,6 +9007,9 @@ export const commands: T.Command[] = [
             "b": 1.0
           },
           "speed": 0.25,
+          "rate": "master",
+          "multiplier": 1.0,
+          "bpm": 120.0,
           "spread": 1.0,
           "level": 1.0
         },
@@ -8863,6 +9029,9 @@ export const commands: T.Command[] = [
             "b": 1.0
           },
           "speed": 0.25,
+          "rate": "master",
+          "multiplier": 1.0,
+          "bpm": 120.0,
           "spread": 1.0,
           "level": 1.0
         },
@@ -8882,6 +9051,9 @@ export const commands: T.Command[] = [
             "b": 1.0
           },
           "speed": 0.25,
+          "rate": "master",
+          "multiplier": 1.0,
+          "bpm": 120.0,
           "spread": 1.0,
           "level": 1.0
         },
@@ -8901,6 +9073,9 @@ export const commands: T.Command[] = [
             "b": 1.0
           },
           "speed": 0.25,
+          "rate": "master",
+          "multiplier": 1.0,
+          "bpm": 120.0,
           "spread": 1.0,
           "level": 1.0
         }
@@ -8988,7 +9163,7 @@ export const commands: T.Command[] = [
           {
             "id": 8,
             "kind": {
-              "type": "match_background"
+              "type": "tap_tempo"
             },
             "label": "",
             "color": "",
@@ -8997,7 +9172,7 @@ export const commands: T.Command[] = [
           {
             "id": 9,
             "kind": {
-              "type": "blackout"
+              "type": "match_background"
             },
             "label": "",
             "color": "",
@@ -9006,7 +9181,7 @@ export const commands: T.Command[] = [
           {
             "id": 10,
             "kind": {
-              "type": "release"
+              "type": "blackout"
             },
             "label": "",
             "color": "",
@@ -9015,7 +9190,7 @@ export const commands: T.Command[] = [
           {
             "id": 11,
             "kind": {
-              "type": "grand_master"
+              "type": "release"
             },
             "label": "",
             "color": "",
@@ -9024,8 +9199,7 @@ export const commands: T.Command[] = [
           {
             "id": 12,
             "kind": {
-              "type": "group_master",
-              "group": "Back Wall"
+              "type": "grand_master"
             },
             "label": "",
             "color": "",
@@ -9035,7 +9209,7 @@ export const commands: T.Command[] = [
             "id": 13,
             "kind": {
               "type": "group_master",
-              "group": "Front Wash"
+              "group": "Back Wall"
             },
             "label": "",
             "color": "",
@@ -9045,7 +9219,7 @@ export const commands: T.Command[] = [
             "id": 14,
             "kind": {
               "type": "group_master",
-              "group": "Side Walls"
+              "group": "Front Wash"
             },
             "label": "",
             "color": "",
@@ -9055,7 +9229,7 @@ export const commands: T.Command[] = [
             "id": 15,
             "kind": {
               "type": "group_master",
-              "group": "Movers"
+              "group": "Side Walls"
             },
             "label": "",
             "color": "",
@@ -9065,16 +9239,17 @@ export const commands: T.Command[] = [
             "id": 16,
             "kind": {
               "type": "group_master",
-              "group": "Backlights"
+              "group": "Movers"
             },
             "label": "",
             "color": "",
             "midi": null
           },
           {
-            "id": 116,
+            "id": 17,
             "kind": {
-              "type": "cue_list_go"
+              "type": "group_master",
+              "group": "Backlights"
             },
             "label": "",
             "color": "",
@@ -9083,7 +9258,25 @@ export const commands: T.Command[] = [
           {
             "id": 117,
             "kind": {
+              "type": "cue_list_go"
+            },
+            "label": "",
+            "color": "",
+            "midi": null
+          },
+          {
+            "id": 118,
+            "kind": {
               "type": "cue_list_back"
+            },
+            "label": "",
+            "color": "",
+            "midi": null
+          },
+          {
+            "id": 119,
+            "kind": {
+              "type": "tap_tempo"
             },
             "label": "",
             "color": "",
@@ -9244,7 +9437,12 @@ export const commands: T.Command[] = [
           "kind": "audience",
           "theme": "Worship"
         }
-      ]
+      ],
+      "tempo": {
+        "tap_overrides_song": true,
+        "tap_key": " ",
+        "follow_midi_clock": true
+      }
     }
   }
 ];
@@ -9252,6 +9450,42 @@ export const commands: T.Command[] = [
 export const events: T.EngineEvent[] = [
   {
     "type": "show_changed"
+  },
+  {
+    "type": "tempo_changed",
+    "bpm": 128.0,
+    "beat_phase": 0.25,
+    "source": "tap"
+  },
+  {
+    "type": "tempo_changed",
+    "bpm": 72.0,
+    "beat_phase": 0.0,
+    "source": "song"
+  },
+  {
+    "type": "tempo_changed",
+    "bpm": 140.0,
+    "beat_phase": 0.0,
+    "source": "cue"
+  },
+  {
+    "type": "tempo_changed",
+    "bpm": 96.0,
+    "beat_phase": 0.0,
+    "source": "action"
+  },
+  {
+    "type": "tempo_changed",
+    "bpm": 120.0,
+    "beat_phase": 0.0,
+    "source": "manual"
+  },
+  {
+    "type": "tempo_changed",
+    "bpm": 124.0,
+    "beat_phase": 0.0,
+    "source": "midi_clock"
   },
   {
     "type": "layers_changed",
@@ -9924,7 +10158,10 @@ export const engineStatus: T.EngineStatus = {
     }
   ],
   "blackout": false,
-  "cue_list_entry": 10
+  "cue_list_entry": 10,
+  "bpm": 120.0,
+  "beat_phase": 0.5,
+  "tempo_source": "manual"
 };
 
 export const followStatus: T.FollowStatus = {
@@ -10048,7 +10285,8 @@ export const importedSongs: T.ImportedSong[] = [
       "arrangement": null,
       "library": "",
       "authors": "",
-      "copyright": ""
+      "copyright": "",
+      "bpm": null
     },
     "error": null
   },
@@ -10106,7 +10344,8 @@ export const pcoPlan: T.PcoPlanImport = {
       "lyrics": "Verse 1\nx",
       "sequence": [
         "Verse 1"
-      ]
+      ],
+      "bpm": 72.0
     },
     {
       "kind": "header",
@@ -10119,7 +10358,8 @@ export const pcoPlan: T.PcoPlanImport = {
       "lyrics": "Verse 1\nx",
       "sequence": [
         "Verse 1"
-      ]
+      ],
+      "bpm": 72.0
     },
     {
       "kind": "item",
@@ -10132,7 +10372,8 @@ export const pcoPlan: T.PcoPlanImport = {
       "lyrics": "Verse 1\nx",
       "sequence": [
         "Verse 1"
-      ]
+      ],
+      "bpm": 72.0
     },
     {
       "kind": "media",
@@ -10145,7 +10386,8 @@ export const pcoPlan: T.PcoPlanImport = {
       "lyrics": "Verse 1\nx",
       "sequence": [
         "Verse 1"
-      ]
+      ],
+      "bpm": 72.0
     }
   ]
 };

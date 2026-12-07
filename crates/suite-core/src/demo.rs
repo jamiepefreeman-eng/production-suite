@@ -239,9 +239,9 @@ pub fn demo_show() -> Show {
         st.tilt = Some(v.tilt);
     }
     let cues = vec![
-        Cue { id: 1, name: "Walk-in".into(), look: look(&[(&curtains, 0.6, blue), (&sides, 0.5, blue), (&fronts, 0.4, warm)]), fade_ms: 3000, source_text: None },
-        Cue { id: 2, name: "Worship — Full".into(), look: worship, fade_ms: 2000, source_text: None },
-        Cue { id: 3, name: "Sermon".into(), look: look(&[(&fronts, 0.9, warm), (&curtains, 0.2, blue), (&sides, 0.2, blue)]), fade_ms: 4000, source_text: None },
+        Cue { id: 1, name: "Walk-in".into(), look: look(&[(&curtains, 0.6, blue), (&sides, 0.5, blue), (&fronts, 0.4, warm)]), fade_ms: 3000, source_text: None, bpm: None },
+        Cue { id: 2, name: "Worship — Full".into(), look: worship, fade_ms: 2000, source_text: None, bpm: None },
+        Cue { id: 3, name: "Sermon".into(), look: look(&[(&fronts, 0.9, warm), (&curtains, 0.2, blue), (&sides, 0.2, blue)]), fade_ms: 4000, source_text: None, bpm: None },
     ];
 
     // Presenter content (public-domain text only).
@@ -257,6 +257,7 @@ pub fn demo_show() -> Show {
         library: String::new(),
         authors: String::new(),
         copyright: String::new(),
+        bpm: None,
         slides: vec![
             Slide {
                 id: 1,
@@ -280,6 +281,7 @@ pub fn demo_show() -> Show {
     );
     grace.ccli = Some("22025".into());
     grace.theme = "Worship".into();
+    grace.bpm = Some(72.0);
     grace.arrangements = vec![Arrangement { name: "Sunday".into(), sequence: vec!["Verse 1".into(), "Verse 2".into(), "Verse 1".into()] }];
     let main_show = Presentation {
         id: 10,
@@ -294,6 +296,7 @@ pub fn demo_show() -> Show {
         library: String::new(),
         authors: String::new(),
         copyright: String::new(),
+        bpm: None,
     };
     if let Some(first) = grace.slides.first_mut() {
         first.triggers.push(SlideTrigger::LightingCue { cue: 2 });
@@ -310,6 +313,7 @@ pub fn demo_show() -> Show {
         library: String::new(),
         authors: String::new(),
         copyright: String::new(),
+        bpm: None,
         slides: vec![Slide {
             id: 1,
             label: "John 3:16".into(),
@@ -449,6 +453,7 @@ pub fn demo_show() -> Show {
         midi_triggers: vec![],
         cue_list: vec![],
         screens: crate::show::ScreenOutput::defaults(),
+        tempo: Default::default(),
     };
     show.effects = demo_effects();
     show.show_page = crate::show::ShowPage::generate(&show);

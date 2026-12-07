@@ -1101,6 +1101,7 @@ function CueStrip({
             <div className="lk-cue-meta">
               <span>{(c.fade_ms / 1000).toFixed(1)}s</span>
               <span>{Object.keys(c.look.fixtures).length} lights</span>
+              <CueBpm cue={c.id} bpm={c.bpm ?? null} />
             </div>
             <button
               className="icon lk-cue-del"
@@ -1421,5 +1422,47 @@ function SetupInspector({ show, sel }: { show: Show; sel: number[] }) {
         </>
       )}
     </aside>
+  );
+}
+
+/** "♩ 72" on a cue tile: firing the cue sets the master tempo. Click to edit (empty = none). */
+function CueBpm({ cue, bpm }: { cue: number; bpm: number | null }) {
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState("");
+  const commit = () => {
+    setEditing(false);
+    const v = Number(text);
+    const next = text.trim() === "" || !Number.isFinite(v) || v <= 0 ? null : Math.min(300, Math.max(20, v));
+    if (next !== bpm) void updateShow((d) => void d.cues.filter((c) => c.id === cue).forEach((c) => (c.bpm = next)));
+  };
+  if (editing)
+    return (
+      <input
+        className="cue-bpm-edit"
+        type="number"
+        autoFocus
+        placeholder="BPM"
+        value={text}
+        onClick={(e) => e.stopPropagation()}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") commit();
+          if (e.key === "Escape") setEditing(false);
+        }}
+      />
+    );
+  return (
+    <span
+      className={`cue-bpm ${bpm ? "set" : ""}`}
+      title={bpm ? `Sets the tempo to ${bpm} BPM — click to change` : "Give this cue a tempo (BPM)"}
+      onClick={(e) => {
+        e.stopPropagation();
+        setText(bpm ? String(bpm) : "");
+        setEditing(true);
+      }}
+    >
+      ♩{bpm ? ` ${bpm}` : ""}
+    </span>
   );
 }

@@ -5,7 +5,7 @@
 import { useState } from "react";
 import { confirmDialog } from "../../shared/bridge";
 import { send, updateShow, useEngine } from "../../shared/store";
-import type { Effect, EffectKind, Rgb, Show } from "../../shared/types";
+import type { Effect, EffectKind, EffectRate, Rgb, Show } from "../../shared/types";
 
 const KINDS: [EffectKind, string, string][] = [
   [
@@ -47,6 +47,17 @@ export function effectSwatch(e: Effect) {
       : toHex(e.color);
 }
 
+/** ×1 = one cycle per bar (4 beats). */
+const MULTIPLIERS: [number, string][] = [
+  [0.125, "÷8 (8 bars)"],
+  [0.25, "÷4 (4 bars)"],
+  [0.5, "÷2 (2 bars)"],
+  [1, "×1 (1 bar)"],
+  [2, "×2 (½ bar)"],
+  [4, "×4 (1 beat)"],
+  [8, "×8 (½ beat)"],
+];
+
 export default function EffectTiles({
   show,
   sel,
@@ -74,6 +85,9 @@ export default function EffectTiles({
       color: { r: 1, g: 0, b: 0 },
       color2: { r: 0, g: 0, b: 1 },
       speed: 0.25,
+      rate: "master",
+      multiplier: 1,
+      bpm: 120,
       spread: 1,
       level: 1,
     };
@@ -234,29 +248,50 @@ function EffectEditor({
           </div>
         )}
         <label>
-          Speed{" "}
-          <b>
-            {e.speed >= 1
-              ? `${e.speed.toFixed(1)} per second`
-              : `${Math.round(e.speed * 60)} per minute`}
-          </b>
+          Speed <small className="muted">— follows the master tempo unless you pick a fixed BPM or free</small>
         </label>
-        {/* Log scale: 1 per minute … 20 per second. */}
-        <input
-          type="range"
-          min={0}
-          max={1}
-          step={0.001}
-          value={Math.log(e.speed / (1 / 60)) / Math.log(20 * 60)}
-          onChange={(ev) =>
-            void set({
-              speed:
-                Math.round(
-                  (1 / 60) * Math.pow(20 * 60, Number(ev.target.value)) * 1000,
-                ) / 1000,
-            })
-          }
-        />
+        <div className="effect-rate">
+          <select value={e.rate ?? "master"} onChange={(ev) => void set({ rate: ev.target.value as EffectRate })}>
+            <option value="master">Master tempo</option>
+            <option value="fixed">Fixed BPM</option>
+            <option value="free">Free (seconds)</option>
+          </select>
+          {(e.rate ?? "master") !== "free" && (
+            <select value={String(e.multiplier ?? 1)} onChange={(ev) => void set({ multiplier: Number(ev.target.value) })} title="How fast against the tempo: ×1 = one cycle per bar (4 beats)">
+              {MULTIPLIERS.map(([v, l]) => (
+                <option key={v} value={String(v)}>
+                  {l}
+                </option>
+              ))}
+            </select>
+          )}
+          {e.rate === "fixed" && (
+            <>
+              <input type="number" min={20} max={300} step={1} value={e.bpm ?? 120} onChange={(ev) => void set({ bpm: Math.min(300, Math.max(20, Number(ev.target.value) || 120)) })} />
+              <span className="muted">BPM</span>
+            </>
+          )}
+        </div>
+        {e.rate === "free" && (
+          <>
+            <label>
+              <b>{(1 / Math.max(0.001, e.speed)).toFixed(e.speed > 1 ? 2 : 1)} s</b> per cycle
+            </label>
+            {/* Log scale: 1 per minute … 20 per second. */}
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.001}
+              value={Math.log(e.speed / (1 / 60)) / Math.log(20 * 60)}
+              onChange={(ev) =>
+                void set({
+                  speed: Math.round((1 / 60) * Math.pow(20 * 60, Number(ev.target.value)) * 1000) / 1000,
+                })
+              }
+            />
+          </>
+        )}
         <label>
           Spread <b>{Math.round(e.spread * 100)}%</b>{" "}
           <small className="muted">

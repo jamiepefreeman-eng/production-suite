@@ -98,6 +98,7 @@ pub fn parse_lyrics(id: u32, title: &str, text: &str, max_lines: usize) -> Prese
         library: String::new(),
         authors: String::new(),
         copyright: String::new(),
+        bpm: None,
     }
 }
 

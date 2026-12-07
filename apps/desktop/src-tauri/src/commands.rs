@@ -36,11 +36,19 @@ pub struct EngineStatus {
     pub group_levels: Vec<suite_core::engine::GroupLevel>,
     pub blackout: bool,
     pub cue_list_entry: Option<u32>,
+    /// Master tempo; `beat_phase` 0..1 = where in the beat we are right now (for the tempo light).
+    pub bpm: f32,
+    pub beat_phase: f32,
+    pub tempo_source: suite_core::engine::TempoSource,
 }
 
 #[tauri::command]
 pub fn engine_status(state: S<'_>) -> EngineStatus {
-    let e = state.engine.lock().unwrap();
+    let mut e = state.engine.lock().unwrap();
+    let (bpm, beat_phase, tempo_source) = match e.tempo_event(std::time::Instant::now()) {
+        suite_core::engine::Event::TempoChanged { bpm, beat_phase, source } => (bpm, beat_phase, source),
+        _ => unreachable!("tempo_event always returns TempoChanged"),
+    };
     EngineStatus {
         active_cue: e.active_cue(),
         live_slide: e.live_slide(),
@@ -52,6 +60,9 @@ pub fn engine_status(state: S<'_>) -> EngineStatus {
         group_levels: e.group_levels(),
         blackout: e.blackout(),
         cue_list_entry: e.cue_list_entry(),
+        bpm,
+        beat_phase,
+        tempo_source,
     }
 }
 

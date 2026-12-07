@@ -3,7 +3,7 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import { api, on } from "./bridge";
-import type { EngineEvent, GroupLevel, Layers, Look, MidiMessage, Show } from "./types";
+import type { EngineEvent, GroupLevel, Layers, Look, MidiMessage, Show, TempoSource } from "./types";
 
 export interface LiveSlide { presentation: number; slide: number; title: string; label: string; text: string }
 export interface LogEntry { t: number; level: "info" | "warn"; message: string }
@@ -25,6 +25,8 @@ export interface EngineView {
   cueListEntry: number | null;
   /** Last MIDI message heard (for "MIDI learn"), with a counter so repeats still register. */
   lastMidi: { message: MidiMessage; n: number } | null;
+  /** Master tempo. `beatAt` = a performance.now() time that was on a beat (drives the tempo light). */
+  tempo: { bpm: number; source: TempoSource; beatAt: number };
 }
 
 let state: EngineView = {
@@ -42,7 +44,13 @@ let state: EngineView = {
   groupLevels: [],
   cueListEntry: null,
   lastMidi: null,
+  tempo: { bpm: 120, source: "manual", beatAt: 0 },
 };
+const tempoFrom = (bpm: number, beatPhase: number, source: TempoSource) => ({
+  bpm,
+  source,
+  beatAt: performance.now() - beatPhase * (60000 / Math.max(1, bpm)),
+});
 const listeners = new Set<() => void>();
 const set = (patch: Partial<EngineView>) => {
   state = { ...state, ...patch };
@@ -112,6 +120,9 @@ function handle(ev: EngineEvent) {
     case "effects_changed":
       set({ activeEffects: ev.active });
       break;
+    case "tempo_changed":
+      set({ tempo: tempoFrom(ev.bpm, ev.beat_phase, ev.source) });
+      break;
     case "cue_list_changed":
       set({ cueListEntry: ev.entry });
       break;
@@ -155,6 +166,7 @@ function start() {
         groupLevels: s.group_levels ?? [],
         blackout: s.blackout ?? false,
         cueListEntry: s.cue_list_entry ?? null,
+        ...(s.bpm ? { tempo: tempoFrom(s.bpm, s.beat_phase ?? 0, s.tempo_source ?? "manual") } : {}),
       });
     })
     .catch(() => {});

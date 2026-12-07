@@ -29,6 +29,25 @@ impl EffectKind {
     pub const ALL: [EffectKind; 5] = [EffectKind::Rainbow, EffectKind::Chase, EffectKind::Pulse, EffectKind::Strobe, EffectKind::TwoColour];
 }
 
+/// What sets an effect's speed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
+pub enum EffectRate {
+    /// The master tempo × `multiplier` (tap tempo, song BPM…). One cycle = one bar (4 beats) at ×1.
+    #[default]
+    Master,
+    /// Its own BPM (`bpm` × `multiplier`), whatever the master tempo is.
+    Fixed,
+    /// Not tied to a tempo: `speed` cycles per second.
+    Free,
+}
+
+/// Multipliers offered in the UI (1/8 … 8).
+pub const MULTIPLIERS: [f32; 7] = [0.125, 0.25, 0.5, 1.0, 2.0, 4.0, 8.0];
+/// Beats in one effect cycle at ×1 (a bar of 4/4).
+pub const BEATS_PER_CYCLE: f64 = 4.0;
+
 #[derive(Debug, Clone, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(default))]
@@ -40,8 +59,13 @@ pub struct Effect {
     pub group: String,
     pub color: Rgb,
     pub color2: Rgb,
-    /// Cycles per second.
+    /// Cycles per second (used when `rate` is Free).
     pub speed: f32,
+    pub rate: EffectRate,
+    /// ×1/8 … ×8 on the master / fixed tempo (1 = one cycle per bar).
+    pub multiplier: f32,
+    /// Tempo when `rate` is Fixed.
+    pub bpm: f32,
     /// 0 = all lights together, 1 = spread over one full cycle left to right.
     pub spread: f32,
     /// Brightness 0..1.
@@ -58,6 +82,9 @@ impl Default for Effect {
             color: Rgb::new(1.0, 0.0, 0.0),
             color2: Rgb::new(0.0, 0.0, 1.0),
             speed: 0.25,
+            rate: EffectRate::Master,
+            multiplier: 1.0,
+            bpm: 120.0,
             spread: 1.0,
             level: 1.0,
         }
@@ -91,11 +118,24 @@ pub fn effect_fixtures(show: &Show, e: &Effect) -> Vec<u32> {
     fx.into_iter().map(|(id, _)| id).collect()
 }
 
-/// Write the effect's look at `t` seconds into `look` (overrides colour and intensity).
-pub fn apply(show: &Show, e: &Effect, t: f32, look: &mut Look) {
+/// How many cycles the effect has run at time `t` (seconds since start), from its rate:
+/// the master tempo, its own fixed BPM, or free-running.
+pub fn cycles(e: &Effect, clock: &super::tempo::TempoClock, t: f64) -> f64 {
+    let m = if e.multiplier.is_finite() && e.multiplier > 0.0 { e.multiplier as f64 } else { 1.0 };
+    match e.rate {
+        EffectRate::Master => clock.beat_at(t) * m / BEATS_PER_CYCLE,
+        EffectRate::Fixed => t * super::tempo::clamp_bpm(e.bpm) as f64 / 60.0 * m / BEATS_PER_CYCLE,
+        EffectRate::Free => t * e.speed.max(0.0) as f64,
+    }
+}
+
+/// Write the effect's look `cycles` cycles in (see [`cycles`]) into `look`
+/// (overrides colour and intensity).
+pub fn apply(show: &Show, e: &Effect, cycles: f64, look: &mut Look) {
     let ids = effect_fixtures(show, e);
     let n = ids.len().max(1) as f32;
-    let cycle = t * e.speed.max(0.0);
+    // Only the fraction matters; keep f32 precision by dropping whole cycles first.
+    let cycle = cycles.rem_euclid(1.0) as f32;
     for (i, id) in ids.iter().enumerate() {
         let pos = i as f32 / n; // 0..1 left to right
         let phase = (cycle - pos * e.spread).rem_euclid(1.0);
@@ -138,8 +178,36 @@ mod tests {
         assert_eq!(lit, 1);
         // Half a cycle later another light leads.
         let mut later = Look::default();
-        apply(&show, &e, 0.5 / e.speed, &mut later);
+        apply(&show, &e, 0.5, &mut later);
         assert_ne!(look, later);
+    }
+
+    #[test]
+    fn speed_follows_master_tempo_fixed_or_free() {
+        use super::super::tempo::TempoClock;
+        let mut clock = TempoClock::new(120.0); // 2 beats a second
+        let mut e = Effect::default();
+        assert_eq!(e.rate, EffectRate::Master);
+        assert!((cycles(&e, &clock, 2.0) - 1.0).abs() < 1e-9, "one bar = 4 beats = 2 s at 120");
+        e.multiplier = 2.0;
+        assert!((cycles(&e, &clock, 2.0) - 2.0).abs() < 1e-9);
+        e.multiplier = 0.125;
+        assert!((cycles(&e, &clock, 16.0) - 1.0).abs() < 1e-9);
+        // Tap a new tempo: master effects follow, a fixed-BPM one doesn't.
+        clock.set_bpm(60.0, 2.0);
+        e.multiplier = 1.0;
+        let before = cycles(&e, &clock, 2.0);
+        assert!((cycles(&e, &clock, 6.0) - before - 1.0).abs() < 1e-9, "60 BPM: a bar takes 4 s");
+        e.rate = EffectRate::Fixed;
+        e.bpm = 120.0;
+        assert!((cycles(&e, &clock, 2.0) - 1.0).abs() < 1e-9);
+        e.rate = EffectRate::Free;
+        e.speed = 0.5;
+        assert!((cycles(&e, &clock, 4.0) - 2.0).abs() < 1e-9);
+        // Nonsense multipliers fall back to ×1.
+        e.rate = EffectRate::Master;
+        e.multiplier = 0.0;
+        assert!((cycles(&e, &clock, 6.0) - before - 1.0).abs() < 1e-9);
     }
 
     #[test]

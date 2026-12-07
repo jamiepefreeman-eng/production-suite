@@ -148,6 +148,27 @@ pub struct Show {
     /// Presenter outputs (projector, TV, stage display, stream), each with its own theme.
     /// Empty in old show files: the app uses `ScreenOutput::defaults()`.
     pub screens: Vec<ScreenOutput>,
+    /// Tap tempo / song BPM behaviour.
+    pub tempo: TempoSettings,
+}
+
+/// How the master tempo is driven (the tempo itself is live state in the engine).
+#[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(default))]
+pub struct TempoSettings {
+    /// Once you tap, songs going live don't change the tempo.
+    pub tap_overrides_song: bool,
+    /// Keyboard key for TAP ("t"); empty = no key.
+    pub tap_key: String,
+    /// Follow MIDI clock from a playback app / drum machine on a connected MIDI input.
+    pub follow_midi_clock: bool,
+}
+
+impl Default for TempoSettings {
+    fn default() -> Self {
+        Self { tap_overrides_song: false, tap_key: "t".into(), follow_midi_clock: false }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -281,6 +302,8 @@ pub enum ShowItemKind {
     CueListGo,
     /// Button: previous cue in the cue list.
     CueListBack,
+    /// Button: tap tempo (MIDI-learn it to a pad or footswitch).
+    TapTempo,
 }
 
 impl ShowItemKind {
@@ -318,7 +341,7 @@ impl ShowPage {
     pub fn generate(show: &Show) -> ShowPage {
         let mut kinds: Vec<ShowItemKind> = show.cues.iter().map(|c| ShowItemKind::Cue { cue: c.id }).collect();
         kinds.extend(show.effects.iter().map(|e| ShowItemKind::Effect { effect: e.id }));
-        kinds.extend([ShowItemKind::MatchBackground, ShowItemKind::Blackout, ShowItemKind::Release, ShowItemKind::GrandMaster]);
+        kinds.extend([ShowItemKind::TapTempo, ShowItemKind::MatchBackground, ShowItemKind::Blackout, ShowItemKind::Release, ShowItemKind::GrandMaster]);
         kinds.extend(show.groups.iter().map(|g| ShowItemKind::GroupMaster { group: g.name.clone() }));
         ShowPage {
             items: kinds

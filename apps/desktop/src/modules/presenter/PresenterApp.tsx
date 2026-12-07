@@ -1344,6 +1344,7 @@ function EditPresentation({ p, show }: { p: Presentation; show: Show }) {
           value={p.ccli ?? ""}
           onChange={(e) => void set({ ccli: e.target.value || null })}
         />
+        <SongBpm bpm={p.bpm ?? null} onChange={(bpm) => void set({ bpm })} />
       </header>
       <datalist id="slide-labels">
         {[
@@ -1871,5 +1872,33 @@ function ImportSong({
         </div>
       </div>
     </div>
+  );
+}
+
+/** Song tempo box: empty = no tempo. Keeps what you type while focused (decimal points). */
+function SongBpm({ bpm, onChange }: { bpm: number | null; onChange: (bpm: number | null) => void }) {
+  const [text, setText] = useState(bpm == null ? "" : String(bpm));
+  const [focused, setFocused] = useState(false);
+  useEffect(() => {
+    if (!focused) setText(bpm == null ? "" : String(bpm));
+  }, [bpm, focused]);
+  return (
+    <input
+      className="bpm-input"
+      type="number"
+      min={20}
+      max={300}
+      step={1}
+      placeholder="BPM"
+      title="Song tempo: when this song goes live the lighting effects follow it (unless “tap overrides song” is on)"
+      value={text}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
+      onChange={(e) => {
+        setText(e.target.value);
+        const v = Number(e.target.value);
+        onChange(e.target.value.trim() === "" || !Number.isFinite(v) || v <= 0 ? null : Math.min(300, Math.max(20, v)));
+      }}
+    />
   );
 }

@@ -196,6 +196,23 @@ dark rounded square (`npx tauri icon <1024px png>`); `public/brand/mark.png` is 
   EQ Q runs backwards 10→0.3) or int enums (EQ type 0..5, ratio index 0..11). Sending an address with no
   args queries it; replies come back through `MixerProfile::decode` as `MixerFeedback.update`.
 
+## Tempo (v0.18.0)
+
+* `suite_core::lighting::tempo::TempoClock` (tested): continuous beat count (`beat_at`, `phase`, `beat_phase`); `set_bpm` never
+  makes effects jump; `tap` averages the last 8 intervals, resets after a 2 s gap, puts the beat on the tap; `midi_tick` (24 ppqn,
+  2-beat window, reports changes ≥ 0.5 BPM) / `midi_start`. BPM clamped 20..300.
+* Engine: `Command::TapTempo | SetBpm | ScaleBpm | MidiClock`, `Event::TempoChanged {bpm, beat_phase, source}`
+  (`TempoSource` tap/manual/song/cue/action/midi_clock). Sources: `Presentation.bpm` when a DIFFERENT song goes live (skipped
+  when `Show.tempo.tap_overrides_song` and the tempo was tapped / MIDI clock), `Cue.bpm`, `SlideTrigger::Tempo` (slides, macros,
+  media cues, MIDI triggers), Show-page `TapTempo` item. MIDI clock only when `Show.tempo.follow_midi_clock`; `midi_link`
+  sends 0xF8/0xFA as `MidiClock` (never `MidiReceived`). MIDI clock OUT is not implemented.
+* Effects: `Effect.rate` Master (× `multiplier` 1/8..8, 1 cycle = 1 bar at ×1) | Fixed (`bpm`) | Free (`speed` s);
+  `effects::cycles(e, clock, t)` → `apply(.., cycles, ..)`.
+* UI `shared/Tempo.tsx`: top-bar `TempoChip` (beat light, BPM, TAP; click → `TempoPanel` with nudge, ×2/÷2, options, learnable
+  tap key `Show.tempo.tap_key`, default "t"); `BeatLight` is rAF + classList (no re-render per beat). Store `tempo.beatAt`
+  is a `performance.now()` time. Song BPM in Presenter edit header, cue ♩ on cue tiles, "Tempo" in `ActionList`.
+* Visualizer remembers its External sACN / Art-Net source per computer (localStorage `visualizer.source.v1`).
+
 ## Must verify on real gear (tell the owner before relying on it)
 
 - [x] COB Cannon Wash 4ch (= R G B A, Open Fixture Library) and Intimidator Spot LED 250 Advanced 13ch (QLC+ library)
@@ -244,6 +261,8 @@ dark rounded square (`npx tauri icon <1024px png>`); `public/brand/mark.png` is 
 - [ ] Planning Center: field names (`arrangement.lyrics/sequence`, `song.ccli_number/author/copyright`,
       `item.item_type/key_name`) from the public API docs — this cloud can't reach api.planningcenteronline.com;
       test with the church's real account
+- [ ] Planning Center `arrangement.bpm` field name (assumed from the API docs) feeding the song BPM
+- [ ] MIDI clock in from MultiTracks Playback / Loop Prime / a drum machine (only simulated ticks in tests; USB MIDI jitter)
 - [ ] SongSelect file variants (lyrics .txt checked against the documented layout; chord-sheet .txt not handled)
 - [ ] MultiTracks Playback / Loop Prime MIDI out → triggers (only simulated MIDI in tests)
 - [ ] "Match background" reads pixels through the asset protocol (needs its CORS header = app origin; works in

@@ -971,3 +971,27 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; user-select:
 .dmx-grid .col { display: flex; flex-direction: column; gap: 4px; }
 .dmx-live { border-top: 1px solid var(--line); padding-top: 8px; display: flex; flex-direction: column; gap: 4px; }
 .dmx-nodes li { align-items: center; }
+
+/* ── Master tempo (shared/Tempo.tsx) ─────────────────────────────── */
+.tempo-chip { position: relative; display: flex; align-items: center; gap: 4px; }
+.tempo-bpm { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; min-width: 86px; justify-content: center; }
+.tempo-bpm small { color: var(--muted); font-size: 10px; }
+.beat-light { width: 8px; height: 8px; border-radius: 50%; background: var(--panel-2); border: 1px solid var(--line); flex: none; }
+.beat-light.on { background: #f59e0b; border-color: #f59e0b; box-shadow: 0 0 6px #f59e0b; }
+.tap-btn { position: relative; font-weight: 700; letter-spacing: .06em; touch-action: manipulation; user-select: none; }
+.tap-btn .tap-light { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
+.tap-btn .tap-light.on { background: rgba(245, 158, 11, .25); }
+.tap-btn.big { width: 96px; height: 72px; font-size: 20px; flex: none; }
+.tempo-pop { width: 340px; padding: 12px; }
+.tempo-panel { display: flex; flex-direction: column; gap: 10px; }
+.tempo-panel > .row { display: flex; gap: 10px; align-items: center; }
+.tempo-read { display: flex; flex-direction: column; gap: 4px; }
+.tempo-read .row { display: flex; align-items: center; gap: 6px; }
+.bpm-field { width: 118px; min-width: 118px; padding: 4px 6px; font-size: 22px; font-variant-numeric: tabular-nums; }
+.tempo-nudge button { flex: 1; }
+.effect-rate { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.bpm-input { width: 64px; }
+.cue-bpm { cursor: pointer; opacity: .45; padding: 0 3px; border-radius: 4px; }
+.cue-bpm:hover, .cue-bpm.set { opacity: 1; }
+.cue-bpm.set { color: #fcd34d; }
+.cue-bpm-edit { width: 56px; font-size: 11px; padding: 1px 4px; }

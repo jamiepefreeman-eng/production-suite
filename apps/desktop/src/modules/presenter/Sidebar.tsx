@@ -66,6 +66,7 @@ export function newPresentation(
       library: BUILT_IN_LIBRARIES.includes(library) ? "" : library,
       authors: "",
       copyright: "",
+      bpm: null,
       slides:
         kind === "header"
           ? []

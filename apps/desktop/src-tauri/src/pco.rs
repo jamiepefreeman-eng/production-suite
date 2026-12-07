@@ -69,6 +69,8 @@ pub struct PcoItem {
     pub lyrics: String,
     /// Section order of the arrangement, e.g. ["Verse 1", "Chorus", "Verse 2", "Chorus", "Bridge"].
     pub sequence: Vec<String>,
+    /// Arrangement tempo, if the church entered one (VERIFY: `arrangement.bpm` on a real account).
+    pub bpm: Option<f32>,
 }
 
 #[derive(Serialize, Debug, Clone, PartialEq)]
@@ -150,6 +152,7 @@ pub fn parse_items(plan: &Value, items: &Value) -> PcoPlanImport {
             .map(|v| v.iter().filter_map(|x| x.as_str().map(|x| x.to_string())).collect())
             .unwrap_or_default();
         let ccli = song.as_ref().map(|x| s(x, "ccli_number")).filter(|c| !c.is_empty() && c != "0");
+        let bpm = arr.as_ref().and_then(|a| a["attributes"]["bpm"].as_f64()).map(|b| b as f32).filter(|b| *b > 0.0);
         out.push(PcoItem {
             title: song.as_ref().map(|x| s(x, "title")).filter(|t| !t.is_empty()).unwrap_or_else(|| s(&it, "title")),
             kind,
@@ -160,6 +163,7 @@ pub fn parse_items(plan: &Value, items: &Value) -> PcoPlanImport {
             arrangement: arr.as_ref().map(|a| s(a, "name")).unwrap_or_default(),
             lyrics,
             sequence,
+            bpm,
         });
     }
     PcoPlanImport { title: s(&plan["data"], "title"), dates: s(&plan["data"], "dates"), items: out }
@@ -253,7 +257,7 @@ mod tests {
             ],
             "included": [
                 { "type": "Song", "id": "55", "attributes": { "title": "O Come All Ye Faithful", "ccli_number": 31054, "author": "John Francis Wade", "copyright": "Public Domain" } },
-                { "type": "Arrangement", "id": "77", "attributes": { "name": "Default", "lyrics": "VERSE 1\nO come all ye faithful\n\nCHORUS\nO come let us adore Him", "sequence": ["Verse 1", "Chorus", "Chorus"] } },
+                { "type": "Arrangement", "id": "77", "attributes": { "name": "Default", "lyrics": "VERSE 1\nO come all ye faithful\n\nCHORUS\nO come let us adore Him", "sequence": ["Verse 1", "Chorus", "Chorus"], "bpm": 72.5 } },
                 { "type": "Song", "id": "56", "attributes": { "title": "Silent Night", "ccli_number": 27693 } },
                 { "type": "Arrangement", "id": "78", "attributes": { "name": "Acoustic", "lyrics": "", "chord_chart": "VERSE 1\nG        D7    G\nSilent [G]night, holy night", "sequence": [] } }
             ]
@@ -265,6 +269,8 @@ mod tests {
         let s = &r.items[1];
         assert_eq!((s.kind.clone(), s.ccli.as_deref(), s.key.as_str()), (PcoItemKind::Song, Some("31054"), "G"));
         assert_eq!(s.sequence, vec!["Verse 1", "Chorus", "Chorus"]);
+        assert_eq!(s.bpm, Some(72.5));
+        assert_eq!(r.items[3].bpm, None, "no tempo entered");
         assert!(s.lyrics.contains("O come all ye faithful"));
         assert_eq!(r.items[2].kind, PcoItemKind::Item);
         // Chord chart fallback drops chords.

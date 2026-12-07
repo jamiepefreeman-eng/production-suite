@@ -47,7 +47,7 @@ export interface FixtureState {
   tilt: number | null;
 }
 export interface Look { fixtures: Record<string, FixtureState> }
-export interface Cue { id: number; name: string; look: Look; fade_ms: number; source_text: string | null }
+export interface Cue { id: number; name: string; look: Look; fade_ms: number; source_text: string | null; /** firing it sets the master tempo */ bpm: number | null }
 
 export type DmxOutputConfig =
   | { type: "art_net"; ip: string; universe: number; artnet_universe: number }
@@ -148,7 +148,8 @@ export type SlideTrigger =
   | { type: "prop"; prop: number; on: boolean }
   | { type: "macro"; id: number }
   | { type: "clear"; layer: ClearLayer }
-  | { type: "effect"; effect: number; on: boolean };
+  | { type: "effect"; effect: number; on: boolean }
+  | { type: "tempo"; bpm: number };
 
 export type ClearLayer = "all" | "slide" | "media" | "audio" | "props" | "timer" | "lights";
 export interface SlideGroup { name: string; color: string }
@@ -222,6 +223,8 @@ export interface Presentation {
   authors: string;
   /** "© 2006 sixsteps Music …" */
   copyright: string;
+  /** song tempo: the master tempo is set to it when the song goes live */
+  bpm: number | null;
 }
 
 export type MediaKind = "image" | "video" | "audio" | "input";
@@ -278,6 +281,15 @@ export interface Scenery {
 export interface Countdown { label: string; ends_at_unix_ms: number; show_on_audience: boolean }
 export interface Layers { media: number | null; audio: number | null; audio_loop: boolean; countdown: Countdown | null; props: number[] }
 
+export interface TempoSettings {
+  /** once you tap, songs going live don't change the tempo */
+  tap_overrides_song: boolean;
+  /** keyboard key for TAP ("t"); "" = none */
+  tap_key: string;
+  follow_midi_clock: boolean;
+}
+export type TempoSource = "tap" | "manual" | "song" | "cue" | "action" | "midi_clock";
+
 export interface Show {
   name: string;
   stage: { width: number; depth: number; trim_height: number };
@@ -306,6 +318,7 @@ export interface Show {
   midi_triggers: MidiTrigger[];
   cue_list: CueListEntry[];
   screens: ScreenOutput[];
+  tempo: TempoSettings;
 }
 
 export type Action =
@@ -344,6 +357,10 @@ export type Command =
   | { type: "group_master"; group: string; level: number }
   | { type: "trigger_show_item"; item: number; value: number }
   | { type: "midi_input"; message: MidiMessage }
+  | { type: "tap_tempo" }
+  | { type: "set_bpm"; bpm: number }
+  | { type: "scale_bpm"; factor: number }
+  | { type: "midi_clock"; start: boolean }
   | { type: "record_cue"; name: string; fade_ms: number }
   | { type: "delete_cue"; cue: number }
   | { type: "record_position"; name: string }
@@ -363,6 +380,7 @@ export type EngineEvent =
   | { type: "scene_built"; applied: string[]; issues: string[]; unknown: string[] }
   | { type: "blackout_changed"; on: boolean }
   | { type: "effects_changed"; active: number[] }
+  | { type: "tempo_changed"; bpm: number; beat_phase: number; source: TempoSource }
   | { type: "cue_list_changed"; entry: number | null }
   | { type: "masters_changed"; grand_master: number; groups: GroupLevel[] }
   | { type: "midi_received"; message: MidiMessage }
@@ -381,9 +399,14 @@ export interface EngineStatus {
   group_levels: GroupLevel[];
   blackout: boolean;
   cue_list_entry: number | null;
+  bpm: number;
+  /** 0..1 into the current beat, when this was read */
+  beat_phase: number;
+  tempo_source: TempoSource;
 }
 export interface GroupLevel { group: string; level: number }
 
+export type EffectRate = "master" | "fixed" | "free";
 export type EffectKind = "rainbow" | "chase" | "pulse" | "strobe" | "two_colour";
 export interface Effect {
   id: number;
@@ -393,8 +416,13 @@ export interface Effect {
   group: string;
   color: Rgb;
   color2: Rgb;
-  /** cycles per second */
+  /** cycles per second (rate "free") */
   speed: number;
+  /** master = follows the tempo × multiplier; fixed = own bpm × multiplier; free = speed */
+  rate: EffectRate;
+  /** 1/8 … 8; ×1 = one cycle per bar (4 beats) */
+  multiplier: number;
+  bpm: number;
   spread: number;
   level: number;
 }
@@ -407,7 +435,8 @@ export type ShowItemKind =
   | { type: "release" }
   | { type: "match_background" }
   | { type: "cue_list_go" }
-  | { type: "cue_list_back" };
+  | { type: "cue_list_back" }
+  | { type: "tap_tempo" };
 export type MidiControlKind = "note" | "cc" | "program";
 export interface MidiControl { kind: MidiControlKind; channel: number; number: number }
 export interface ShowItem { id: number; kind: ShowItemKind; label: string; color: string; midi: MidiControl | null }
@@ -527,6 +556,8 @@ export interface PcoItem {
   arrangement: string;
   lyrics: string;
   sequence: string[];
+  /** arrangement tempo */
+  bpm: number | null;
 }
 export interface PcoPlanImport { title: string; dates: string; items: PcoItem[] }
 

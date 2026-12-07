@@ -6,7 +6,8 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { matchStatus, startMatching, stopMatching } from "../../shared/bgmatch";
 import { startDrag, useDropTarget, wasDragging } from "../../shared/drag";
 import MatchWheel from "../../shared/MatchWheel";
-import { pushLog, send, updateShow, useEngine } from "../../shared/store";
+import { BeatLight } from "../../shared/Tempo";
+import { getEngine, pushLog, send, updateShow, useEngine } from "../../shared/store";
 import type {
   Show,
   ShowItem,
@@ -27,6 +28,7 @@ export function generatePage(show: Show): ShowItem[] {
     ...show.effects.map((e) => ({ type: "effect" as const, effect: e.id })),
     { type: "cue_list_go" },
     { type: "cue_list_back" },
+    { type: "tap_tempo" },
     { type: "match_background" },
     { type: "blackout" },
     { type: "release" },
@@ -72,6 +74,8 @@ function autoLabel(show: Show, k: ShowItemKind): string {
       return "GO ▶";
     case "cue_list_back":
       return "◀ Back";
+    case "tap_tempo":
+      return "TAP";
   }
 }
 
@@ -425,7 +429,11 @@ function Tile({
       {it.kind.type === "match_background" && active && (
         <MatchWheel size={18} />
       )}
-      <div className="lk-sp-label">{it.label || autoLabel(show, it.kind)}</div>
+      {it.kind.type === "tap_tempo" && <BeatLight />}
+      <div className="lk-sp-label">
+        {it.label || autoLabel(show, it.kind)}
+        {it.kind.type === "tap_tempo" && <small className="muted"> {Math.round(getEngine().tempo.bpm * 10) / 10} BPM</small>}
+      </div>
       {it.kind.type === "cue" && (
         <small className="lk-sp-sub">Cue {it.kind.cue}</small>
       )}

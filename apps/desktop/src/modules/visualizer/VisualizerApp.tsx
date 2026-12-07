@@ -7,7 +7,7 @@ import {
   pickModelFile,
 } from "../../shared/bridge";
 import { getInputStream } from "../../shared/inputs";
-import { pushLog, send, updateShow, useEngine } from "../../shared/store";
+import { getEngine, pushLog, send, updateShow, useEngine } from "../../shared/store";
 import type {
   Fixture,
   FixtureKind,
@@ -128,7 +128,22 @@ export default function VisualizerApp() {
   const [frameSource, setFrameSource] = useState("");
   // Pick up the source if it was set before this window opened.
   useEffect(() => {
-    api.visualizerSource().then((v) => {
+    api.visualizerSource().then(async (v) => {
+      // The app starts on its own lighting; bring back "external console" if this computer used it last time.
+      if (v.type === "internal") {
+        const saved = loadVizSource();
+        if (saved && saved.type !== "internal") {
+          const show = getEngine().show;
+          const universes = Math.max(4, ...(show?.fixtures.map((f) => f.universe) ?? [1]));
+          const src: VizSource = saved.type === "sacn" ? { type: "sacn", universes, interface: saved.iface } : { type: "art_net", interface: saved.iface };
+          try {
+            await api.setVisualizerSource(src);
+            v = src;
+          } catch {
+            /* keep internal */
+          }
+        }
+      }
       setSource(v.type);
       if (v.type !== "internal") setVizIface(v.interface);
     }).catch(() => {});
@@ -267,6 +282,7 @@ export default function VisualizerApp() {
       await api.setVisualizerSource(src);
       setSource(t);
       setVizIface(iface);
+      saveVizSource(t, iface);
     } catch (e) {
       pushLog("warn", String(e));
     }
@@ -1219,4 +1235,22 @@ function ScreenSizeField({
       </button>
     </div>
   );
+}
+
+// The Visualizer's lighting source is remembered per computer (it's about this machine's network).
+const VIZ_SOURCE_KEY = "visualizer.source.v1";
+function loadVizSource(): { type: VizSource["type"]; iface: string | null } | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(VIZ_SOURCE_KEY) ?? "null");
+    return v && ["internal", "sacn", "art_net"].includes(v.type) ? { type: v.type, iface: typeof v.iface === "string" ? v.iface : null } : null;
+  } catch {
+    return null;
+  }
+}
+function saveVizSource(type: VizSource["type"], iface: string | null) {
+  try {
+    localStorage.setItem(VIZ_SOURCE_KEY, JSON.stringify({ type, iface }));
+  } catch {
+    /* private mode etc. */
+  }
 }
