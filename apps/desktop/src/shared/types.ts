@@ -642,6 +642,8 @@ export interface FollowSettings {
   bias_prompt: boolean;
   /** Move on word by word between transcriptions, at most one word past what was heard. */
   predict: boolean;
+  /** Follow the leader to another part of the song (back to the bridge, a skipped verse…). */
+  jump: boolean;
 }
 export interface FollowInput { device: string; channel: number; model: string; gate_db: number }
 export interface FollowStatus {
@@ -662,6 +664,8 @@ export interface FollowStatus {
   blocked: string | null;
   reason: string | null;
   latency_ms: number;
+  /** The singer went somewhere else in the song: this slide (Assist: Enter takes it). */
+  jump: [number, number] | null;
 }
 export interface SpeechModel { name: string; size_mb: number; note: string; path: string; downloaded: boolean }
 export interface ModelProgress { name: string; downloaded: number; total: number | null }

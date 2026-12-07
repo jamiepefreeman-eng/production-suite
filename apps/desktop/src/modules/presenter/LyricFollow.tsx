@@ -35,7 +35,7 @@ export function useFollowEnter() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement)?.closest("input, textarea, select")) return;
-      if (e.key === "Enter" && status?.running && status.mode === "assist" && status.next) {
+      if (e.key === "Enter" && status?.running && status.mode === "assist" && (status.next || status.jump)) {
         e.preventDefault();
         void api.followTake().catch((x) => pushLog("warn", String(x)));
       }
@@ -156,6 +156,7 @@ export default function LyricFollowPanel() {
   const wordCount = liveText.split(/\s+/).filter(isWord).length;
   const trig = triggerIndex(wordCount, fs.words_early);
   const sungHere = st?.live && live && st.live[0] === live.presentation && st.live[1] === live.slide ? st.sung_word : null;
+  const jumpLabel = st?.jump ? show.presentations.find((x) => x.id === st.jump![0])?.slides.find((x) => x.id === st.jump![1])?.label : undefined;
   const meter = Math.max(0, Math.min(100, ((st?.level_db ?? -90) + 70) * (100 / 60)));
   const gatePos = ((gate + 70) * 100) / 60;
 
@@ -219,10 +220,25 @@ export default function LyricFollowPanel() {
           <div className="heard mono">{st.heard || "…"}</div>
           {st.in_previous && <small className="muted">Finishing the previous slide…</small>}
           {st.blocked && <small className="warn">Holding: {st.blocked}</small>}
-          {fs.mode === "assist" && st.next && (
-            <button className={`primary take ${st.ready ? "ready" : ""}`} onClick={() => api.followTake()}>
-              Next ▶ {st.ready ? "(now)" : ""} — Enter
-            </button>
+          {st.jump ? (
+            <div className="follow-jump-note">
+              <span>
+                ↪ Singing <b>{jumpLabel ?? "another slide"}</b>
+                {fs.mode === "auto" ? (st.blocked ? " — will go there after the pause" : " — going there") : ""}
+              </span>
+              {fs.mode === "assist" && (
+                <button className="primary take ready" onClick={() => api.followTake()}>
+                  Go to {jumpLabel ?? "it"} — Enter
+                </button>
+              )}
+            </div>
+          ) : (
+            fs.mode === "assist" &&
+            st.next && (
+              <button className={`primary take ${st.ready ? "ready" : ""}`} onClick={() => api.followTake()}>
+                Next ▶ {st.ready ? "(now)" : ""} — Enter
+              </button>
+            )
           )}
           {st.error && <div className="warn">⚠ {st.error}</div>}
         </div>
@@ -326,6 +342,10 @@ export default function LyricFollowPanel() {
           <label className="inline" title="The speech engine hears words a moment late. With this on, while the singer is still singing it moves on one word at their pace instead of waiting to hear it — never more than one word ahead, and not during pauses.">
             <input type="checkbox" checked={fs.predict ?? true} onChange={(e) => setFs({ predict: e.target.checked })} />
             Follow word by word (keeps up with the singer between listens)
+          </label>
+          <label className="inline" title="If the leader goes back to the bridge, repeats a chorus or skips a verse, it notices the words match another slide of the song (on two listens in a row) and goes there — in Assist that slide lights up and Enter takes it.">
+            <input type="checkbox" checked={fs.jump ?? true} onChange={(e) => setFs({ jump: e.target.checked })} />
+            Follow the leader to another part of the song
           </label>
         </div>
       )}

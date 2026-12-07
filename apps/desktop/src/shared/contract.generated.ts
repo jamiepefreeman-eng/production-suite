@@ -4088,7 +4088,8 @@ export const show: T.Show = {
     "min_slide_ms": 1500,
     "manual_hold_ms": 4000,
     "bias_prompt": true,
-    "predict": true
+    "predict": true,
+    "jump": true
   },
   "libraries": [
     "Christmas"
@@ -8664,7 +8665,8 @@ export const commands: T.Command[] = [
         "min_slide_ms": 1500,
         "manual_hold_ms": 4000,
         "bias_prompt": true,
-        "predict": true
+        "predict": true,
+        "jump": true
       },
       "libraries": [
         "Christmas"
@@ -12908,7 +12910,8 @@ export const commands: T.Command[] = [
         "min_slide_ms": 1500,
         "manual_hold_ms": 4000,
         "bias_prompt": true,
-        "predict": true
+        "predict": true,
+        "jump": true
       },
       "libraries": [
         "Christmas"
@@ -19914,7 +19917,11 @@ export const followStatus: T.FollowStatus = {
   "ready": true,
   "blocked": "held",
   "reason": "near the end",
-  "latency_ms": 900
+  "latency_ms": 900,
+  "jump": [
+    1,
+    7
+  ]
 };
 
 export const followStatusIdle: T.FollowStatus = {
@@ -19934,7 +19941,8 @@ export const followStatusIdle: T.FollowStatus = {
   "ready": false,
   "blocked": null,
   "reason": null,
-  "latency_ms": 0
+  "latency_ms": 0,
+  "jump": null
 };
 
 export const followInput: T.FollowInput = {

@@ -1179,3 +1179,5 @@ input.mid { width: 110px; }
 .quick-slide { width: min(560px, 92vw); display: flex; flex-direction: column; gap: 8px; }
 .quick-slide h3 { margin: 0; }
 .quick-slide textarea { width: 100%; box-sizing: border-box; min-height: 160px; font-size: 15px; line-height: 1.4; resize: vertical; }
+.pp-slide.follow-jump { outline: 2px solid #22d3ee; outline-offset: 1px; animation: follow-pulse 0.8s ease-in-out infinite alternate; }
+.follow-jump-note { display: flex; flex-direction: column; gap: 6px; padding: 6px 8px; border: 1px solid #22d3ee; border-radius: 6px; color: #a5f3fc; }

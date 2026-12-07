@@ -453,6 +453,7 @@ fn write_typescript_contract() {
             blocked: Some("held".into()),
             reason: Some("near the end".into()),
             latency_ms: 900,
+            jump: Some((1, 7)),
         },
     );
     o.add("followStatusIdle", "T.FollowStatus", &crate::lyric_follow::FollowStatus::default());

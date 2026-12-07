@@ -377,6 +377,14 @@ dark rounded square (`npx tauri icon <1024px png>`); `public/brand/mark.png` is 
   the singer hasn't paused (> 4 words' time), never past the live slide's end. `FollowSettings.predict` (default on) = "Follow word by
   word". `apply_update` is shared by hearing and ticks (follow lock → engine lock order, dispatch outside the lock).
   Blank slides have no words, so Lyric Follow never advances off them by itself.
+* Jumps (v0.26.0, owner: leader goes back to the bridge / out of order): `FollowSettings.jump` (default on). `set_song` gets every
+  slide of the LIVE song (`lyric_follow.rs song_slides`: running order starting after the live slide, wrapping, then slides the
+  arrangement leaves out — first wins ties, so of two identical choruses the one ahead is chosen). When the heard words are not
+  explained by the live context (`align` conf < min or behind the cursor), `find_jump` aligns them against each other slide:
+  ≥ 4 words matched, conf ≥ 0.75, score clearly above the local one, same slide on 2 hearings in a row → `FollowUpdate.jump`
+  (replaces `advance`; manual hold still blocks). Auto: `take_jump` → `land_at(slide, word)` + `pending_jump` + GoSlide; the new
+  slide starts following at that word with no manual pause. Assist: `FollowStatus.jump`, tile `follow-jump` (cyan), Enter /
+  `follow_take` takes the jump. Only the live song is searched (other songs share too many words).
 
 ## Must verify on real gear (tell the owner before relying on it)
 
@@ -446,7 +454,8 @@ dark rounded square (`npx tauri icon <1024px png>`); `public/brand/mark.png` is 
       (needs macOS 11.3+) and Windows, the lyrics download's file name, chord-chart PDFs opening. Not testable in the cloud.
 - [ ] Word-by-word Lyric Follow (v0.25.0): whisper token timestamps (`set_token_timestamps`) on the owner's Mac; 0.4 s passes on the
       Windows PCs (CPU only — check `latency_ms` stays under ~0.4 s with the tiny/base model); look-ahead feel with a real singer
-      (turn "Follow word by word" off if it changes early on held notes).
+      (turn "Follow word by word" off if it changes early on held notes). Jumps (v0.26.0): how quickly a jump is recognised with a
+      real band (≈ 4 words + 2 listens) and that look-alike sections (Chorus vs Chorus 2 with small changes) don't jump wrongly.
 - [ ] SongSelect file variants (lyrics .txt checked against the documented layout; chord-sheet .txt not handled)
 - [ ] MultiTracks Playback / Loop Prime MIDI out → triggers (only simulated MIDI in tests)
 - [ ] Match background fade on a background change looks smooth on real fixtures (1.5 s default) and the role guesses fit the

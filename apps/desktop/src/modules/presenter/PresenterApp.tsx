@@ -1172,13 +1172,16 @@ function PresentationSection({
             onInsert={(blank) => void add(slide.id, p.arrangement ? entry : null, blank)}
             onEditText={() => setTyping(slide.id)}
             follow={
-              follow?.running &&
-              follow.next?.[0] === p.id &&
-              follow.next?.[1] === slide.id
-                ? follow.ready
-                  ? "ready"
-                  : "next"
-                : null
+              follow?.running && follow.jump?.[0] === p.id && follow.jump?.[1] === slide.id
+                ? "jump"
+                : follow?.running &&
+                    !follow.jump &&
+                    follow.next?.[0] === p.id &&
+                    follow.next?.[1] === slide.id
+                  ? follow.ready
+                    ? "ready"
+                    : "next"
+                  : null
             }
           />
         ))}
@@ -1227,7 +1230,7 @@ function SlideTile({
   onInsert: (blank: boolean) => void;
   onEditText: () => void;
   /** Lyric Follow: this is the slide it will go to next ("ready" = it would advance now). */
-  follow?: "next" | "ready" | null;
+  follow?: "next" | "ready" | "jump" | null;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [over, setOver] = useState(false);

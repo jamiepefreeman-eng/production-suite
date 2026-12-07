@@ -22,7 +22,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 use suite_core::engine::Command;
-use suite_core::presenter::follow::{normalize_word, FollowMode, FollowUpdate, HeardWord, LyricFollower, SlideRef, SyncKind};
+use suite_core::presenter::follow::{normalize_word, FollowMode, FollowUpdate, HeardWord, LyricFollower, SlideRef, SongSlide, SyncKind};
 use tauri::{AppHandle, Emitter, Manager, State};
 
 pub const SAMPLE_RATE: u32 = 16_000;
@@ -74,6 +74,8 @@ pub struct FollowStatus {
     pub blocked: Option<String>,
     pub reason: Option<String>,
     pub latency_ms: u64,
+    /// The singer went somewhere else in the song: this slide (Assist: Enter takes it).
+    pub jump: Option<(u32, u32)>,
 }
 
 #[derive(Default)]
@@ -81,6 +83,10 @@ pub struct FollowRuntime {
     follower: Option<LyricFollower>,
     /// Slide Lyric Follow / "Take" asked for, its place in the play order, and when.
     pending_auto: Option<((u32, u32), usize, u64)>,
+    /// A slide Lyric Follow jumped to (singer went back to the bridge…), and when.
+    pending_jump: Option<((u32, u32), u64)>,
+    /// Where the jump would land (word), for Assist's "Take".
+    jump_word: usize,
     /// Where the live slide is in `Show::play_order` (a repeated chorus appears more than once).
     pos: Option<usize>,
     stop: Option<Arc<AtomicBool>>,
@@ -120,7 +126,11 @@ pub fn on_slide_live(state: &AppState, app: &AppHandle, presentation: u32, slide
         Some((t, pos, _)) if t == (presentation, slide) => Some(pos),
         _ => None,
     };
-    let auto = auto_pos.is_some();
+    let jumped = match rt.pending_jump.take() {
+        Some((t, since)) => t == (presentation, slide) && now_ms() < since + PENDING_TIMEOUT_MS,
+        None => false,
+    };
+    let auto = auto_pos.is_some() || jumped;
     let kind = if auto { SyncKind::Auto } else { SyncKind::Manual };
     // Place in the play order: the one we advanced to, else the next occurrence after where we were.
     let pos = auto_pos.or_else(|| suite_core::show::Show::locate(&order, (presentation, slide), rt.pos));
@@ -132,8 +142,10 @@ pub fn on_slide_live(state: &AppState, app: &AppHandle, presentation: u32, slide
     let live_text = show.slide_text(presentation, slide).unwrap_or("");
     let prev = slide_ref(at(pos.and_then(|i| i.checked_sub(1))));
     let next = slide_ref(at(pos.map(|i| i + 1)));
+    let song = song_slides(&show, presentation, slide);
     let f = rt.follower.get_or_insert_with(|| LyricFollower::new(settings.clone()));
     f.set_settings(settings);
+    f.set_song(song);
     // Only keep listening through the old slide's tail if we really came from it.
     let came_from_prev = auto && f.live().is_some() && pos.is_some() && was.map(|w| w + 1) == pos;
     f.set_slides(
@@ -141,7 +153,7 @@ pub fn on_slide_live(state: &AppState, app: &AppHandle, presentation: u32, slide
         SlideRef { presentation, slide, text: live_text },
         next,
         now_ms(),
-        if came_from_prev { kind } else { SyncKind::Manual },
+        if came_from_prev || jumped { kind } else { SyncKind::Manual },
     );
     let (live, nxt, trig) = (f.live(), f.next(), f.trigger_word());
     rt.status.live = live;
@@ -150,12 +162,31 @@ pub fn on_slide_live(state: &AppState, app: &AppHandle, presentation: u32, slide
     rt.status.sung_word = None;
     rt.status.ready = false;
     rt.status.reason = None;
+    rt.status.jump = None;
     rt.status.blocked = if kind == SyncKind::Manual && rt.status.running && settings_mode(&show) == FollowMode::Auto {
         Some("paused after a manual slide change".into())
     } else {
         None
     };
     emit(app, &rt);
+}
+
+/// Every slide of the live song the singer could jump to: in running order starting after the live
+/// slide (so with two identical choruses the one ahead wins), then any slide the arrangement leaves out.
+fn song_slides(show: &suite_core::show::Show, presentation: u32, live: u32) -> Vec<SongSlide> {
+    let Some(p) = show.presentation(presentation) else { return vec![] };
+    let seq = show.sequence_of(presentation);
+    let start = seq.iter().position(|&s| s == live).map(|i| i + 1).unwrap_or(0);
+    let mut ids: Vec<u32> = vec![];
+    for &s in seq[start..].iter().chain(seq[..start].iter()).chain(p.slides.iter().map(|s| &s.id)) {
+        if s != live && !ids.contains(&s) {
+            ids.push(s);
+        }
+    }
+    ids.into_iter()
+        .filter_map(|id| p.slide(id))
+        .map(|s| SongSlide { presentation, slide: s.id, label: s.label.clone(), text: s.text.clone() })
+        .collect()
 }
 
 pub fn on_slide_cleared(state: &AppState, app: &AppHandle) {
@@ -391,6 +422,11 @@ fn apply_update(state: &AppState, rt: &mut FollowRuntime, up: FollowUpdate, now:
             rt.pending_auto = None;
         }
     }
+    if let Some((_, since)) = rt.pending_jump {
+        if now > since + PENDING_TIMEOUT_MS {
+            rt.pending_jump = None;
+        }
+    }
     rt.status.confidence = up.confidence;
     rt.status.sung_word = up.sung_word;
     rt.status.trigger_word = up.trigger_word;
@@ -398,6 +434,20 @@ fn apply_update(state: &AppState, rt: &mut FollowRuntime, up: FollowUpdate, now:
     rt.status.ready = up.advance.as_ref().is_some_and(|a| a.allowed);
     rt.status.blocked = up.advance.as_ref().and_then(|a| a.blocked.clone());
     rt.status.reason = up.advance.as_ref().map(|a| a.reason.clone());
+    rt.status.jump = up.jump.as_ref().map(|j| (j.presentation, j.slide));
+    if let Some(j) = up.jump {
+        rt.status.reason = Some(format!("jump: {}", j.reason));
+        rt.status.blocked = j.blocked.clone();
+        rt.status.ready = j.allowed;
+        rt.jump_word = j.word;
+        if !j.allowed || rt.pending_auto.is_some() || rt.pending_jump.is_some() {
+            return None;
+        }
+        if state.engine.lock().unwrap().show.lyric_follow.mode != FollowMode::Auto {
+            return None;
+        }
+        return take_jump(rt, (j.presentation, j.slide), j.word, now);
+    }
     let a = up.advance.filter(|a| a.allowed)?;
     if rt.pending_auto.is_some() {
         return None;
@@ -409,6 +459,15 @@ fn apply_update(state: &AppState, rt: &mut FollowRuntime, up: FollowUpdate, now:
     let next_pos = rt.pos.map(|p| p + 1).unwrap_or(0);
     rt.pending_auto = Some(((a.presentation, a.slide), next_pos, now));
     Some((a.presentation, a.slide))
+}
+
+/// Go to the slide the singer jumped to, picking up at `word` (dispatched by the caller).
+fn take_jump(rt: &mut FollowRuntime, target: (u32, u32), word: usize, now: u64) -> Option<(u32, u32)> {
+    if let Some(f) = rt.follower.as_mut() {
+        f.land_at(target, word);
+    }
+    rt.pending_jump = Some((target, now));
+    Some(target)
 }
 
 fn handle_words(state: &AppState, text: &str, words: &[HeardWord], latency_ms: u64) {
@@ -518,6 +577,13 @@ pub fn follow_set_gate(app: AppHandle, state: State<'_, Arc<AppState>>, gate_db:
 pub fn follow_take(state: State<'_, Arc<AppState>>) -> Result<(), String> {
     let target = {
         let mut rt = state.follow.lock().unwrap();
+        if let Some(j) = rt.status.jump {
+            let word = rt.jump_word;
+            take_jump(&mut rt, j, word, now_ms());
+            drop(rt);
+            state.dispatch(Command::GoSlide { presentation: j.0, slide: j.1 });
+            return Ok(());
+        }
         let next = rt.follower.as_ref().and_then(|f| f.next()).ok_or("No next slide")?;
         let next_pos = rt.pos.map(|p| p + 1).unwrap_or(0);
         rt.pending_auto = Some((next, next_pos, now_ms()));
@@ -597,4 +663,27 @@ pub async fn follow_download_model(app: AppHandle, name: String) -> Result<PathB
     std::fs::rename(&part, &path).map_err(|e| e.to_string())?;
     let _ = app.emit("follow-model-progress", Progress { name, downloaded: done, total: Some(done) });
     Ok(path)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use suite_core::presenter::{Arrangement, Slide};
+
+    #[test]
+    fn jump_candidates_start_after_the_live_slide() {
+        let mut show = suite_core::demo::demo_show();
+        let p = show.presentations.iter_mut().find(|p| p.id == 2).unwrap();
+        p.slides = ["Verse 1", "Chorus", "Verse 2", "Bridge"]
+            .iter()
+            .enumerate()
+            .map(|(i, l)| Slide { id: i as u32 + 1, label: l.to_string(), text: format!("{l} words"), ..Default::default() })
+            .collect();
+        let ids = |v: Vec<SongSlide>| v.iter().map(|s| s.slide).collect::<Vec<_>>();
+        assert_eq!(ids(song_slides(&show, 2, 3)), vec![4, 1, 2], "as written, wrapping round, live left out");
+        let p = show.presentations.iter_mut().find(|p| p.id == 2).unwrap();
+        p.arrangements = vec![Arrangement { name: "Short".into(), sequence: vec!["Chorus".into(), "Verse 1".into()] }];
+        p.arrangement = Some("Short".into());
+        assert_eq!(ids(song_slides(&show, 2, 1)), vec![2, 3, 4], "arrangement order first, then slides it leaves out");
+    }
 }
