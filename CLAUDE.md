@@ -311,7 +311,8 @@ dark rounded square (`npx tauri icon <1024px png>`); `public/brand/mark.png` is 
 - [ ] SongSelect file variants (lyrics .txt checked against the documented layout; chord-sheet .txt not handled)
 - [ ] MultiTracks Playback / Loop Prime MIDI out → triggers (only simulated MIDI in tests)
 - [ ] Match background fade on a background change looks smooth on real fixtures (1.5 s default) and the role guesses fit the
-      owner's group names (asked Dec 2026 which groups are house / front wash / spots)
+      owner's group names. Owner (Dec 2026): no house lights yet; front wash is its own group ("Front Wash" → guessed
+      front_wash, stays out). The Intimidator Spots sit in "Movers" (role effects → they follow)
 - [ ] "Match background" reads pixels through the asset protocol (needs its CORS header = app origin; works in
       Chromium tests) — confirm on macOS/Windows that a video background drives the lights
 
