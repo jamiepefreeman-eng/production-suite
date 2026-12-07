@@ -7,7 +7,10 @@ pub use lyrics::parse_lyrics;
 
 /// A file in the media bin. Paths are absolute on the computer that added them.
 pub mod follow;
+pub mod song_import;
 pub mod songselect;
+mod xmlish;
+pub use song_import::{ImportedSong, SongFormat, SongSection};
 #[derive(Debug, Clone, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct MediaItem {
@@ -399,6 +402,35 @@ pub struct Presentation {
     /// Song tempo: when the song goes live the master tempo is set to it (lights' effects follow).
     #[cfg_attr(feature = "serde", serde(default))]
     pub bpm: Option<f32>,
+    /// Musical key ("E", "Bb"), from ChordPro / OpenLyrics / the review screen; shown on the stage display.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub key: Option<String>,
+    /// Chords kept from a ChordPro / OpenLyrics file for a future chord chart (not shown on lyric slides).
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub chart: Vec<ChartSection>,
+    /// Where the song came from (SongSelect file, ChordPro…) and when it was imported.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub source: Option<SongSource>,
+}
+
+/// One section of a chord chart, lines in ChordPro style ("[G]Amazing [D]grace"); "" = slide break.
+#[derive(Debug, Clone, PartialEq, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub struct ChartSection {
+    pub label: String,
+    pub lines: Vec<String>,
+}
+
+/// How a song got into the library.
+#[derive(Debug, Clone, PartialEq, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(default))]
+pub struct SongSource {
+    pub format: SongFormat,
+    /// File name it was read from ("" for pasted text).
+    pub file: String,
+    /// Unix ms (set by the app; 0 = unknown).
+    pub imported_at: u64,
 }
 
 impl Presentation {

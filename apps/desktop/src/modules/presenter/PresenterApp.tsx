@@ -40,13 +40,14 @@ import PlanningCenterImport from "./PlanningCenter";
 import { useFollowEnter, useFollowStatus } from "./LyricFollow";
 import SlideDesigner, { setEditAll } from "./SlideDesigner";
 import { PaneColumn, WidthHandle, useLayout, type Pane } from "./layout";
+import { AddSongDialog, SongReview } from "./AddSong";
+import { requestReview, useReviewRequest, INBOX } from "../../shared/songInbox";
 import {
   LibraryActions,
   LibraryBody,
   ServiceBody,
   ServicesActions,
   ServicesBody,
-  importSongFiles,
   newPresentation,
   serviceName,
   useRecentShows,
@@ -86,9 +87,12 @@ export default function PresenterApp() {
         const s = showRef.current;
         if (!s) return;
         const ext = (p: string) => p.split(".").pop()?.toLowerCase() ?? "";
-        const songs = paths.filter((p) => SONG_FILE_EXTENSIONS.includes(ext(p)));
-        const media = paths.filter((p) => !SONG_FILE_EXTENSIONS.includes(ext(p)));
-        if (songs.length) void importSongFiles(s, songs, libRef.current);
+        // A dropped item with no extension is a folder: look for songs in it (a whole library at once).
+        const isFolder = (p: string) => !/\.[a-z0-9]{1,6}$/i.test(p.split(/[\\/]/).pop() ?? p);
+        const songs = paths.filter((p) => SONG_FILE_EXTENSIONS.includes(ext(p)) || isFolder(p));
+        const media = paths.filter((p) => !songs.includes(p));
+        // Songs open Add song: one file → review it, several / a folder → the import list.
+        if (songs.length) setAddSong({ files: songs });
         if (media.length) void addMediaPaths(s, media);
       }),
     [],
@@ -97,7 +101,9 @@ export default function PresenterApp() {
   const [libraryOnly, setLibraryOnly] = useState<number | null>(null);
   const [selSlide, setSelSlide] = useState<SlideRef | null>(null);
   const [mode, setMode] = useState<Mode>("show");
-  const [importing, setImporting] = useState(false);
+  /** Add song dialog: null = closed; files = dropped / chosen before it opened. */
+  const [addSong, setAddSong] = useState<{ files: string[] | null } | null>(null);
+  const review = useReviewRequest();
   const [themesOpen, setThemesOpen] = useState(false);
   const [ccliOpen, setCcliOpen] = useState(false);
   const [pcoOpen, setPcoOpen] = useState(false);
@@ -244,7 +250,7 @@ export default function PresenterApp() {
                   actions: (
                     <LibraryActions
                       show={show}
-                      onImport={() => setImporting(true)}
+                      onImport={() => setAddSong({ files: null })}
                       activeLib={activeLib}
                       onNew={selectItem}
                     />
@@ -439,16 +445,38 @@ export default function PresenterApp() {
         </aside>
       )}
 
-      {importing && (
-        <ImportSong
+      {addSong && (
+        <AddSongDialog
           show={show}
-          onClose={() => setImporting(false)}
+          library={activeLib === "Default" || activeLib === "Scripture" ? "Songs" : activeLib}
+          files={addSong.files}
+          onClose={() => setAddSong(null)}
           onAdded={(id) => {
             setMode("show");
             setLibraryOnly(null);
             selectItem(id);
           }}
         />
+      )}
+      {review && (
+        <div className="modal-back">
+          <div className="modal song-review-modal">
+            <SongReview
+              show={show}
+              song={review.song}
+              file={review.file}
+              replaceId={review.replaceId}
+              library={INBOX}
+              onCancel={() => requestReview(null)}
+              onDone={(id) => {
+                requestReview(null);
+                setMode("show");
+                setLibraryOnly(null);
+                selectItem(id);
+              }}
+            />
+          </div>
+        </div>
       )}
       {ccliOpen && <CcliPanel show={show} onClose={() => setCcliOpen(false)} />}
       {pcoOpen && <PlanningCenterImport show={show} onClose={() => setPcoOpen(false)} onDone={recent.refresh} />}
@@ -1739,105 +1767,6 @@ function Reflow({ p, onDone }: { p: Presentation; onDone: () => void }) {
         </button>
       </div>
     </section>
-  );
-}
-
-// ─────────────────────────────────────────────── Import
-
-function ImportSong({
-  show,
-  onClose,
-  onAdded,
-}: {
-  show: Show;
-  onClose: () => void;
-  onAdded: (id: number) => void;
-}) {
-  const [title, setTitle] = useState("");
-  const [ccli, setCcli] = useState("");
-  const [lyrics, setLyrics] = useState("");
-  const [lines, setLines] = useState(2);
-  const [theme, setTheme] = useState(
-    show.themes.find((t) => t.name === "Worship")?.name ??
-      show.themes[0]?.name ??
-      "Default",
-  );
-
-  const add = async () => {
-    try {
-      // Understands SongSelect "Copy" text (title, CCLI #, writers, ©) and ChordPro as well as plain lyrics.
-      const p = await api.importSongText(lyrics, title, lines);
-      if (title.trim()) p.title = title.trim();
-      if (ccli.trim()) p.ccli = ccli.trim();
-      p.theme = theme;
-      await updateShow((d) => {
-        d.presentations.push(p);
-        d.playlist.push(p.id);
-      });
-      onAdded(p.id);
-      onClose();
-    } catch (e) {
-      pushLog("warn", String(e));
-    }
-  };
-
-  return (
-    <div className="modal-back" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <h3>Add song</h3>
-        <div className="row">
-          <input
-            className="grow"
-            placeholder="Title"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-          />
-          <input
-            placeholder="CCLI #"
-            value={ccli}
-            onChange={(e) => setCcli(e.target.value)}
-          />
-        </div>
-        <div className="row">
-          <label className="inline">
-            Lines/slide
-            <input
-              type="number"
-              min={1}
-              max={8}
-              value={lines}
-              onChange={(e) => setLines(Number(e.target.value))}
-            />
-          </label>
-          <label className="inline">
-            Theme
-            <select value={theme} onChange={(e) => setTheme(e.target.value)}>
-              {show.themes.map((t) => (
-                <option key={t.name}>{t.name}</option>
-              ))}
-            </select>
-          </label>
-        </div>
-        <textarea
-          rows={16}
-          value={lyrics}
-          onChange={(e) => setLyrics(e.target.value)}
-          placeholder={"[Verse 1]\nFirst line\nSecond line\n\n[Chorus]\n…"}
-        />
-        <small>
-          Section headers like <code>[Verse 1]</code>, <code>Chorus:</code> or{" "}
-          <code>Verse 2</code> become groups; a blank line starts a new slide.
-          Paste straight from <b>SongSelect</b> (title, CCLI #, writers and © are picked up) or a ChordPro chart (chords are
-          removed). Change anything afterwards with <b>Edit</b> or <b>Reflow</b>.
-        </small>
-        <div className="row end">
-          <button onClick={onClose}>Cancel</button>
-          <button className="primary" onClick={add} disabled={!lyrics.trim()}>
-            Add to service
-          </button>
-        </div>
-      </div>
-    </div>
   );
 }
 

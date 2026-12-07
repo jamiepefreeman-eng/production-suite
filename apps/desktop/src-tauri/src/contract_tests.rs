@@ -126,7 +126,7 @@ fn write_typescript_contract() {
             show.show_page.items.push(suite_core::show::ShowItem { id: 100 + n + i as u32, kind, label: String::new(), color: String::new(), midi: None });
         }
     }
-    show.ccli = suite_core::show::CcliSettings { license: "1234567".into(), footer: suite_core::show::CcliFooter::First };
+    show.ccli = suite_core::show::CcliSettings { license: "1234567".into(), streaming_license: "7654321".into(), footer: suite_core::show::CcliFooter::First, stream_footer: suite_core::show::CcliFooter::All };
     show.presentations[2].authors = "John Newton".into();
     show.presentations[2].copyright = "Public Domain".into();
     {
@@ -469,18 +469,46 @@ fn write_typescript_contract() {
         "T.CcliFooter[]",
         &vec![suite_core::show::CcliFooter::First, suite_core::show::CcliFooter::Last, suite_core::show::CcliFooter::All, suite_core::show::CcliFooter::Off],
     );
-    o.add(
-        "importedSongs",
-        "T.ImportedSong[]",
-        &vec![
-            crate::songs::ImportedSong { path: "/x/a.txt".into(), presentation: Some(suite_core::presenter::parse_lyrics(1, "A", "x", 2)), error: None },
-            crate::songs::ImportedSong { path: "/x/b.txt".into(), presentation: None, error: Some("no lyrics".into()) },
-        ],
-    );
+    {
+        use suite_core::presenter::song_import::{parse_song, to_presentation};
+        use suite_core::presenter::SongFormat;
+        let real = parse_song(include_str!("../../../../crates/suite-core/tests/data/What_A_Beautiful_Name-lyrics.txt"), "x");
+        let chordpro = parse_song("{title: Way Maker}\n{key: E}\n{tempo: 68}\n{time: 6/8}\n{soc}\nWay [E]maker\n{eoc}\n{chorus}\n", "x");
+        let file = |song: &suite_core::presenter::ImportedSong, path: &str| crate::songs::ImportedFile {
+            path: path.into(),
+            song: Some(song.clone()),
+            presentation: Some(to_presentation(song, 1, 4)),
+            error: None,
+        };
+        let files = vec![
+            file(&real, "/x/What_A_Beautiful_Name-lyrics.txt"),
+            file(&chordpro, "/x/way-maker.cho"),
+            crate::songs::ImportedFile { path: "/x/b.pro".into(), song: None, presentation: None, error: Some("binary".into()) },
+        ];
+        o.add("importedFiles", "T.ImportedFile[]", &files);
+        o.add("importedSong", "T.ImportedSong", &chordpro);
+        o.add(
+            "songFormats",
+            "T.SongFormat[]",
+            &vec![SongFormat::SongSelect, SongFormat::ChordPro, SongFormat::OpenLyrics, SongFormat::ProPresenter6, SongFormat::PlanningCenter, SongFormat::Plain],
+        );
+        o.add("foundSong", "T.FoundSong", &crate::song_watch::FoundSong { file: files[0].clone(), moved_to: Some("/x/Imported/a.txt".into()) });
+        o.add(
+            "songWatchStatus",
+            "T.SongWatchStatus",
+            &crate::song_watch::SongWatchStatus {
+                config: crate::song_watch::SongWatch { enabled: true, folder: Some("/Users/x/Downloads".into()), move_imported: true },
+                folder: "/Users/x/Downloads".into(),
+                active: true,
+                error: None,
+            },
+        );
+        o.add("songWatchOff", "T.SongWatchStatus", &crate::song_watch::SongWatchStatus { error: Some("folder not found".into()), ..Default::default() });
+    }
     o.add(
         "ccliUsage",
         "T.UsageEntry[]",
-        &vec![crate::songs::UsageEntry { at: 1, title: "Way Maker".into(), ccli: Some("7115744".into()), authors: "Sinach".into(), copyright: "©".into(), show: "Sunday".into() }],
+        &vec![crate::songs::UsageEntry { at: 1, title: "Way Maker".into(), ccli: Some("7115744".into()), authors: "Sinach".into(), copyright: "©".into(), show: "Sunday".into(), stream: true }],
     );
     o.add("pcoStatus", "T.PcoStatus", &crate::pco::PcoStatus { signed_in: true, app_id: "abc".into() });
     o.add("pcoServiceTypes", "T.PcoServiceType[]", &vec![crate::pco::PcoServiceType { id: "1".into(), name: "Sunday".into() }]);

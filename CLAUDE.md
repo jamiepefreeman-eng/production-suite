@@ -118,7 +118,7 @@ Signing needs the owner's Apple Developer account / Windows certificate as repo 
 
 * **SongSelect / ChordPro**: `suite_core::presenter::songselect::import_song` (tested) reads SongSelect lyric .txt
   (title, sections, footer: `CCLI Song #`, writers `A | B`, `©…`), ChordPro (`{title}`, `{ccli}`, `{soc}`, chords
-  stripped) and plain lyrics; ALL-CAPS headings are title-cased. Commands `import_song_files` / `import_song_text`
+  stripped) and plain lyrics; ALL-CAPS headings are title-cased. (v0.24.0 replaced this with `song_import` + "Add song", below.) Commands `import_song_files` / `import_song_text`
   (src-tauri `songs.rs`); Library "⇪ Import", drag files onto the Presenter (`bridge.onFileDrop`: song files →
   Library, media → bin), "+ Song" paste. `Presentation.authors/copyright`. Partner-only SongSelect API is NOT used.
 * **CCLI**: `Show.ccli {license, footer: first|last|all|off}`; `render.tsx ccliFooter` puts the notice on song slides
@@ -321,6 +321,41 @@ dark rounded square (`npx tauri icon <1024px png>`); `public/brand/mark.png` is 
   otherwise a fixed-height grid squashes the rows instead of scrolling.
 * Tiles drag with `startDrag` kind "media" onto slides (media cue) and onto playlist folders in the bin.
 
+## Adding songs (v0.24.0)
+
+* `suite_core::presenter::song_import` (tested): every format → one `ImportedSong {title, sections {label, lines, chords},
+  arrangement, arrangements, ccli, authors, copyright, license, key, bpm, time, format}`; `parse_song(text, fallback)` sniffs
+  SongSelect .txt / ChordPro / OpenLyrics XML / ProPresenter 6 `.pro6` (VERIFY, no real file) / plain; `to_presentation(song, id,
+  max_lines)` → `Presentation` (+ `key`, `chart` = chord lines, `source {format, file, imported_at}`); an order that differs from the
+  written one becomes the selected arrangement. `xmlish.rs` = tiny std-only XML / base64 / RTF→text for OpenLyrics + Pro6.
+* SongSelect footer is read by LINE PATTERN, not position (`footer_kind`): newer layout = writers (comma list) → `CCLI Song #N` →
+  `©` (publishers `;`) → "For use solely…" → `CCLI License #N`; older = `CCLI Song # N` → writers `A | B` → `©` → `(Admin…)`.
+  Tests use three of the owner's real downloads with the LYRICS REPLACED by placeholders and a fake licence # (`tests/data/`;
+  the repo is public — never commit real lyrics or the church's licence number). ChordPro: `{key}`, `{tempo}` → BPM, `{time}`,
+  `{meta}`, `{chorus}` recall, chords kept in `chart`; a line of only `[A]` chords is chords, not a heading.
+* Slides split evenly (`lyrics::split_balanced`: 9 lines at 4 → 3+3+3, never a lone line). Lines per slide is chosen in the review
+  (localStorage `presenter.linesPerSlide`, default 4).
+* src-tauri `songs.rs`: `import_song_files` (files or folders up to 3 deep → `ImportedFile {path, song, presentation, error}`),
+  `parse_song_text`, `build_song` (review preview), `open_ccli_site` (allow-listed SongSelect / CCLI URLs), `open_ccli_report`
+  (writes `ccli-report.html` to app data and opens it in the browser). ProPresenter 7 files are refused with "export as text".
+* Downloads watcher `song_watch.rs`: `Settings.song_watch {enabled, folder (None = Downloads), move_imported}`, `notify` watcher +
+  `Tracker` (tested: waits until size + mtime are unchanged 1.5 s, ignores files older than the watch start and dot/temp names);
+  only files that pass `is_songselect_download` (SongSelect footer or ChordPro `{ccli}`) → `song-file-found {file, moved_to}`.
+* UI: one entry point `presenter/AddSong.tsx` (Library "+ Add song", or drop files/folders on the Presenter): drop zone, Choose
+  files / folder, paste box, Open SongSelect ↗, watcher settings; several files → `BulkImport` (duplicates default to skip); one →
+  `SongReview` (title / key / BPM / CCLI / writers, section chips: click or drag (`rv-section` / `rv-order`) to build the order,
+  lines-per-slide slider, live `SlideRender` preview, Save to library / Add to service, duplicate bar Update / Keep both / Skip).
+  Main window `shared/SongToasts.tsx`: watcher finds land in the "Inbox" library (`shared/songInbox.ts` `INBOX`, `fileSong`,
+  `findDuplicate` = same CCLI # or, with no numbers, same title); toast Add to service / Edit (`requestReview` → Presenter review)
+  / Undo; duplicates ask first. "Update" keeps the song's id, theme, library, slide cues (`carryTriggers`) and valid arrangements.
+  `adoptLicense` fills the show's CCLI licence # from a SongSelect file when it's empty.
+* Library search (`Sidebar.tsx searchLibrary`) matches title, writers, CCLI # (3+ digits) and lyric lines (shows the line).
+* CCLI: `CcliSettings {license, streaming_license, footer, stream_footer}`, both footers default OFF. `render.tsx ccliFooter(show,
+  pid, sid, output)`: the stream uses `stream_footer` + "CCLI Streaming License #". Stage display shows the song key.
+  Usage log `UsageEntry.stream`: one projection entry per song per day/service, plus a stream entry when a Stream output window is
+  open. `Ccli.tsx` report: date range, Projected / Streamed columns, Copy, CSV, Print… (`toHtml`). The UI says automatic
+  reporting isn't possible (CCLI partner API only) and links reporting.ccli.com.
+
 ## Must verify on real gear (tell the owner before relying on it)
 
 - [x] COB Cannon Wash 4ch (= R G B A, Open Fixture Library) and Intimidator Spot LED 250 Advanced 13ch (QLC+ library)
@@ -381,6 +416,10 @@ dark rounded square (`npx tauri icon <1024px png>`); `public/brand/mark.png` is 
       pan vs stage left/right (Fan / Cross use stage x), speed limits of the motors at ×4/×8
 - [ ] Planning Center `arrangement.bpm` field name (assumed from the API docs) feeding the song BPM
 - [ ] MIDI clock in from MultiTracks Playback / Loop Prime / a drum machine (only simulated ticks in tests; USB MIDI jitter)
+- [ ] Adding songs (v0.24.0): ProPresenter 6 `.pro6` import was written from the format's description only (no real file); ChordPro /
+      OpenLyrics only from hand-made samples. Downloads watcher on macOS (FSEvents) / Windows: browsers' temporary names
+      (.crdownload / .download) and the move into "Imported"; opening URLs / the report with `open` / `explorer` on Windows.
+      SongSelect .txt is checked against three of the owner's real downloads (newer footer layout).
 - [ ] SongSelect file variants (lyrics .txt checked against the documented layout; chord-sheet .txt not handled)
 - [ ] MultiTracks Playback / Loop Prime MIDI out → triggers (only simulated MIDI in tests)
 - [ ] Match background fade on a background change looks smooth on real fixtures (1.5 s default) and the role guesses fit the

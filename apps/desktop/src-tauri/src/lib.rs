@@ -19,6 +19,7 @@ mod midi_link;
 mod mixer_link;
 mod pco;
 mod settings;
+mod song_watch;
 mod songs;
 mod state;
 mod transcribe;
@@ -46,6 +47,7 @@ pub fn run() {
         .setup(|app| {
             let mut settings = settings::Settings::load(app.handle());
             settings.ensure_sacn_cid(app.handle());
+            song_watch::restart(app.handle());
             let state = Arc::new(AppState::new(suite_core::demo::demo_show(), settings));
             app.manage(state.clone());
 
@@ -108,6 +110,12 @@ pub fn run() {
             pco::pco_plan,
             songs::import_song_files,
             songs::import_song_text,
+            songs::parse_song_text,
+            songs::build_song,
+            songs::open_ccli_site,
+            songs::open_ccli_report,
+            song_watch::song_watch_status,
+            song_watch::song_watch_set,
             songs::write_text_file,
             songs::ccli_usage,
             songs::ccli_usage_clear,

@@ -263,6 +263,9 @@ pub fn demo_show() -> Show {
         authors: String::new(),
         copyright: String::new(),
         bpm: None,
+        key: None,
+        chart: vec![],
+        source: None,
         slides: vec![
             Slide {
                 id: 1,
@@ -302,6 +305,9 @@ pub fn demo_show() -> Show {
         authors: String::new(),
         copyright: String::new(),
         bpm: None,
+        key: None,
+        chart: vec![],
+        source: None,
     };
     if let Some(first) = grace.slides.first_mut() {
         first.triggers.push(SlideTrigger::LightingCue { cue: 2 });
@@ -319,6 +325,9 @@ pub fn demo_show() -> Show {
         authors: String::new(),
         copyright: String::new(),
         bpm: None,
+        key: None,
+        chart: vec![],
+        source: None,
         slides: vec![Slide {
             id: 1,
             label: "John 3:16".into(),

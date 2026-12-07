@@ -232,11 +232,12 @@ pub struct CueListEntry {
 pub enum CcliFooter {
     /// On the first slide of each song (as it is played).
     First,
-    #[default]
     /// On the last slide of each song.
     Last,
     /// On every slide.
     All,
+    /// Not shown (the default for new shows — turned on in Presenter › © CCLI).
+    #[default]
     Off,
 }
 
@@ -244,9 +245,14 @@ pub enum CcliFooter {
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(default))]
 pub struct CcliSettings {
-    /// The church's CCLI Copyright / Streaming licence number.
+    /// The church's CCLI Copyright licence number (shown in the notice on the room's screens).
     pub license: String,
+    /// CCLI Streaming licence number (shown in the notice on the stream output; empty = use `license`).
+    pub streaming_license: String,
+    /// Where the notice goes on audience screens.
     pub footer: CcliFooter,
+    /// Where the notice goes on the stream output.
+    pub stream_footer: CcliFooter,
 }
 
 /// What a MIDI trigger does in the Presenter.

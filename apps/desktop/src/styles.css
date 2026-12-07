@@ -899,7 +899,7 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; user-select:
 .render-footer { position: absolute; left: 3cqw; right: 3cqw; bottom: 1.6cqh; z-index: 3; font-size: 2.1cqh; line-height: 1.25; color: #ffffffcc;
   text-shadow: 0 0 0.6cqh #000, 0 0.2cqh 0.6cqh #000; text-align: left; font-weight: 400; text-transform: none; pointer-events: none; }
 /* CCLI panel */
-.ccli-modal { width: min(820px, 94vw); max-height: 88vh; display: flex; flex-direction: column; gap: 8px; }
+.ccli-modal { width: min(920px, 94vw); max-height: 88vh; overflow: auto; display: flex; flex-direction: column; gap: 8px; }
 .ccli-modal h4 { margin: 8px 0 0; }
 .ccli-table-wrap { flex: 1; min-height: 120px; max-height: 46vh; overflow: auto; border: 1px solid var(--line); border-radius: 6px; }
 .ccli-table { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -1122,3 +1122,47 @@ tr.pi-needs_profile .pi-icon { color: #fbbf24; }
 .fp-results { overflow: auto; min-height: 160px; display: flex; flex-direction: column; gap: 2px; }
 .fp-fits { color: #4ade80; margin-right: 6px; }
 .pv-mode.fits { background: rgba(74, 222, 128, 0.1); }
+
+/* ── Add song (v0.24.0) ───────────────────────────────────────────── */
+.add-song-modal { width: min(640px, 94vw); max-height: 90vh; overflow: auto; display: flex; flex-direction: column; gap: 10px; }
+.add-song-modal h3, .song-review h3 { margin: 0; }
+.add-song-drop { border: 2px dashed var(--line-2); border-radius: var(--radius); padding: 18px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; background: var(--panel-2); }
+.add-song-drop.busy { opacity: 0.6; pointer-events: none; }
+.add-song-drop-icon { font-size: 30px; color: var(--accent); }
+.add-song-paste textarea { width: 100%; min-height: 140px; box-sizing: border-box; font-family: inherit; resize: vertical; }
+.song-watch { border-top: 1px solid var(--line); padding-top: 8px; display: flex; flex-direction: column; gap: 4px; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
+.dot.ok { background: var(--ok); }
+.dot.bad { background: var(--live); }
+input.short { width: 64px; }
+input.mid { width: 110px; }
+.row.end { justify-content: flex-end; }
+.bulk-import { display: flex; flex-direction: column; gap: 8px; }
+.bulk-table-wrap { max-height: 50vh; overflow: auto; border: 1px solid var(--line); border-radius: var(--radius); }
+.bulk-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.bulk-table td, .bulk-table th { padding: 5px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.bulk-table tr.bad td { color: var(--muted); }
+.song-review-modal { width: min(980px, 96vw); max-height: 92vh; overflow: auto; }
+.song-review { display: flex; flex-direction: column; gap: 8px; }
+.song-review-fields { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
+.song-review-fields label { display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--muted); }
+.song-review-fields label.grow input { width: 100%; box-sizing: border-box; }
+.song-review-copy { display: block; }
+.song-review-order { display: flex; flex-direction: column; gap: 2px; }
+.song-review-order .row > div { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; min-height: 24px; }
+.song-review-slides { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; max-height: 42vh; overflow: auto; padding: 2px; }
+.song-review-slide { border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: #000; }
+.song-review-slide-label { font-size: 11px; font-weight: 600; color: #fff; padding: 2px 6px; text-shadow: 0 1px 2px #0006; }
+.song-review-dup { background: #3a2c10; background: color-mix(in srgb, var(--warn) 18%, transparent); border: 1px solid var(--warn); border-radius: 6px; padding: 6px 8px; }
+.song-toasts { position: fixed; right: 14px; bottom: 34px; z-index: 9; display: flex; flex-direction: column; gap: 8px; width: min(380px, 92vw); }
+.song-toast { background: var(--panel-2); border: 1px solid var(--line-2); border-left: 3px solid var(--accent); border-radius: var(--radius); padding: 8px 10px; box-shadow: 0 6px 24px #0008; }
+.song-toast-head { display: flex; gap: 8px; align-items: flex-start; }
+.song-toast-head small { display: block; }
+.song-toast-icon { color: var(--accent); font-size: 18px; line-height: 1.2; }
+.song-toast-actions { margin-bottom: 0; flex-wrap: wrap; }
+.pp-lib-match { display: block; font-size: 11px; color: var(--muted); font-style: italic; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stage-key { color: var(--accent); }
+.ccli-settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
+.ccli-settings label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); }
+.song-review-slide-pic { aspect-ratio: 16 / 9; position: relative; overflow: hidden; }
+.pp-lib-add > button.primary { grid-column: 1 / -1; background: var(--accent); color: #111; font-weight: 600; border-right: none; border-bottom: 1px solid var(--line); }

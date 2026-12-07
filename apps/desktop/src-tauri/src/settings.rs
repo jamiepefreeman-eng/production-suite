@@ -23,6 +23,8 @@ pub struct Settings {
     pub screen_monitors: std::collections::BTreeMap<u32, usize>,
     /// sACN CID of this install (hex). Made once, then kept: receivers track sources by CID.
     pub sacn_cid: Option<String>,
+    /// Watch Downloads (or another folder) for SongSelect files.
+    pub song_watch: crate::song_watch::SongWatch,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]

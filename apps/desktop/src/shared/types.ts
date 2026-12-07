@@ -306,7 +306,15 @@ export interface Presentation {
   copyright: string;
   /** song tempo: the master tempo is set to it when the song goes live */
   bpm: number | null;
+  /** Musical key ("E"), shown on the stage display. */
+  key: string | null;
+  /** Chords kept from ChordPro / OpenLyrics for a future chord chart. */
+  chart: ChartSection[];
+  /** Where it came from + when it was imported. */
+  source: SongSource | null;
 }
+export interface ChartSection { label: string; lines: string[] }
+export interface SongSource { format: SongFormat; file: string; imported_at: number }
 
 export type MediaKind = "image" | "video" | "audio" | "input";
 export interface MediaAnalysis {
@@ -661,7 +669,16 @@ export interface RecentShow { path: string; name: string; used_at: number; exist
 
 // ── CCLI / SongSelect / Planning Center / MIDI triggers
 export type CcliFooter = "first" | "last" | "all" | "off";
-export interface CcliSettings { license: string; footer: CcliFooter }
+export interface CcliSettings {
+  /** Copyright licence # (room screens). */
+  license: string;
+  /** Streaming licence # (stream output; "" = use `license`). */
+  streaming_license: string;
+  /** Where the notice goes on audience screens. */
+  footer: CcliFooter;
+  /** Where the notice goes on the stream output. */
+  stream_footer: CcliFooter;
+}
 export type MidiAction =
   | { type: "next_slide" }
   | { type: "previous_slide" }
@@ -671,8 +688,42 @@ export type MidiAction =
   | { type: "go_slide"; presentation: number; slide: number }
   | { type: "trigger"; trigger: SlideTrigger };
 export interface MidiTrigger { id: number; name: string; control: MidiControl | null; number_is_index: boolean; action: MidiAction }
-export interface ImportedSong { path: string; presentation: Presentation | null; error: string | null }
-export interface UsageEntry { at: number; title: string; ccli: string | null; authors: string; copyright: string; show: string }
+export type SongFormat = "song_select" | "chord_pro" | "open_lyrics" | "pro_presenter6" | "planning_center" | "plain";
+/** A section of an imported song; lines "" = a slide break the file asked for. chords = same lines with [chords] (empty = none). */
+export interface SongSection { label: string; lines: string[]; chords: string[] }
+/** Everything read from a song file (suite_core::presenter::song_import). */
+export interface ImportedSong {
+  title: string;
+  sections: SongSection[];
+  /** Section labels in sung order (repeats included). */
+  arrangement: string[];
+  arrangements: Arrangement[];
+  ccli: string | null;
+  authors: string[];
+  copyright: string;
+  /** Church licence # printed in a SongSelect footer. */
+  license: string | null;
+  key: string | null;
+  bpm: number | null;
+  time: string | null;
+  format: SongFormat;
+}
+/** One file read by import_song_files. */
+export interface ImportedFile { path: string; song: ImportedSong | null; presentation: Presentation | null; error: string | null }
+/** `song-file-found` event (Downloads watcher). */
+export interface FoundSong { file: ImportedFile; moved_to: string | null }
+export interface SongWatch { enabled: boolean; folder: string | null; move_imported: boolean }
+export interface SongWatchStatus { config: SongWatch; folder: string; active: boolean; error: string | null }
+export interface UsageEntry {
+  at: number;
+  title: string;
+  ccli: string | null;
+  authors: string;
+  copyright: string;
+  show: string;
+  /** Shown on the stream output (Streaming licence), not in the room. */
+  stream: boolean;
+}
 export interface PcoStatus { signed_in: boolean; app_id: string }
 export interface PcoServiceType { id: string; name: string }
 export interface PcoPlan { id: string; title: string; dates: string; series: string }

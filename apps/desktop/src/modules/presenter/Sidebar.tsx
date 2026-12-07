@@ -1,8 +1,8 @@
 // Presenter's left column: Library (several libraries), Services (shows on this computer)
 // and the open show's Service order. Laid out by layout.tsx PaneColumn.
 
-import { useEffect, useRef, useState } from "react";
-import { api, confirmDialog, pickSongFiles, showFiles } from "../../shared/bridge";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { api, confirmDialog, showFiles } from "../../shared/bridge";
 import { startDrag, useDropTarget, wasDragging } from "../../shared/drag";
 import { pushLog, updateShow } from "../../shared/store";
 import type {
@@ -67,6 +67,9 @@ export function newPresentation(
       authors: "",
       copyright: "",
       bpm: null,
+      key: null,
+      chart: [],
+      source: null,
       slides:
         kind === "header"
           ? []
@@ -104,16 +107,6 @@ export async function addSongs(show: Show, songs: Presentation[], library: strin
   return { ids, added: fresh.length, skipped };
 }
 
-/** Import SongSelect / ChordPro files into the Library. */
-export async function importSongFiles(show: Show, paths: string[], library: string): Promise<number[]> {
-  const res = await api.importSongFiles(paths);
-  const ok = res.filter((r) => r.presentation).map((r) => r.presentation!);
-  for (const r of res.filter((r) => r.error)) pushLog("warn", `${r.path.split(/[\\/]/).pop()}: ${r.error}`);
-  const { ids, added, skipped } = await addSongs(show, ok, library);
-  pushLog("info", `Imported ${added} song${added === 1 ? "" : "s"}${skipped.length ? ` · already in the Library: ${skipped.join(", ")}` : ""}`);
-  return ids;
-}
-
 // ─────────────────────────────────────────────── Library
 
 export function LibraryActions({
@@ -129,20 +122,8 @@ export function LibraryActions({
 }) {
   return (
     <div className="seg small pp-lib-add">
-      <button onClick={onImport} title="Paste lyrics (SongSelect “Copy”, a ChordPro chart, or typed)">
-        + Song
-      </button>
-      <button
-        onClick={async () => {
-          const paths = await pickSongFiles();
-          if (paths.length) {
-            const ids = await importSongFiles(show, paths, activeLib);
-            if (ids[0] != null) onNew(ids[0]);
-          }
-        }}
-        title="Import songs downloaded from CCLI SongSelect (Lyrics .txt) or ChordPro files — or drag them onto the window"
-      >
-        ⇪ Import
+      <button className="primary" onClick={onImport} title="Add songs: SongSelect / ChordPro / OpenLyrics / ProPresenter 6 files, a whole folder, or pasted words — or drop files anywhere on the window">
+        + Add song
       </button>
       <button
         onClick={() =>
@@ -185,11 +166,9 @@ export function LibraryBody({
     text: string;
   } | null>(null);
   const names = libraryNames(show);
+  const hits = useMemo(() => searchLibrary(show, q), [show, q]);
   const items = show.presentations
-    .filter(
-      (p) =>
-        p.kind !== "header" && p.title.toLowerCase().includes(q.toLowerCase()),
-    )
+    .filter((p) => p.kind !== "header" && (!q || hits.has(p.id)))
     .sort((a, b) => a.title.localeCompare(b.title));
 
   const saveName = () => {
@@ -282,7 +261,7 @@ export function LibraryBody({
         </div>
         <ul className="pp-list">
           {(q ? items : items.filter((p) => libraryOf(p) === activeLib)).map((p) => (
-            <LibraryRow key={p.id} p={p} selected={p.id === selected} onSelect={onSelect} where={q ? libraryOf(p) : undefined} />
+            <LibraryRow key={p.id} p={p} selected={p.id === selected} onSelect={onSelect} where={q ? libraryOf(p) : undefined} match={q ? hits.get(p.id) : undefined} />
           ))}
           {!q && items.every((p) => libraryOf(p) !== activeLib) && <li className="muted hint">Empty — drag presentations onto “{activeLib}” above</li>}
           {q && items.length === 0 && <li className="muted hint">Nothing matches “{q}”</li>}
@@ -290,6 +269,26 @@ export function LibraryBody({
       </div>
     </div>
   );
+}
+
+/** Search title, writers, CCLI number and every lyric line. Returns id → what matched (shown under a
+ *  lyric / writer hit; "" for a title match). */
+export function searchLibrary(show: Show, q: string): Map<number, string> {
+  const out = new Map<number, string>();
+  const needle = q.trim().toLowerCase();
+  if (!needle) return out;
+  const digits = needle.replace(/\D/g, "");
+  for (const p of show.presentations) {
+    if (p.kind === "header") continue;
+    if (p.title.toLowerCase().includes(needle)) out.set(p.id, "");
+    else if (digits && digits.length >= 3 && p.ccli?.includes(digits)) out.set(p.id, `CCLI #${p.ccli}`);
+    else if (p.authors.toLowerCase().includes(needle)) out.set(p.id, p.authors.split("|").map((a) => a.trim()).join(", "));
+    else {
+      const line = p.slides.flatMap((s) => s.text.split("\n")).find((l) => l.toLowerCase().includes(needle));
+      if (line) out.set(p.id, `“${line.trim()}”`);
+    }
+  }
+  return out;
 }
 
 const libIcon = (name: string) => (name === "Songs" ? "♫" : name === "Scripture" ? "✝" : name === "Default" ? "▤" : "▣");
@@ -360,12 +359,15 @@ function LibraryHead({
 
 function LibraryRow({
   where,
+  match,
   p,
   selected,
   onSelect,
 }: {
   /** Search results: which library it's in. */
   where?: string;
+  /** Search results: the lyric line / writers / CCLI # that matched ("" = the title). */
+  match?: string;
   p: Presentation;
   selected: boolean;
   onSelect: (id: number) => void;
@@ -380,7 +382,10 @@ function LibraryRow({
       onClick={() => !wasDragging() && onSelect(p.id)}
     >
       <span className={`kind-dot ${p.kind}`} />
-      <span className="grow ellipsis">{p.title}</span>
+      <span className="grow ellipsis">
+        {p.title}
+        {match && <small className="pp-lib-match ellipsis">{match}</small>}
+      </span>
       {where && <small className="pp-lib-where">{where}</small>}
       <small>{p.slides.length}</small>
       <button

@@ -6,6 +6,7 @@ import AudioLayer from "./shared/AudioLayer";
 import { runMatchingFromEngine } from "./shared/bgmatch";
 import Settings from "./shell/Settings";
 import { TempoChip, isTapKey } from "./shared/Tempo";
+import SongToasts from "./shared/SongToasts";
 
 export default function App() {
   const [active, setActive] = useState<ModuleId>("presenter");
@@ -137,6 +138,13 @@ export default function App() {
         )}
       </main>
 
+      {/* Songs the Downloads watcher found (main window only). */}
+      <SongToasts
+        onEdit={() => {
+          setActive("presenter");
+          setSettingsOpen(false);
+        }}
+      />
       <footer className="statusline">
         <span className={lastLog?.level === "warn" ? "warn" : "muted"}>{lastLog?.message ?? "Ready"}</span>
       </footer>

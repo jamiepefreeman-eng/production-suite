@@ -1591,7 +1591,10 @@ export const show: T.Show = {
       "library": "",
       "authors": "",
       "copyright": "",
-      "bpm": null
+      "bpm": null,
+      "key": null,
+      "chart": [],
+      "source": null
     },
     {
       "id": 1,
@@ -1791,7 +1794,10 @@ export const show: T.Show = {
       "library": "Christmas",
       "authors": "",
       "copyright": "",
-      "bpm": 72.0
+      "bpm": 72.0,
+      "key": null,
+      "chart": [],
+      "source": null
     },
     {
       "id": 2,
@@ -1857,7 +1863,10 @@ export const show: T.Show = {
       "library": "",
       "authors": "John Newton",
       "copyright": "Public Domain",
-      "bpm": 72.0
+      "bpm": 72.0,
+      "key": null,
+      "chart": [],
+      "source": null
     },
     {
       "id": 3,
@@ -1896,7 +1905,10 @@ export const show: T.Show = {
       "library": "",
       "authors": "",
       "copyright": "",
-      "bpm": null
+      "bpm": null,
+      "key": null,
+      "chart": [],
+      "source": null
     }
   ],
   "playlist": [
@@ -4082,7 +4094,9 @@ export const show: T.Show = {
   ],
   "ccli": {
     "license": "1234567",
-    "footer": "first"
+    "streaming_license": "7654321",
+    "footer": "first",
+    "stream_footer": "all"
   },
   "midi_triggers": [
     {
@@ -6152,7 +6166,10 @@ export const commands: T.Command[] = [
           "library": "",
           "authors": "",
           "copyright": "",
-          "bpm": null
+          "bpm": null,
+          "key": null,
+          "chart": [],
+          "source": null
         },
         {
           "id": 1,
@@ -6352,7 +6369,10 @@ export const commands: T.Command[] = [
           "library": "Christmas",
           "authors": "",
           "copyright": "",
-          "bpm": 72.0
+          "bpm": 72.0,
+          "key": null,
+          "chart": [],
+          "source": null
         },
         {
           "id": 2,
@@ -6418,7 +6438,10 @@ export const commands: T.Command[] = [
           "library": "",
           "authors": "John Newton",
           "copyright": "Public Domain",
-          "bpm": 72.0
+          "bpm": 72.0,
+          "key": null,
+          "chart": [],
+          "source": null
         },
         {
           "id": 3,
@@ -6457,7 +6480,10 @@ export const commands: T.Command[] = [
           "library": "",
           "authors": "",
           "copyright": "",
-          "bpm": null
+          "bpm": null,
+          "key": null,
+          "chart": [],
+          "source": null
         }
       ],
       "playlist": [
@@ -8643,7 +8669,9 @@ export const commands: T.Command[] = [
       ],
       "ccli": {
         "license": "1234567",
-        "footer": "first"
+        "streaming_license": "7654321",
+        "footer": "first",
+        "stream_footer": "all"
       },
       "midi_triggers": [
         {
@@ -10381,7 +10409,10 @@ export const commands: T.Command[] = [
           "library": "",
           "authors": "",
           "copyright": "",
-          "bpm": null
+          "bpm": null,
+          "key": null,
+          "chart": [],
+          "source": null
         },
         {
           "id": 1,
@@ -10581,7 +10612,10 @@ export const commands: T.Command[] = [
           "library": "Christmas",
           "authors": "",
           "copyright": "",
-          "bpm": 72.0
+          "bpm": 72.0,
+          "key": null,
+          "chart": [],
+          "source": null
         },
         {
           "id": 2,
@@ -10647,7 +10681,10 @@ export const commands: T.Command[] = [
           "library": "",
           "authors": "John Newton",
           "copyright": "Public Domain",
-          "bpm": 72.0
+          "bpm": 72.0,
+          "key": null,
+          "chart": [],
+          "source": null
         },
         {
           "id": 3,
@@ -10686,7 +10723,10 @@ export const commands: T.Command[] = [
           "library": "",
           "authors": "",
           "copyright": "",
-          "bpm": null
+          "bpm": null,
+          "key": null,
+          "chart": [],
+          "source": null
         }
       ],
       "playlist": [
@@ -12872,7 +12912,9 @@ export const commands: T.Command[] = [
       ],
       "ccli": {
         "license": "1234567",
-        "footer": "first"
+        "streaming_license": "7654321",
+        "footer": "first",
+        "stream_footer": "all"
       },
       "midi_triggers": [
         {
@@ -19928,19 +19970,375 @@ export const ccliFooters: T.CcliFooter[] = [
   "off"
 ];
 
-export const importedSongs: T.ImportedSong[] = [
+export const importedFiles: T.ImportedFile[] = [
   {
-    "path": "/x/a.txt",
+    "path": "/x/What_A_Beautiful_Name-lyrics.txt",
+    "song": {
+      "title": "What A Beautiful Name",
+      "sections": [
+        {
+          "label": "Verse 1",
+          "lines": [
+            "Verse 1 placeholder line 1 faith",
+            "Verse 1 placeholder line 2 shore",
+            "Verse 1 placeholder line 3 grace",
+            "Verse 1 placeholder line 4 light"
+          ],
+          "chords": []
+        },
+        {
+          "label": "Chorus 1",
+          "lines": [
+            "Chorus 1 placeholder line 1 shore",
+            "Chorus 1 placeholder line 2 grace",
+            "Chorus 1 placeholder line 3 light",
+            "Chorus 1 placeholder line 4 hope",
+            "Chorus 1 placeholder line 5 morning",
+            "Chorus 1 placeholder line 6 river",
+            "Chorus 1 placeholder line 7 mountain"
+          ],
+          "chords": []
+        },
+        {
+          "label": "Verse 2",
+          "lines": [
+            "Verse 2 placeholder line 1 faith",
+            "Verse 2 placeholder line 2 shore",
+            "Verse 2 placeholder line 3 grace",
+            "Verse 2 placeholder line 4 light"
+          ],
+          "chords": []
+        },
+        {
+          "label": "Chorus 2",
+          "lines": [
+            "Chorus 2 placeholder line 1 shore",
+            "Chorus 2 placeholder line 2 grace",
+            "Chorus 2 placeholder line 3 light",
+            "Chorus 2 placeholder line 4 hope",
+            "Chorus 2 placeholder line 5 morning",
+            "Chorus 2 placeholder line 6 river",
+            "Chorus 2 placeholder line 7 mountain",
+            "Chorus 2 placeholder line 8 song",
+            "Chorus 2 placeholder line 9 heart"
+          ],
+          "chords": []
+        },
+        {
+          "label": "Bridge 1",
+          "lines": [
+            "Bridge 1 placeholder line 1 shore",
+            "Bridge 1 placeholder line 2 grace",
+            "Bridge 1 placeholder line 3 light",
+            "Bridge 1 placeholder line 4 hope",
+            "Bridge 1 placeholder line 5 morning",
+            "Bridge 1 placeholder line 6 river"
+          ],
+          "chords": []
+        },
+        {
+          "label": "Bridge 2",
+          "lines": [
+            "Bridge 2 placeholder line 1 shore",
+            "Bridge 2 placeholder line 2 grace",
+            "Bridge 2 placeholder line 3 light",
+            "Bridge 2 placeholder line 4 hope",
+            "Bridge 2 placeholder line 5 morning",
+            "Bridge 2 placeholder line 6 river"
+          ],
+          "chords": []
+        },
+        {
+          "label": "Chorus 3",
+          "lines": [
+            "Chorus 3 placeholder line 1 shore",
+            "Chorus 3 placeholder line 2 grace",
+            "Chorus 3 placeholder line 3 light",
+            "Chorus 3 placeholder line 4 hope",
+            "Chorus 3 placeholder line 5 morning",
+            "Chorus 3 placeholder line 6 river",
+            "Chorus 3 placeholder line 7 mountain"
+          ],
+          "chords": []
+        },
+        {
+          "label": "Ending",
+          "lines": [
+            "Ending placeholder line 1 heart",
+            "Ending placeholder line 2 faith",
+            "Ending placeholder line 3 shore",
+            "Ending placeholder line 4 grace"
+          ],
+          "chords": []
+        }
+      ],
+      "arrangement": [
+        "Verse 1",
+        "Chorus 1",
+        "Verse 2",
+        "Chorus 2",
+        "Bridge 1",
+        "Bridge 2",
+        "Chorus 3",
+        "Ending"
+      ],
+      "arrangements": [],
+      "ccli": "7068424",
+      "authors": [
+        "Ben Fielding",
+        "Brooke Ligertwood"
+      ],
+      "copyright": "© 2016 Hillsong Music Publishing Australia",
+      "license": "7654321",
+      "key": null,
+      "bpm": null,
+      "time": null,
+      "format": "song_select"
+    },
     "presentation": {
       "id": 1,
-      "title": "A",
+      "title": "What A Beautiful Name",
       "kind": "song",
-      "ccli": null,
+      "ccli": "7068424",
       "slides": [
         {
           "id": 1,
-          "label": "Lyrics",
-          "text": "x",
+          "label": "Verse 1",
+          "text": "Verse 1 placeholder line 1 faith\nVerse 1 placeholder line 2 shore\nVerse 1 placeholder line 3 grace\nVerse 1 placeholder line 4 light",
+          "triggers": [],
+          "style": {
+            "font": null,
+            "size": null,
+            "color": null,
+            "bold": null,
+            "italic": null,
+            "uppercase": null,
+            "shadow": null,
+            "position": null,
+            "align": null
+          },
+          "elements": []
+        },
+        {
+          "id": 2,
+          "label": "Chorus 1",
+          "text": "Chorus 1 placeholder line 1 shore\nChorus 1 placeholder line 2 grace\nChorus 1 placeholder line 3 light\nChorus 1 placeholder line 4 hope",
+          "triggers": [],
+          "style": {
+            "font": null,
+            "size": null,
+            "color": null,
+            "bold": null,
+            "italic": null,
+            "uppercase": null,
+            "shadow": null,
+            "position": null,
+            "align": null
+          },
+          "elements": []
+        },
+        {
+          "id": 3,
+          "label": "Chorus 1",
+          "text": "Chorus 1 placeholder line 5 morning\nChorus 1 placeholder line 6 river\nChorus 1 placeholder line 7 mountain",
+          "triggers": [],
+          "style": {
+            "font": null,
+            "size": null,
+            "color": null,
+            "bold": null,
+            "italic": null,
+            "uppercase": null,
+            "shadow": null,
+            "position": null,
+            "align": null
+          },
+          "elements": []
+        },
+        {
+          "id": 4,
+          "label": "Verse 2",
+          "text": "Verse 2 placeholder line 1 faith\nVerse 2 placeholder line 2 shore\nVerse 2 placeholder line 3 grace\nVerse 2 placeholder line 4 light",
+          "triggers": [],
+          "style": {
+            "font": null,
+            "size": null,
+            "color": null,
+            "bold": null,
+            "italic": null,
+            "uppercase": null,
+            "shadow": null,
+            "position": null,
+            "align": null
+          },
+          "elements": []
+        },
+        {
+          "id": 5,
+          "label": "Chorus 2",
+          "text": "Chorus 2 placeholder line 1 shore\nChorus 2 placeholder line 2 grace\nChorus 2 placeholder line 3 light",
+          "triggers": [],
+          "style": {
+            "font": null,
+            "size": null,
+            "color": null,
+            "bold": null,
+            "italic": null,
+            "uppercase": null,
+            "shadow": null,
+            "position": null,
+            "align": null
+          },
+          "elements": []
+        },
+        {
+          "id": 6,
+          "label": "Chorus 2",
+          "text": "Chorus 2 placeholder line 4 hope\nChorus 2 placeholder line 5 morning\nChorus 2 placeholder line 6 river",
+          "triggers": [],
+          "style": {
+            "font": null,
+            "size": null,
+            "color": null,
+            "bold": null,
+            "italic": null,
+            "uppercase": null,
+            "shadow": null,
+            "position": null,
+            "align": null
+          },
+          "elements": []
+        },
+        {
+          "id": 7,
+          "label": "Chorus 2",
+          "text": "Chorus 2 placeholder line 7 mountain\nChorus 2 placeholder line 8 song\nChorus 2 placeholder line 9 heart",
+          "triggers": [],
+          "style": {
+            "font": null,
+            "size": null,
+            "color": null,
+            "bold": null,
+            "italic": null,
+            "uppercase": null,
+            "shadow": null,
+            "position": null,
+            "align": null
+          },
+          "elements": []
+        },
+        {
+          "id": 8,
+          "label": "Bridge 1",
+          "text": "Bridge 1 placeholder line 1 shore\nBridge 1 placeholder line 2 grace\nBridge 1 placeholder line 3 light",
+          "triggers": [],
+          "style": {
+            "font": null,
+            "size": null,
+            "color": null,
+            "bold": null,
+            "italic": null,
+            "uppercase": null,
+            "shadow": null,
+            "position": null,
+            "align": null
+          },
+          "elements": []
+        },
+        {
+          "id": 9,
+          "label": "Bridge 1",
+          "text": "Bridge 1 placeholder line 4 hope\nBridge 1 placeholder line 5 morning\nBridge 1 placeholder line 6 river",
+          "triggers": [],
+          "style": {
+            "font": null,
+            "size": null,
+            "color": null,
+            "bold": null,
+            "italic": null,
+            "uppercase": null,
+            "shadow": null,
+            "position": null,
+            "align": null
+          },
+          "elements": []
+        },
+        {
+          "id": 10,
+          "label": "Bridge 2",
+          "text": "Bridge 2 placeholder line 1 shore\nBridge 2 placeholder line 2 grace\nBridge 2 placeholder line 3 light",
+          "triggers": [],
+          "style": {
+            "font": null,
+            "size": null,
+            "color": null,
+            "bold": null,
+            "italic": null,
+            "uppercase": null,
+            "shadow": null,
+            "position": null,
+            "align": null
+          },
+          "elements": []
+        },
+        {
+          "id": 11,
+          "label": "Bridge 2",
+          "text": "Bridge 2 placeholder line 4 hope\nBridge 2 placeholder line 5 morning\nBridge 2 placeholder line 6 river",
+          "triggers": [],
+          "style": {
+            "font": null,
+            "size": null,
+            "color": null,
+            "bold": null,
+            "italic": null,
+            "uppercase": null,
+            "shadow": null,
+            "position": null,
+            "align": null
+          },
+          "elements": []
+        },
+        {
+          "id": 12,
+          "label": "Chorus 3",
+          "text": "Chorus 3 placeholder line 1 shore\nChorus 3 placeholder line 2 grace\nChorus 3 placeholder line 3 light\nChorus 3 placeholder line 4 hope",
+          "triggers": [],
+          "style": {
+            "font": null,
+            "size": null,
+            "color": null,
+            "bold": null,
+            "italic": null,
+            "uppercase": null,
+            "shadow": null,
+            "position": null,
+            "align": null
+          },
+          "elements": []
+        },
+        {
+          "id": 13,
+          "label": "Chorus 3",
+          "text": "Chorus 3 placeholder line 5 morning\nChorus 3 placeholder line 6 river\nChorus 3 placeholder line 7 mountain",
+          "triggers": [],
+          "style": {
+            "font": null,
+            "size": null,
+            "color": null,
+            "bold": null,
+            "italic": null,
+            "uppercase": null,
+            "shadow": null,
+            "position": null,
+            "align": null
+          },
+          "elements": []
+        },
+        {
+          "id": 14,
+          "label": "Ending",
+          "text": "Ending placeholder line 1 heart\nEnding placeholder line 2 faith\nEnding placeholder line 3 shore\nEnding placeholder line 4 grace",
           "triggers": [],
           "style": {
             "font": null,
@@ -19961,18 +20359,577 @@ export const importedSongs: T.ImportedSong[] = [
       "arrangements": [],
       "arrangement": null,
       "library": "",
-      "authors": "",
-      "copyright": "",
-      "bpm": null
+      "authors": "Ben Fielding | Brooke Ligertwood",
+      "copyright": "© 2016 Hillsong Music Publishing Australia",
+      "bpm": null,
+      "key": null,
+      "chart": [],
+      "source": {
+        "format": "song_select",
+        "file": "",
+        "imported_at": 0
+      }
     },
     "error": null
   },
   {
-    "path": "/x/b.txt",
+    "path": "/x/way-maker.cho",
+    "song": {
+      "title": "Way Maker",
+      "sections": [
+        {
+          "label": "Chorus",
+          "lines": [
+            "Way maker"
+          ],
+          "chords": [
+            "Way [E]maker"
+          ]
+        }
+      ],
+      "arrangement": [
+        "Chorus",
+        "Chorus"
+      ],
+      "arrangements": [],
+      "ccli": null,
+      "authors": [],
+      "copyright": "",
+      "license": null,
+      "key": "E",
+      "bpm": 68.0,
+      "time": "6/8",
+      "format": "chord_pro"
+    },
+    "presentation": {
+      "id": 1,
+      "title": "Way Maker",
+      "kind": "song",
+      "ccli": null,
+      "slides": [
+        {
+          "id": 1,
+          "label": "Chorus",
+          "text": "Way maker",
+          "triggers": [],
+          "style": {
+            "font": null,
+            "size": null,
+            "color": null,
+            "bold": null,
+            "italic": null,
+            "uppercase": null,
+            "shadow": null,
+            "position": null,
+            "align": null
+          },
+          "elements": []
+        }
+      ],
+      "theme": "Default",
+      "groups": [],
+      "arrangements": [
+        {
+          "name": "From file",
+          "sequence": [
+            "Chorus",
+            "Chorus"
+          ]
+        }
+      ],
+      "arrangement": "From file",
+      "library": "",
+      "authors": "",
+      "copyright": "",
+      "bpm": 68.0,
+      "key": "E",
+      "chart": [
+        {
+          "label": "Chorus",
+          "lines": [
+            "Way [E]maker"
+          ]
+        }
+      ],
+      "source": {
+        "format": "chord_pro",
+        "file": "",
+        "imported_at": 0
+      }
+    },
+    "error": null
+  },
+  {
+    "path": "/x/b.pro",
+    "song": null,
     "presentation": null,
-    "error": "no lyrics"
+    "error": "binary"
   }
 ];
+
+export const importedSong: T.ImportedSong = {
+  "title": "Way Maker",
+  "sections": [
+    {
+      "label": "Chorus",
+      "lines": [
+        "Way maker"
+      ],
+      "chords": [
+        "Way [E]maker"
+      ]
+    }
+  ],
+  "arrangement": [
+    "Chorus",
+    "Chorus"
+  ],
+  "arrangements": [],
+  "ccli": null,
+  "authors": [],
+  "copyright": "",
+  "license": null,
+  "key": "E",
+  "bpm": 68.0,
+  "time": "6/8",
+  "format": "chord_pro"
+};
+
+export const songFormats: T.SongFormat[] = [
+  "song_select",
+  "chord_pro",
+  "open_lyrics",
+  "pro_presenter6",
+  "planning_center",
+  "plain"
+];
+
+export const foundSong: T.FoundSong = {
+  "file": {
+    "path": "/x/What_A_Beautiful_Name-lyrics.txt",
+    "song": {
+      "title": "What A Beautiful Name",
+      "sections": [
+        {
+          "label": "Verse 1",
+          "lines": [
+            "Verse 1 placeholder line 1 faith",
+            "Verse 1 placeholder line 2 shore",
+            "Verse 1 placeholder line 3 grace",
+            "Verse 1 placeholder line 4 light"
+          ],
+          "chords": []
+        },
+        {
+          "label": "Chorus 1",
+          "lines": [
+            "Chorus 1 placeholder line 1 shore",
+            "Chorus 1 placeholder line 2 grace",
+            "Chorus 1 placeholder line 3 light",
+            "Chorus 1 placeholder line 4 hope",
+            "Chorus 1 placeholder line 5 morning",
+            "Chorus 1 placeholder line 6 river",
+            "Chorus 1 placeholder line 7 mountain"
+          ],
+          "chords": []
+        },
+        {
+          "label": "Verse 2",
+          "lines": [
+            "Verse 2 placeholder line 1 faith",
+            "Verse 2 placeholder line 2 shore",
+            "Verse 2 placeholder line 3 grace",
+            "Verse 2 placeholder line 4 light"
+          ],
+          "chords": []
+        },
+        {
+          "label": "Chorus 2",
+          "lines": [
+            "Chorus 2 placeholder line 1 shore",
+            "Chorus 2 placeholder line 2 grace",
+            "Chorus 2 placeholder line 3 light",
+            "Chorus 2 placeholder line 4 hope",
+            "Chorus 2 placeholder line 5 morning",
+            "Chorus 2 placeholder line 6 river",
+            "Chorus 2 placeholder line 7 mountain",
+            "Chorus 2 placeholder line 8 song",
+            "Chorus 2 placeholder line 9 heart"
+          ],
+          "chords": []
+        },
+        {
+          "label": "Bridge 1",
+          "lines": [
+            "Bridge 1 placeholder line 1 shore",
+            "Bridge 1 placeholder line 2 grace",
+            "Bridge 1 placeholder line 3 light",
+            "Bridge 1 placeholder line 4 hope",
+            "Bridge 1 placeholder line 5 morning",
+            "Bridge 1 placeholder line 6 river"
+          ],
+          "chords": []
+        },
+        {
+          "label": "Bridge 2",
+          "lines": [
+            "Bridge 2 placeholder line 1 shore",
+            "Bridge 2 placeholder line 2 grace",
+            "Bridge 2 placeholder line 3 light",
+            "Bridge 2 placeholder line 4 hope",
+            "Bridge 2 placeholder line 5 morning",
+            "Bridge 2 placeholder line 6 river"
+          ],
+          "chords": []
+        },
+        {
+          "label": "Chorus 3",
+          "lines": [
+            "Chorus 3 placeholder line 1 shore",
+            "Chorus 3 placeholder line 2 grace",
+            "Chorus 3 placeholder line 3 light",
+            "Chorus 3 placeholder line 4 hope",
+            "Chorus 3 placeholder line 5 morning",
+            "Chorus 3 placeholder line 6 river",
+            "Chorus 3 placeholder line 7 mountain"
+          ],
+          "chords": []
+        },
+        {
+          "label": "Ending",
+          "lines": [
+            "Ending placeholder line 1 heart",
+            "Ending placeholder line 2 faith",
+            "Ending placeholder line 3 shore",
+            "Ending placeholder line 4 grace"
+          ],
+          "chords": []
+        }
+      ],
+      "arrangement": [
+        "Verse 1",
+        "Chorus 1",
+        "Verse 2",
+        "Chorus 2",
+        "Bridge 1",
+        "Bridge 2",
+        "Chorus 3",
+        "Ending"
+      ],
+      "arrangements": [],
+      "ccli": "7068424",
+      "authors": [
+        "Ben Fielding",
+        "Brooke Ligertwood"
+      ],
+      "copyright": "© 2016 Hillsong Music Publishing Australia",
+      "license": "7654321",
+      "key": null,
+      "bpm": null,
+      "time": null,
+      "format": "song_select"
+    },
+    "presentation": {
+      "id": 1,
+      "title": "What A Beautiful Name",
+      "kind": "song",
+      "ccli": "7068424",
+      "slides": [
+        {
+          "id": 1,
+          "label": "Verse 1",
+          "text": "Verse 1 placeholder line 1 faith\nVerse 1 placeholder line 2 shore\nVerse 1 placeholder line 3 grace\nVerse 1 placeholder line 4 light",
+          "triggers": [],
+          "style": {
+            "font": null,
+            "size": null,
+            "color": null,
+            "bold": null,
+            "italic": null,
+            "uppercase": null,
+            "shadow": null,
+            "position": null,
+            "align": null
+          },
+          "elements": []
+        },
+        {
+          "id": 2,
+          "label": "Chorus 1",
+          "text": "Chorus 1 placeholder line 1 shore\nChorus 1 placeholder line 2 grace\nChorus 1 placeholder line 3 light\nChorus 1 placeholder line 4 hope",
+          "triggers": [],
+          "style": {
+            "font": null,
+            "size": null,
+            "color": null,
+            "bold": null,
+            "italic": null,
+            "uppercase": null,
+            "shadow": null,
+            "position": null,
+            "align": null
+          },
+          "elements": []
+        },
+        {
+          "id": 3,
+          "label": "Chorus 1",
+          "text": "Chorus 1 placeholder line 5 morning\nChorus 1 placeholder line 6 river\nChorus 1 placeholder line 7 mountain",
+          "triggers": [],
+          "style": {
+            "font": null,
+            "size": null,
+            "color": null,
+            "bold": null,
+            "italic": null,
+            "uppercase": null,
+            "shadow": null,
+            "position": null,
+            "align": null
+          },
+          "elements": []
+        },
+        {
+          "id": 4,
+          "label": "Verse 2",
+          "text": "Verse 2 placeholder line 1 faith\nVerse 2 placeholder line 2 shore\nVerse 2 placeholder line 3 grace\nVerse 2 placeholder line 4 light",
+          "triggers": [],
+          "style": {
+            "font": null,
+            "size": null,
+            "color": null,
+            "bold": null,
+            "italic": null,
+            "uppercase": null,
+            "shadow": null,
+            "position": null,
+            "align": null
+          },
+          "elements": []
+        },
+        {
+          "id": 5,
+          "label": "Chorus 2",
+          "text": "Chorus 2 placeholder line 1 shore\nChorus 2 placeholder line 2 grace\nChorus 2 placeholder line 3 light",
+          "triggers": [],
+          "style": {
+            "font": null,
+            "size": null,
+            "color": null,
+            "bold": null,
+            "italic": null,
+            "uppercase": null,
+            "shadow": null,
+            "position": null,
+            "align": null
+          },
+          "elements": []
+        },
+        {
+          "id": 6,
+          "label": "Chorus 2",
+          "text": "Chorus 2 placeholder line 4 hope\nChorus 2 placeholder line 5 morning\nChorus 2 placeholder line 6 river",
+          "triggers": [],
+          "style": {
+            "font": null,
+            "size": null,
+            "color": null,
+            "bold": null,
+            "italic": null,
+            "uppercase": null,
+            "shadow": null,
+            "position": null,
+            "align": null
+          },
+          "elements": []
+        },
+        {
+          "id": 7,
+          "label": "Chorus 2",
+          "text": "Chorus 2 placeholder line 7 mountain\nChorus 2 placeholder line 8 song\nChorus 2 placeholder line 9 heart",
+          "triggers": [],
+          "style": {
+            "font": null,
+            "size": null,
+            "color": null,
+            "bold": null,
+            "italic": null,
+            "uppercase": null,
+            "shadow": null,
+            "position": null,
+            "align": null
+          },
+          "elements": []
+        },
+        {
+          "id": 8,
+          "label": "Bridge 1",
+          "text": "Bridge 1 placeholder line 1 shore\nBridge 1 placeholder line 2 grace\nBridge 1 placeholder line 3 light",
+          "triggers": [],
+          "style": {
+            "font": null,
+            "size": null,
+            "color": null,
+            "bold": null,
+            "italic": null,
+            "uppercase": null,
+            "shadow": null,
+            "position": null,
+            "align": null
+          },
+          "elements": []
+        },
+        {
+          "id": 9,
+          "label": "Bridge 1",
+          "text": "Bridge 1 placeholder line 4 hope\nBridge 1 placeholder line 5 morning\nBridge 1 placeholder line 6 river",
+          "triggers": [],
+          "style": {
+            "font": null,
+            "size": null,
+            "color": null,
+            "bold": null,
+            "italic": null,
+            "uppercase": null,
+            "shadow": null,
+            "position": null,
+            "align": null
+          },
+          "elements": []
+        },
+        {
+          "id": 10,
+          "label": "Bridge 2",
+          "text": "Bridge 2 placeholder line 1 shore\nBridge 2 placeholder line 2 grace\nBridge 2 placeholder line 3 light",
+          "triggers": [],
+          "style": {
+            "font": null,
+            "size": null,
+            "color": null,
+            "bold": null,
+            "italic": null,
+            "uppercase": null,
+            "shadow": null,
+            "position": null,
+            "align": null
+          },
+          "elements": []
+        },
+        {
+          "id": 11,
+          "label": "Bridge 2",
+          "text": "Bridge 2 placeholder line 4 hope\nBridge 2 placeholder line 5 morning\nBridge 2 placeholder line 6 river",
+          "triggers": [],
+          "style": {
+            "font": null,
+            "size": null,
+            "color": null,
+            "bold": null,
+            "italic": null,
+            "uppercase": null,
+            "shadow": null,
+            "position": null,
+            "align": null
+          },
+          "elements": []
+        },
+        {
+          "id": 12,
+          "label": "Chorus 3",
+          "text": "Chorus 3 placeholder line 1 shore\nChorus 3 placeholder line 2 grace\nChorus 3 placeholder line 3 light\nChorus 3 placeholder line 4 hope",
+          "triggers": [],
+          "style": {
+            "font": null,
+            "size": null,
+            "color": null,
+            "bold": null,
+            "italic": null,
+            "uppercase": null,
+            "shadow": null,
+            "position": null,
+            "align": null
+          },
+          "elements": []
+        },
+        {
+          "id": 13,
+          "label": "Chorus 3",
+          "text": "Chorus 3 placeholder line 5 morning\nChorus 3 placeholder line 6 river\nChorus 3 placeholder line 7 mountain",
+          "triggers": [],
+          "style": {
+            "font": null,
+            "size": null,
+            "color": null,
+            "bold": null,
+            "italic": null,
+            "uppercase": null,
+            "shadow": null,
+            "position": null,
+            "align": null
+          },
+          "elements": []
+        },
+        {
+          "id": 14,
+          "label": "Ending",
+          "text": "Ending placeholder line 1 heart\nEnding placeholder line 2 faith\nEnding placeholder line 3 shore\nEnding placeholder line 4 grace",
+          "triggers": [],
+          "style": {
+            "font": null,
+            "size": null,
+            "color": null,
+            "bold": null,
+            "italic": null,
+            "uppercase": null,
+            "shadow": null,
+            "position": null,
+            "align": null
+          },
+          "elements": []
+        }
+      ],
+      "theme": "Default",
+      "groups": [],
+      "arrangements": [],
+      "arrangement": null,
+      "library": "",
+      "authors": "Ben Fielding | Brooke Ligertwood",
+      "copyright": "© 2016 Hillsong Music Publishing Australia",
+      "bpm": null,
+      "key": null,
+      "chart": [],
+      "source": {
+        "format": "song_select",
+        "file": "",
+        "imported_at": 0
+      }
+    },
+    "error": null
+  },
+  "moved_to": "/x/Imported/a.txt"
+};
+
+export const songWatchStatus: T.SongWatchStatus = {
+  "config": {
+    "enabled": true,
+    "folder": "/Users/x/Downloads",
+    "move_imported": true
+  },
+  "folder": "/Users/x/Downloads",
+  "active": true,
+  "error": null
+};
+
+export const songWatchOff: T.SongWatchStatus = {
+  "config": {
+    "enabled": false,
+    "folder": null,
+    "move_imported": false
+  },
+  "folder": "",
+  "active": false,
+  "error": "folder not found"
+};
 
 export const ccliUsage: T.UsageEntry[] = [
   {
@@ -19981,7 +20938,8 @@ export const ccliUsage: T.UsageEntry[] = [
     "ccli": "7115744",
     "authors": "Sinach",
     "copyright": "©",
-    "show": "Sunday"
+    "show": "Sunday",
+    "stream": true
   }
 ];
 

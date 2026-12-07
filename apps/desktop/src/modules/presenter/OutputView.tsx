@@ -32,7 +32,10 @@ export default function OutputView({ kind, screen }: { kind: Kind; screen?: numb
     return (
       <div className="stage-display">
         <div className="stage-top">
-          <span>{live ? `${live.title} — ${live.label}` : "—"}</span>
+          <span>
+            {live ? `${live.title} — ${live.label}` : "—"}
+            {p?.key && <b className="stage-key" title="Key">Key {p.key}</b>}
+          </span>
           {layers.countdown && (
             <span className="stage-countdown">
               {layers.countdown.label} <b><CountdownText c={layers.countdown} /></b>
@@ -66,7 +69,7 @@ export default function OutputView({ kind, screen }: { kind: Kind; screen?: numb
         props={liveProps(show, layers.props)}
         style={live ? slide?.style : null}
         elements={live ? slideElements(show, slide) : []}
-        footer={live && kind === "audience" ? ccliFooter(show, live.presentation, live.slide) : ""}
+        footer={live ? ccliFooter(show, live.presentation, live.slide, kind === "stream" ? "stream" : "audience") : ""}
       />
     </div>
   );

@@ -301,19 +301,21 @@ function CountdownBadge({ c }: { c: Countdown }) {
 }
 
 /** The CCLI copyright notice for this slide, if the song shows one here (Show.ccli.footer). */
-export function ccliFooter(show: Show | null, presentationId: number | undefined, slideId: number | undefined): string {
+export function ccliFooter(show: Show | null, presentationId: number | undefined, slideId: number | undefined, output: "audience" | "stream" = "audience"): string {
   if (!show || presentationId == null || slideId == null) return "";
   const p = show.presentations.find((x) => x.id === presentationId);
-  const where = show.ccli?.footer ?? "last";
+  const where = (output === "stream" ? show.ccli?.stream_footer : show.ccli?.footer) ?? "off";
   if (!p || p.kind !== "song" || where === "off") return "";
   if (!p.ccli && !p.copyright && !p.authors) return "";
+  // The stream shows the Streaming licence (when the church has one).
+  const license = (output === "stream" ? show.ccli?.streaming_license?.trim() || show.ccli?.license : show.ccli?.license)?.trim() ?? "";
   const seq = sequence(p);
   const first = seq[0]?.slide.id;
   const last = seq[seq.length - 1]?.slide.id;
   if (!(where === "all" || (where === "first" && slideId === first) || (where === "last" && slideId === last))) return "";
   const parts = [`“${p.title}”${p.authors ? ` — ${p.authors.split("|").map((a) => a.trim()).join(", ")}` : ""}`];
   if (p.copyright) parts.push(p.copyright);
-  const nums = [p.ccli ? `CCLI Song # ${p.ccli}` : "", show.ccli?.license ? `CCLI License # ${show.ccli.license}` : ""].filter(Boolean).join(" · ");
+  const nums = [p.ccli ? `CCLI Song # ${p.ccli}` : "", license ? `${output === "stream" && show.ccli?.streaming_license?.trim() ? "CCLI Streaming License" : "CCLI License"} # ${license}` : ""].filter(Boolean).join(" · ");
   if (nums) parts.push(nums);
   return parts.join("  ·  ");
 }

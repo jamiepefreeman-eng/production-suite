@@ -50,6 +50,9 @@ async function songFrom(item: PcoItem): Promise<Presentation> {
         authors: "",
         copyright: "",
         bpm: null,
+        key: null,
+        chart: [],
+        source: { format: "planning_center", file: "", imported_at: Date.now() },
       } as Presentation);
   const p: Presentation = {
     ...base,
@@ -175,6 +178,9 @@ export default function PlanningCenterImport({ show, onClose, onDone }: { show: 
             authors: "",
             copyright: "",
             bpm: null,
+            key: null,
+            chart: [],
+            source: null,
             slides: item.kind === "header" ? [] : [newSlide(1, item.title, "")],
           });
           return id;

@@ -24,7 +24,17 @@ export const api = {
   send: (command: T.Command) => call<T.EngineEvent[]>("engine_command", { command }),
   status: () => call<T.EngineStatus>("engine_status"),
   openShow: (path: string) => call<T.Show>("open_show", { path }),
-  importSongFiles: (paths: string[], maxLines?: number) => call<T.ImportedSong[]>("import_song_files", { paths, maxLines: maxLines ?? null }),
+  /** Files and/or folders → each song read (folders are searched). */
+  importSongFiles: (paths: string[], maxLines?: number) => call<T.ImportedFile[]>("import_song_files", { paths, maxLines: maxLines ?? null }),
+  parseSongText: (text: string, title: string) => call<T.ImportedSong>("parse_song_text", { text, title }),
+  /** Slides for a reviewed song (live preview while changing lines per slide). */
+  buildSong: (song: T.ImportedSong, maxLines: number, file?: string) => call<T.Presentation>("build_song", { song, maxLines, file: file ?? null }),
+  /** Open SongSelect / CCLI in the system browser (only those sites). */
+  openCcliSite: (url: string) => call<void>("open_ccli_site", { url }),
+  /** Write the printable report and open it in the browser. */
+  openCcliReport: (html: string) => call<string>("open_ccli_report", { html }),
+  songWatchStatus: () => call<T.SongWatchStatus>("song_watch_status"),
+  songWatchSet: (config: T.SongWatch) => call<T.SongWatchStatus>("song_watch_set", { config }),
   importSongText: (text: string, title: string, maxLines?: number) => call<T.Presentation>("import_song_text", { text, title, maxLines: maxLines ?? null }),
   writeTextFile: (path: string, text: string) => call<void>("write_text_file", { path, text }),
   ccliUsage: () => call<T.UsageEntry[]>("ccli_usage"),
@@ -107,13 +117,20 @@ export async function pickPatchFile(): Promise<string | null> {
   return Array.isArray(r) ? (r[0] ?? null) : r;
 }
 
-export const SONG_FILE_EXTENSIONS = ["txt", "cho", "chordpro", "chopro", "crd", "pro"];
+/** Mirrors src-tauri songs.rs SONG_EXTENSIONS. */
+export const SONG_FILE_EXTENSIONS = ["txt", "cho", "chordpro", "chopro", "crd", "pro", "xml", "pro6"];
 
-/** Pick song files downloaded from SongSelect (lyrics .txt) or ChordPro charts. */
+/** Pick song files: SongSelect lyrics .txt, ChordPro, OpenLyrics .xml, ProPresenter 6 .pro6. */
 export async function pickSongFiles(): Promise<string[]> {
-  const r = await openDialog({ multiple: true, filters: [{ name: "Songs (SongSelect, ChordPro)", extensions: SONG_FILE_EXTENSIONS }] });
+  const r = await openDialog({ multiple: true, filters: [{ name: "Songs (SongSelect, ChordPro, OpenLyrics, ProPresenter 6)", extensions: SONG_FILE_EXTENSIONS }] });
   if (!r) return [];
   return Array.isArray(r) ? r : [r];
+}
+
+/** Pick a folder (a whole song library to bring over, or the folder to watch). */
+export async function pickFolder(title?: string): Promise<string | null> {
+  const r = await openDialog({ directory: true, multiple: false, title });
+  return Array.isArray(r) ? (r[0] ?? null) : r;
 }
 
 /** Files dragged from Finder / Explorer and dropped on this window. Returns an unsubscribe function. */
@@ -164,6 +181,7 @@ type Events = {
   "mixer-feedback": T.MixerFeedback[];
   "mixer-meters": T.MixerMeters;
   "mixer-error": string;
+  "song-file-found": T.FoundSong;
 };
 
 export function on<K extends keyof Events>(name: K, cb: (payload: Events[K]) => void): () => void {

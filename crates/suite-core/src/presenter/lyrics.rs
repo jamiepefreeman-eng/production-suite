@@ -55,6 +55,25 @@ fn is_section_suffix(w: &str) -> bool {
         || matches!(w.as_str(), "i" | "ii" | "iii" | "iv" | "v" | "a" | "b" | "c")
 }
 
+/// Split `lines` into slides of at most `max` lines, as evenly as possible (9 lines at 4 per slide →
+/// 3 + 3 + 3, not 4 + 4 + 1 with one line stranded on its own slide).
+pub(crate) fn split_balanced<T: Clone>(lines: &[T], max: usize) -> Vec<Vec<T>> {
+    let n = lines.len();
+    if n == 0 {
+        return vec![];
+    }
+    let parts = n.div_ceil(max.max(1));
+    let (base, extra) = (n / parts, n % parts);
+    let mut out = Vec::with_capacity(parts);
+    let mut at = 0;
+    for i in 0..parts {
+        let len = base + usize::from(i < extra);
+        out.push(lines[at..at + len].to_vec());
+        at += len;
+    }
+    out
+}
+
 pub fn parse_lyrics(id: u32, title: &str, text: &str, max_lines: usize) -> Presentation {
     let max_lines = max_lines.max(1);
     let mut slides: Vec<Slide> = Vec::new();
@@ -62,7 +81,7 @@ pub fn parse_lyrics(id: u32, title: &str, text: &str, max_lines: usize) -> Prese
     let mut buf: Vec<String> = Vec::new();
 
     let flush = |label: &str, buf: &mut Vec<String>, slides: &mut Vec<Slide>| {
-        for chunk in buf.chunks(max_lines) {
+        for chunk in split_balanced(buf, max_lines) {
             slides.push(Slide {
                 id: slides.len() as u32 + 1,
                 label: label.to_string(),
@@ -99,6 +118,9 @@ pub fn parse_lyrics(id: u32, title: &str, text: &str, max_lines: usize) -> Prese
         authors: String::new(),
         copyright: String::new(),
         bpm: None,
+        key: None,
+        chart: vec![],
+        source: None,
     }
 }
 
@@ -112,9 +134,20 @@ mod tests {
         let labels: Vec<_> = p.slides.iter().map(|s| (s.label.as_str(), s.text.as_str())).collect();
         assert_eq!(
             labels,
-            vec![("Verse 1", "a\nb\nc\nd"), ("Verse 1", "e"), ("Verse 1", "f"), ("Chorus", "g\nh")]
+            vec![("Verse 1", "a\nb\nc"), ("Verse 1", "d\ne"), ("Verse 1", "f"), ("Chorus", "g\nh")]
         );
         assert_eq!(p.slides[3].id, 4);
+    }
+
+    #[test]
+    fn balanced_split() {
+        let sizes = |n: usize, max: usize| split_balanced(&vec![0; n], max).iter().map(Vec::len).collect::<Vec<_>>();
+        assert_eq!(sizes(9, 4), vec![3, 3, 3]);
+        assert_eq!(sizes(7, 4), vec![4, 3]);
+        assert_eq!(sizes(8, 4), vec![4, 4]);
+        assert_eq!(sizes(4, 4), vec![4]);
+        assert_eq!(sizes(5, 2), vec![2, 2, 1]);
+        assert_eq!(sizes(0, 4), Vec::<usize>::new());
     }
 
     #[test]
