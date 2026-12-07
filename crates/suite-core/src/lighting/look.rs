@@ -134,4 +134,7 @@ pub struct Cue {
     /// Firing the cue sets the master tempo to this.
     #[cfg_attr(feature = "serde", serde(default))]
     pub bpm: Option<f32>,
+    /// Effects the cue starts (and stops again when another cue takes over).
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub effects: Vec<u32>,
 }

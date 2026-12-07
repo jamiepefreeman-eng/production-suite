@@ -51,12 +51,30 @@ pub fn system_prompt(show: &Show) -> String {
     s.push_str(&show.positions.iter().map(|p| p.name.clone()).collect::<Vec<_>>().join(", "));
     s.push_str("\nCOLORS: ");
     s.push_str(&COLOR_NAMES.iter().map(|(n, _)| *n).collect::<Vec<_>>().join(", "));
-    s.push_str(", or any hex like #ff8800\n\n");
+    s.push_str(", or any hex like #ff8800\n");
+    s.push_str("EFFECT PRESETS (dimmer / colour / position = movers only): ");
+    let mut names: Vec<String> = show.effect_presets.iter().map(|e| e.name.clone()).collect();
+    names.extend(crate::lighting::effects::presets().into_iter().map(|p| {
+        let layer = match p.effect.layer {
+            crate::lighting::effects::EffectLayer::Intensity => "dimmer",
+            crate::lighting::effects::EffectLayer::Colour => "colour",
+            crate::lighting::effects::EffectLayer::Position => "position",
+        };
+        format!("{} ({layer})", p.name)
+    }));
+    s.push_str(&names.join(", "));
+    s.push_str(
+        "\nEffects follow the master tempo: \"slow\" / \"half tempo\" = multiplier 0.5, \"fast\" / \"double time\" = 2, \
+         \"very slow\" = 0.25. Colours named with an effect (\"red and blue chase\") go in its colours list. \
+         \"stop effects\" = stop_effects on \"all\" (or on a group).\n\n",
+    );
     s.push_str(
         "Reply with ONLY this JSON, no prose:\n\
          {\"intents\":[{\"target\":\"<group name or 'all'>\",\"actions\":[\n\
            {\"type\":\"intensity\",\"value\":<0-100>} | {\"type\":\"color\",\"value\":\"<color>\"} |\n\
-           {\"type\":\"gobo\",\"value\":<n>} | {\"type\":\"position\",\"value\":\"<preset>\"} | {\"type\":\"off\"}\n\
+           {\"type\":\"gobo\",\"value\":<n>} | {\"type\":\"position\",\"value\":\"<preset>\"} | {\"type\":\"off\"} |\n\
+           {\"type\":\"effect\",\"value\":{\"preset\":\"<effect preset>\",\"multiplier\":<0.125-8 or null>,\"colours\":[\"<color>\"]}} |\n\
+           {\"type\":\"stop_effects\"}\n\
          ]}],\"unknown\":[\"<phrases you couldn't map>\"]}\n",
     );
     s
@@ -70,5 +88,6 @@ mod tests {
         assert!(p.contains("Back Wall"));
         assert!(p.contains("Centre Stage"));
         assert!(p.contains("gobo"));
+        assert!(p.contains("Rainbow chase (colour)") && p.contains("stop_effects"));
     }
 }

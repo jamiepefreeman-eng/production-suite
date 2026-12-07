@@ -5,7 +5,7 @@ import Stage3D from "./Stage3D";
 import ShowPage from "./ShowPage";
 import Outputs from "../../shared/settings/DmxOutputs";
 import MidiSetup from "../../shared/settings/MidiInputs";
-import EffectTiles from "./Effects";
+import EffectTiles, { CueEffects } from "./Effects";
 import MatchWheel, { MatchProgress } from "../../shared/MatchWheel";
 import { matchStatus, startMatching, stopMatching } from "../../shared/bgmatch";
 import { pushLog, send, updateShow, useEngine } from "../../shared/store";
@@ -523,7 +523,7 @@ function SceneBuilder({ show }: { show: Show }) {
       <input
         className="grow"
         value={text}
-        placeholder="Describe a look… e.g. back wall blue, front wash at 75, movers gobo 3 position centre stage"
+        placeholder="Describe a look… e.g. back wall rainbow chase, front wash at 75, movers circle centre stage slow"
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => e.key === "Enter" && build(e.shiftKey)}
       />
@@ -1102,6 +1102,7 @@ function CueStrip({
               <span>{(c.fade_ms / 1000).toFixed(1)}s</span>
               <span>{Object.keys(c.look.fixtures).length} lights</span>
               <CueBpm cue={c.id} bpm={c.bpm ?? null} />
+              <CueEffects show={show} cue={c.id} />
             </div>
             <button
               className="icon lk-cue-del"

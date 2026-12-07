@@ -47,7 +47,7 @@ export interface FixtureState {
   tilt: number | null;
 }
 export interface Look { fixtures: Record<string, FixtureState> }
-export interface Cue { id: number; name: string; look: Look; fade_ms: number; source_text: string | null; /** firing it sets the master tempo */ bpm: number | null }
+export interface Cue { id: number; name: string; look: Look; fade_ms: number; source_text: string | null; /** firing it sets the master tempo */ bpm: number | null; /** effects it starts */ effects: number[] }
 
 export type DmxOutputConfig =
   | { type: "art_net"; ip: string; universe: number; artnet_universe: number }
@@ -310,6 +310,8 @@ export interface Show {
   visualizer: VisualizerSettings;
   mixer: MixerConfig | null;
   effects: Effect[];
+  /** effect presets the owner saved */
+  effect_presets: Effect[];
   show_page: ShowPage;
   lyric_follow: FollowSettings;
   /** Libraries the operator made; "Default", "Songs", "Scripture" always exist. */
@@ -326,7 +328,10 @@ export type Action =
   | { type: "color"; value: string }
   | { type: "gobo"; value: number }
   | { type: "position"; value: string }
-  | { type: "off" };
+  | { type: "off" }
+  | { type: "effect"; value: EffectRequest }
+  | { type: "stop_effects" };
+export interface EffectRequest { preset: string; multiplier: number | null; colours: string[] }
 export interface Intent { target: string; actions: Action[] }
 export interface ParseOutput { intents: Intent[]; unknown: string[] }
 
@@ -351,6 +356,7 @@ export type Command =
   | { type: "set_fixture_state"; fixtures: number[]; state: Partial<FixtureState> }
   | { type: "merge_programmer"; look: Look }
   | { type: "set_effect"; effect: number; on: boolean }
+  | { type: "set_effect_size"; effect: number; size: number }
   | { type: "cue_list_go" }
   | { type: "cue_list_back" }
   | { type: "cue_list_jump"; entry: number }
@@ -379,7 +385,7 @@ export type EngineEvent =
   | { type: "programmer_changed"; look: Look }
   | { type: "scene_built"; applied: string[]; issues: string[]; unknown: string[] }
   | { type: "blackout_changed"; on: boolean }
-  | { type: "effects_changed"; active: number[] }
+  | { type: "effects_changed"; active: number[]; sizes: EffectSize[] }
   | { type: "tempo_changed"; bpm: number; beat_phase: number; source: TempoSource }
   | { type: "cue_list_changed"; entry: number | null }
   | { type: "masters_changed"; grand_master: number; groups: GroupLevel[] }
@@ -395,6 +401,7 @@ export interface EngineStatus {
   layers: Layers;
   show_path: string | null;
   active_effects: number[];
+  effect_sizes: EffectSize[];
   grand_master: number;
   group_levels: GroupLevel[];
   blackout: boolean;
@@ -407,25 +414,62 @@ export interface EngineStatus {
 export interface GroupLevel { group: string; level: number }
 
 export type EffectRate = "master" | "fixed" | "free";
-export type EffectKind = "rainbow" | "chase" | "pulse" | "strobe" | "two_colour";
+export type EffectLayer = "intensity" | "colour" | "position";
+export type Waveform = "sine" | "triangle" | "ramp_up" | "ramp_down" | "square" | "step" | "random" | "smooth_random";
+export type FixtureOrder = "left_to_right" | "group" | "centre_out" | "random" | "odd_even";
+export type EffectDirection = "forward" | "reverse" | "bounce";
+export type IntensityMode = "multiply" | "replace";
+export type ColourBlend = "snap" | "fade";
+export type MoveShape = "circle" | "figure8" | "pan_sweep" | "tilt_wave" | "fan" | "cross" | "ballyhoo";
+export type MoveCentre = { type: "current" } | { type: "preset"; name: string };
+export type LegacyEffectKind = "rainbow" | "chase" | "pulse" | "strobe" | "two_colour";
 export interface Effect {
   id: number;
   name: string;
-  kind: EffectKind;
-  /** group name; "" = every light */
-  group: string;
-  color: Rgb;
-  color2: Rgb;
-  /** cycles per second (rate "free") */
-  speed: number;
+  /** off = kept but never plays */
+  enabled: boolean;
+  layer: EffectLayer;
+  /** groups + fixtures; both empty = every light the layer can move */
+  groups: string[];
+  fixtures: number[];
+  order: FixtureOrder;
+  seed: number;
+  wave: Waveform;
+  /** square: part of the cycle that's on, 0..1 */
+  duty: number;
   /** master = follows the tempo × multiplier; fixed = own bpm × multiplier; free = speed */
   rate: EffectRate;
   /** 1/8 … 8; ×1 = one cycle per bar (4 beats) */
   multiplier: number;
   bpm: number;
+  /** cycles per second (rate "free") */
+  speed: number;
+  /** phase spread, fraction of a cycle (1 = 360°) */
   spread: number;
-  level: number;
+  blocks: number;
+  wings: number;
+  direction: EffectDirection;
+  intensity_mode: IntensityMode;
+  min: number;
+  max: number;
+  palette: Rgb[];
+  blend: ColourBlend;
+  shape: MoveShape;
+  centre: MoveCentre;
+  /** degrees */
+  width: number;
+  height: number;
+  fade_in_ms: number;
+  fade_out_ms: number;
+  /** only in files from before v0.19 (upgraded on load) */
+  kind?: LegacyEffectKind;
+  group?: string;
+  color?: Rgb;
+  color2?: Rgb;
+  level?: number;
 }
+export interface EffectPreset { name: string; aliases: string[]; effect: Effect }
+export interface EffectSize { effect: number; size: number }
 export type ShowItemKind =
   | { type: "cue"; cue: number }
   | { type: "effect"; effect: number }

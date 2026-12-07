@@ -18,6 +18,7 @@ function call<R>(cmd: string, args?: Record<string, unknown>): Promise<R> {
 
 // Tauri converts snake_case Rust argument names to camelCase on the JS side.
 export const api = {
+  effectPresets: () => call<T.EffectPreset[]>("effect_presets"),
   getShow: () => call<T.Show>("get_show"),
   send: (command: T.Command) => call<T.EngineEvent[]>("engine_command", { command }),
   status: () => call<T.EngineStatus>("engine_status"),

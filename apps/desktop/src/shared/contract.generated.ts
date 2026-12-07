@@ -1089,7 +1089,10 @@ export const show: T.Show = {
       },
       "fade_ms": 3000,
       "source_text": null,
-      "bpm": 140.0
+      "bpm": 140.0,
+      "effects": [
+        1
+      ]
     },
     {
       "id": 2,
@@ -1342,7 +1345,8 @@ export const show: T.Show = {
       },
       "fade_ms": 2000,
       "source_text": null,
-      "bpm": null
+      "bpm": null,
+      "effects": []
     },
     {
       "id": 3,
@@ -1529,7 +1533,8 @@ export const show: T.Show = {
       },
       "fade_ms": 4000,
       "source_text": null,
-      "bpm": null
+      "bpm": null,
+      "effects": []
     }
   ],
   "dmx_outputs": [
@@ -2506,200 +2511,1296 @@ export const show: T.Show = {
     {
       "id": 1,
       "name": "Rainbow wall",
-      "kind": "rainbow",
-      "group": "Back Wall",
-      "color": {
-        "r": 1.0,
-        "g": 0.0,
-        "b": 0.0
-      },
-      "color2": {
-        "r": 0.0,
-        "g": 0.0,
-        "b": 1.0
-      },
-      "speed": 0.15,
+      "enabled": true,
+      "layer": "colour",
+      "groups": [
+        "Back Wall"
+      ],
+      "fixtures": [],
+      "order": "left_to_right",
+      "seed": 1,
+      "wave": "ramp_up",
+      "duty": 0.5,
       "rate": "fixed",
-      "multiplier": 1.0,
+      "multiplier": 0.5,
       "bpm": 128.0,
+      "speed": 0.25,
       "spread": 1.0,
-      "level": 1.0
+      "blocks": 1,
+      "wings": 1,
+      "direction": "forward",
+      "intensity_mode": "multiply",
+      "min": 0.0,
+      "max": 1.0,
+      "palette": [
+        {
+          "r": 1.0,
+          "g": 0.0,
+          "b": 0.0
+        },
+        {
+          "r": 1.0,
+          "g": 1.0,
+          "b": 0.0
+        },
+        {
+          "r": 0.0,
+          "g": 1.0,
+          "b": 0.0
+        },
+        {
+          "r": 0.0,
+          "g": 1.0,
+          "b": 1.0
+        },
+        {
+          "r": 0.0,
+          "g": 0.0,
+          "b": 1.0
+        },
+        {
+          "r": 1.0,
+          "g": 0.0,
+          "b": 1.0
+        }
+      ],
+      "blend": "fade",
+      "shape": "circle",
+      "centre": {
+        "type": "current"
+      },
+      "width": 60.0,
+      "height": 30.0,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0
     },
     {
       "id": 2,
       "name": "Red chase",
-      "kind": "chase",
-      "group": "Back Wall",
-      "color": {
-        "r": 1.0,
-        "g": 0.0,
-        "b": 0.0
-      },
-      "color2": {
-        "r": 0.0,
-        "g": 0.0,
-        "b": 1.0
-      },
-      "speed": 0.5,
+      "enabled": true,
+      "layer": "intensity",
+      "groups": [
+        "Back Wall"
+      ],
+      "fixtures": [],
+      "order": "left_to_right",
+      "seed": 1,
+      "wave": "step",
+      "duty": 0.5,
       "rate": "free",
-      "multiplier": 1.0,
+      "multiplier": 2.0,
       "bpm": 120.0,
+      "speed": 0.25,
       "spread": 1.0,
-      "level": 1.0
+      "blocks": 1,
+      "wings": 1,
+      "direction": "forward",
+      "intensity_mode": "multiply",
+      "min": 0.0,
+      "max": 1.0,
+      "palette": [
+        {
+          "r": 1.0,
+          "g": 0.0,
+          "b": 0.0
+        }
+      ],
+      "blend": "fade",
+      "shape": "circle",
+      "centre": {
+        "type": "current"
+      },
+      "width": 60.0,
+      "height": 30.0,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0
     },
     {
       "id": 3,
       "name": "Blue breathe",
-      "kind": "pulse",
-      "group": "Back Wall",
-      "color": {
-        "r": 0.1,
-        "g": 0.2,
-        "b": 1.0
-      },
-      "color2": {
-        "r": 0.0,
-        "g": 0.0,
-        "b": 1.0
-      },
-      "speed": 0.2,
+      "enabled": true,
+      "layer": "intensity",
+      "groups": [
+        "Back Wall"
+      ],
+      "fixtures": [],
+      "order": "left_to_right",
+      "seed": 1,
+      "wave": "sine",
+      "duty": 0.5,
       "rate": "master",
       "multiplier": 0.5,
       "bpm": 120.0,
+      "speed": 0.25,
       "spread": 0.5,
-      "level": 1.0
+      "blocks": 1,
+      "wings": 1,
+      "direction": "forward",
+      "intensity_mode": "multiply",
+      "min": 0.15,
+      "max": 1.0,
+      "palette": [
+        {
+          "r": 0.1,
+          "g": 0.2,
+          "b": 1.0
+        }
+      ],
+      "blend": "fade",
+      "shape": "circle",
+      "centre": {
+        "type": "current"
+      },
+      "width": 60.0,
+      "height": 30.0,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0
     },
     {
       "id": 4,
       "name": "Strobe",
-      "kind": "strobe",
-      "group": "",
-      "color": {
-        "r": 1.0,
-        "g": 1.0,
-        "b": 1.0
+      "enabled": true,
+      "layer": "intensity",
+      "groups": [],
+      "fixtures": [],
+      "order": "left_to_right",
+      "seed": 1,
+      "wave": "square",
+      "duty": 0.3,
+      "rate": "master",
+      "multiplier": 8.0,
+      "bpm": 120.0,
+      "speed": 0.25,
+      "spread": 0.0,
+      "blocks": 1,
+      "wings": 1,
+      "direction": "forward",
+      "intensity_mode": "multiply",
+      "min": 0.0,
+      "max": 1.0,
+      "palette": [],
+      "blend": "fade",
+      "shape": "circle",
+      "centre": {
+        "type": "current"
       },
-      "color2": {
-        "r": 0.0,
-        "g": 0.0,
-        "b": 1.0
-      },
-      "speed": 8.0,
+      "width": 60.0,
+      "height": 30.0,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0
+    },
+    {
+      "id": 5,
+      "name": "Movers circle",
+      "enabled": true,
+      "layer": "position",
+      "groups": [
+        "Movers"
+      ],
+      "fixtures": [],
+      "order": "left_to_right",
+      "seed": 1,
+      "wave": "sine",
+      "duty": 0.5,
       "rate": "master",
       "multiplier": 1.0,
       "bpm": 120.0,
-      "spread": 0.0,
-      "level": 1.0
+      "speed": 0.25,
+      "spread": 0.25,
+      "blocks": 1,
+      "wings": 1,
+      "direction": "forward",
+      "intensity_mode": "multiply",
+      "min": 0.0,
+      "max": 1.0,
+      "palette": [],
+      "blend": "fade",
+      "shape": "circle",
+      "centre": {
+        "type": "current"
+      },
+      "width": 40.0,
+      "height": 25.0,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0
     },
     {
       "id": 100,
-      "name": "Effect",
-      "kind": "rainbow",
-      "group": "",
-      "color": {
-        "r": 1.0,
-        "g": 0.0,
-        "b": 0.0
-      },
-      "color2": {
-        "r": 0.0,
-        "g": 0.0,
-        "b": 1.0
-      },
-      "speed": 0.25,
+      "name": "Breathe",
+      "enabled": true,
+      "layer": "intensity",
+      "groups": [],
+      "fixtures": [],
+      "order": "left_to_right",
+      "seed": 1,
+      "wave": "sine",
+      "duty": 0.5,
       "rate": "master",
       "multiplier": 1.0,
       "bpm": 120.0,
-      "spread": 1.0,
-      "level": 1.0
+      "speed": 0.25,
+      "spread": 0.0,
+      "blocks": 1,
+      "wings": 1,
+      "direction": "forward",
+      "intensity_mode": "multiply",
+      "min": 0.15,
+      "max": 1.0,
+      "palette": [],
+      "blend": "fade",
+      "shape": "circle",
+      "centre": {
+        "type": "current"
+      },
+      "width": 60.0,
+      "height": 30.0,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0
     },
     {
       "id": 101,
-      "name": "Effect",
-      "kind": "chase",
-      "group": "",
-      "color": {
-        "r": 1.0,
-        "g": 0.0,
-        "b": 0.0
-      },
-      "color2": {
-        "r": 0.0,
-        "g": 0.0,
-        "b": 1.0
-      },
-      "speed": 0.25,
+      "name": "Sine wave",
+      "enabled": true,
+      "layer": "intensity",
+      "groups": [],
+      "fixtures": [],
+      "order": "left_to_right",
+      "seed": 1,
+      "wave": "sine",
+      "duty": 0.5,
       "rate": "master",
       "multiplier": 1.0,
       "bpm": 120.0,
+      "speed": 0.25,
       "spread": 1.0,
-      "level": 1.0
+      "blocks": 1,
+      "wings": 1,
+      "direction": "forward",
+      "intensity_mode": "multiply",
+      "min": 0.0,
+      "max": 1.0,
+      "palette": [],
+      "blend": "fade",
+      "shape": "circle",
+      "centre": {
+        "type": "current"
+      },
+      "width": 60.0,
+      "height": 30.0,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0
     },
     {
       "id": 102,
-      "name": "Effect",
-      "kind": "pulse",
-      "group": "",
-      "color": {
-        "r": 1.0,
-        "g": 0.0,
-        "b": 0.0
-      },
-      "color2": {
-        "r": 0.0,
-        "g": 0.0,
-        "b": 1.0
-      },
-      "speed": 0.25,
+      "name": "Chase",
+      "enabled": true,
+      "layer": "intensity",
+      "groups": [],
+      "fixtures": [],
+      "order": "left_to_right",
+      "seed": 1,
+      "wave": "step",
+      "duty": 0.5,
       "rate": "master",
-      "multiplier": 1.0,
+      "multiplier": 2.0,
       "bpm": 120.0,
+      "speed": 0.25,
       "spread": 1.0,
-      "level": 1.0
+      "blocks": 1,
+      "wings": 1,
+      "direction": "forward",
+      "intensity_mode": "multiply",
+      "min": 0.0,
+      "max": 1.0,
+      "palette": [],
+      "blend": "fade",
+      "shape": "circle",
+      "centre": {
+        "type": "current"
+      },
+      "width": 60.0,
+      "height": 30.0,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0
     },
     {
       "id": 103,
-      "name": "Effect",
-      "kind": "strobe",
-      "group": "",
-      "color": {
-        "r": 1.0,
-        "g": 0.0,
-        "b": 0.0
-      },
-      "color2": {
-        "r": 0.0,
-        "g": 0.0,
-        "b": 1.0
-      },
-      "speed": 0.25,
+      "name": "Bounce",
+      "enabled": true,
+      "layer": "intensity",
+      "groups": [],
+      "fixtures": [],
+      "order": "left_to_right",
+      "seed": 1,
+      "wave": "step",
+      "duty": 0.5,
       "rate": "master",
       "multiplier": 1.0,
       "bpm": 120.0,
+      "speed": 0.25,
       "spread": 1.0,
-      "level": 1.0
+      "blocks": 1,
+      "wings": 1,
+      "direction": "bounce",
+      "intensity_mode": "multiply",
+      "min": 0.0,
+      "max": 1.0,
+      "palette": [],
+      "blend": "fade",
+      "shape": "circle",
+      "centre": {
+        "type": "current"
+      },
+      "width": 60.0,
+      "height": 30.0,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0
     },
     {
       "id": 104,
-      "name": "Effect",
-      "kind": "two_colour",
-      "group": "",
-      "color": {
-        "r": 1.0,
-        "g": 0.0,
-        "b": 0.0
-      },
-      "color2": {
-        "r": 0.0,
-        "g": 0.0,
-        "b": 1.0
-      },
+      "name": "Sparkle",
+      "enabled": true,
+      "layer": "intensity",
+      "groups": [],
+      "fixtures": [],
+      "order": "left_to_right",
+      "seed": 1,
+      "wave": "random",
+      "duty": 0.5,
+      "rate": "master",
+      "multiplier": 8.0,
+      "bpm": 120.0,
       "speed": 0.25,
+      "spread": 1.0,
+      "blocks": 1,
+      "wings": 1,
+      "direction": "forward",
+      "intensity_mode": "multiply",
+      "min": 0.1,
+      "max": 1.0,
+      "palette": [],
+      "blend": "fade",
+      "shape": "circle",
+      "centre": {
+        "type": "current"
+      },
+      "width": 60.0,
+      "height": 30.0,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0
+    },
+    {
+      "id": 105,
+      "name": "Odd / even",
+      "enabled": true,
+      "layer": "intensity",
+      "groups": [],
+      "fixtures": [],
+      "order": "odd_even",
+      "seed": 1,
+      "wave": "square",
+      "duty": 0.5,
       "rate": "master",
       "multiplier": 1.0,
       "bpm": 120.0,
+      "speed": 0.25,
       "spread": 1.0,
-      "level": 1.0
+      "blocks": 1,
+      "wings": 1,
+      "direction": "forward",
+      "intensity_mode": "multiply",
+      "min": 0.0,
+      "max": 1.0,
+      "palette": [],
+      "blend": "fade",
+      "shape": "circle",
+      "centre": {
+        "type": "current"
+      },
+      "width": 60.0,
+      "height": 30.0,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0
+    },
+    {
+      "id": 106,
+      "name": "Build",
+      "enabled": true,
+      "layer": "intensity",
+      "groups": [],
+      "fixtures": [],
+      "order": "left_to_right",
+      "seed": 1,
+      "wave": "ramp_up",
+      "duty": 0.5,
+      "rate": "master",
+      "multiplier": 0.25,
+      "bpm": 120.0,
+      "speed": 0.25,
+      "spread": 0.0,
+      "blocks": 1,
+      "wings": 1,
+      "direction": "forward",
+      "intensity_mode": "multiply",
+      "min": 0.0,
+      "max": 1.0,
+      "palette": [],
+      "blend": "fade",
+      "shape": "circle",
+      "centre": {
+        "type": "current"
+      },
+      "width": 60.0,
+      "height": 30.0,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0
+    },
+    {
+      "id": 107,
+      "name": "Soft strobe",
+      "enabled": true,
+      "layer": "intensity",
+      "groups": [],
+      "fixtures": [],
+      "order": "left_to_right",
+      "seed": 1,
+      "wave": "square",
+      "duty": 0.3,
+      "rate": "master",
+      "multiplier": 8.0,
+      "bpm": 120.0,
+      "speed": 0.25,
+      "spread": 0.0,
+      "blocks": 1,
+      "wings": 1,
+      "direction": "forward",
+      "intensity_mode": "multiply",
+      "min": 0.0,
+      "max": 1.0,
+      "palette": [],
+      "blend": "fade",
+      "shape": "circle",
+      "centre": {
+        "type": "current"
+      },
+      "width": 60.0,
+      "height": 30.0,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0
+    },
+    {
+      "id": 108,
+      "name": "Rainbow",
+      "enabled": true,
+      "layer": "colour",
+      "groups": [],
+      "fixtures": [],
+      "order": "left_to_right",
+      "seed": 1,
+      "wave": "ramp_up",
+      "duty": 0.5,
+      "rate": "master",
+      "multiplier": 0.25,
+      "bpm": 120.0,
+      "speed": 0.25,
+      "spread": 0.0,
+      "blocks": 1,
+      "wings": 1,
+      "direction": "forward",
+      "intensity_mode": "multiply",
+      "min": 0.0,
+      "max": 1.0,
+      "palette": [
+        {
+          "r": 1.0,
+          "g": 0.0,
+          "b": 0.0
+        },
+        {
+          "r": 1.0,
+          "g": 1.0,
+          "b": 0.0
+        },
+        {
+          "r": 0.0,
+          "g": 1.0,
+          "b": 0.0
+        },
+        {
+          "r": 0.0,
+          "g": 1.0,
+          "b": 1.0
+        },
+        {
+          "r": 0.0,
+          "g": 0.0,
+          "b": 1.0
+        },
+        {
+          "r": 1.0,
+          "g": 0.0,
+          "b": 1.0
+        }
+      ],
+      "blend": "fade",
+      "shape": "circle",
+      "centre": {
+        "type": "current"
+      },
+      "width": 60.0,
+      "height": 30.0,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0
+    },
+    {
+      "id": 109,
+      "name": "Rainbow chase",
+      "enabled": true,
+      "layer": "colour",
+      "groups": [],
+      "fixtures": [],
+      "order": "left_to_right",
+      "seed": 1,
+      "wave": "ramp_up",
+      "duty": 0.5,
+      "rate": "master",
+      "multiplier": 0.5,
+      "bpm": 120.0,
+      "speed": 0.25,
+      "spread": 1.0,
+      "blocks": 1,
+      "wings": 1,
+      "direction": "forward",
+      "intensity_mode": "multiply",
+      "min": 0.0,
+      "max": 1.0,
+      "palette": [
+        {
+          "r": 1.0,
+          "g": 0.0,
+          "b": 0.0
+        },
+        {
+          "r": 1.0,
+          "g": 1.0,
+          "b": 0.0
+        },
+        {
+          "r": 0.0,
+          "g": 1.0,
+          "b": 0.0
+        },
+        {
+          "r": 0.0,
+          "g": 1.0,
+          "b": 1.0
+        },
+        {
+          "r": 0.0,
+          "g": 0.0,
+          "b": 1.0
+        },
+        {
+          "r": 1.0,
+          "g": 0.0,
+          "b": 1.0
+        }
+      ],
+      "blend": "fade",
+      "shape": "circle",
+      "centre": {
+        "type": "current"
+      },
+      "width": 60.0,
+      "height": 30.0,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0
+    },
+    {
+      "id": 110,
+      "name": "Palette chase",
+      "enabled": true,
+      "layer": "colour",
+      "groups": [],
+      "fixtures": [],
+      "order": "left_to_right",
+      "seed": 1,
+      "wave": "ramp_up",
+      "duty": 0.5,
+      "rate": "master",
+      "multiplier": 1.0,
+      "bpm": 120.0,
+      "speed": 0.25,
+      "spread": 1.0,
+      "blocks": 1,
+      "wings": 1,
+      "direction": "forward",
+      "intensity_mode": "multiply",
+      "min": 0.0,
+      "max": 1.0,
+      "palette": [
+        {
+          "r": 1.0,
+          "g": 0.0,
+          "b": 0.0
+        },
+        {
+          "r": 1.0,
+          "g": 0.55,
+          "b": 0.0
+        },
+        {
+          "r": 0.0,
+          "g": 0.2,
+          "b": 1.0
+        }
+      ],
+      "blend": "snap",
+      "shape": "circle",
+      "centre": {
+        "type": "current"
+      },
+      "width": 60.0,
+      "height": 30.0,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0
+    },
+    {
+      "id": 111,
+      "name": "Two-colour",
+      "enabled": true,
+      "layer": "colour",
+      "groups": [],
+      "fixtures": [],
+      "order": "left_to_right",
+      "seed": 1,
+      "wave": "square",
+      "duty": 0.5,
+      "rate": "master",
+      "multiplier": 1.0,
+      "bpm": 120.0,
+      "speed": 0.25,
+      "spread": 0.5,
+      "blocks": 1,
+      "wings": 1,
+      "direction": "forward",
+      "intensity_mode": "multiply",
+      "min": 0.0,
+      "max": 1.0,
+      "palette": [
+        {
+          "r": 1.0,
+          "g": 0.0,
+          "b": 0.0
+        },
+        {
+          "r": 0.0,
+          "g": 0.2,
+          "b": 1.0
+        }
+      ],
+      "blend": "snap",
+      "shape": "circle",
+      "centre": {
+        "type": "current"
+      },
+      "width": 60.0,
+      "height": 30.0,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0
+    },
+    {
+      "id": 112,
+      "name": "Colour fade",
+      "enabled": true,
+      "layer": "colour",
+      "groups": [],
+      "fixtures": [],
+      "order": "left_to_right",
+      "seed": 1,
+      "wave": "ramp_up",
+      "duty": 0.5,
+      "rate": "master",
+      "multiplier": 0.125,
+      "bpm": 120.0,
+      "speed": 0.25,
+      "spread": 0.0,
+      "blocks": 1,
+      "wings": 1,
+      "direction": "forward",
+      "intensity_mode": "multiply",
+      "min": 0.0,
+      "max": 1.0,
+      "palette": [
+        {
+          "r": 0.0,
+          "g": 0.2,
+          "b": 1.0
+        },
+        {
+          "r": 1.0,
+          "g": 0.0,
+          "b": 0.8
+        },
+        {
+          "r": 1.0,
+          "g": 0.55,
+          "b": 0.0
+        }
+      ],
+      "blend": "fade",
+      "shape": "circle",
+      "centre": {
+        "type": "current"
+      },
+      "width": 60.0,
+      "height": 30.0,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0
+    },
+    {
+      "id": 113,
+      "name": "Colour pops",
+      "enabled": true,
+      "layer": "colour",
+      "groups": [],
+      "fixtures": [],
+      "order": "left_to_right",
+      "seed": 1,
+      "wave": "random",
+      "duty": 0.5,
+      "rate": "master",
+      "multiplier": 4.0,
+      "bpm": 120.0,
+      "speed": 0.25,
+      "spread": 1.0,
+      "blocks": 1,
+      "wings": 1,
+      "direction": "forward",
+      "intensity_mode": "multiply",
+      "min": 0.0,
+      "max": 1.0,
+      "palette": [
+        {
+          "r": 1.0,
+          "g": 0.0,
+          "b": 0.0
+        },
+        {
+          "r": 0.0,
+          "g": 0.2,
+          "b": 1.0
+        },
+        {
+          "r": 1.0,
+          "g": 0.55,
+          "b": 0.0
+        },
+        {
+          "r": 1.0,
+          "g": 0.0,
+          "b": 0.8
+        },
+        {
+          "r": 0.0,
+          "g": 0.9,
+          "b": 1.0
+        }
+      ],
+      "blend": "snap",
+      "shape": "circle",
+      "centre": {
+        "type": "current"
+      },
+      "width": 60.0,
+      "height": 30.0,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0
+    },
+    {
+      "id": 114,
+      "name": "Gradient",
+      "enabled": true,
+      "layer": "colour",
+      "groups": [],
+      "fixtures": [],
+      "order": "left_to_right",
+      "seed": 1,
+      "wave": "ramp_up",
+      "duty": 0.5,
+      "rate": "master",
+      "multiplier": 0.25,
+      "bpm": 120.0,
+      "speed": 0.25,
+      "spread": 0.5,
+      "blocks": 1,
+      "wings": 1,
+      "direction": "forward",
+      "intensity_mode": "multiply",
+      "min": 0.0,
+      "max": 1.0,
+      "palette": [
+        {
+          "r": 0.0,
+          "g": 0.2,
+          "b": 1.0
+        },
+        {
+          "r": 1.0,
+          "g": 0.0,
+          "b": 0.8
+        }
+      ],
+      "blend": "fade",
+      "shape": "circle",
+      "centre": {
+        "type": "current"
+      },
+      "width": 60.0,
+      "height": 30.0,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0
+    },
+    {
+      "id": 115,
+      "name": "Circle",
+      "enabled": true,
+      "layer": "position",
+      "groups": [],
+      "fixtures": [],
+      "order": "left_to_right",
+      "seed": 1,
+      "wave": "sine",
+      "duty": 0.5,
+      "rate": "master",
+      "multiplier": 1.0,
+      "bpm": 120.0,
+      "speed": 0.25,
+      "spread": 0.25,
+      "blocks": 1,
+      "wings": 1,
+      "direction": "forward",
+      "intensity_mode": "multiply",
+      "min": 0.0,
+      "max": 1.0,
+      "palette": [],
+      "blend": "fade",
+      "shape": "circle",
+      "centre": {
+        "type": "current"
+      },
+      "width": 40.0,
+      "height": 25.0,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0
+    },
+    {
+      "id": 116,
+      "name": "Figure 8",
+      "enabled": true,
+      "layer": "position",
+      "groups": [],
+      "fixtures": [],
+      "order": "left_to_right",
+      "seed": 1,
+      "wave": "sine",
+      "duty": 0.5,
+      "rate": "master",
+      "multiplier": 1.0,
+      "bpm": 120.0,
+      "speed": 0.25,
+      "spread": 0.0,
+      "blocks": 1,
+      "wings": 1,
+      "direction": "forward",
+      "intensity_mode": "multiply",
+      "min": 0.0,
+      "max": 1.0,
+      "palette": [],
+      "blend": "fade",
+      "shape": "figure8",
+      "centre": {
+        "type": "current"
+      },
+      "width": 50.0,
+      "height": 20.0,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0
+    },
+    {
+      "id": 117,
+      "name": "Pan sweep",
+      "enabled": true,
+      "layer": "position",
+      "groups": [],
+      "fixtures": [],
+      "order": "left_to_right",
+      "seed": 1,
+      "wave": "sine",
+      "duty": 0.5,
+      "rate": "master",
+      "multiplier": 1.0,
+      "bpm": 120.0,
+      "speed": 0.25,
+      "spread": 0.0,
+      "blocks": 1,
+      "wings": 1,
+      "direction": "forward",
+      "intensity_mode": "multiply",
+      "min": 0.0,
+      "max": 1.0,
+      "palette": [],
+      "blend": "fade",
+      "shape": "pan_sweep",
+      "centre": {
+        "type": "current"
+      },
+      "width": 90.0,
+      "height": 30.0,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0
+    },
+    {
+      "id": 118,
+      "name": "Tilt wave",
+      "enabled": true,
+      "layer": "position",
+      "groups": [],
+      "fixtures": [],
+      "order": "left_to_right",
+      "seed": 1,
+      "wave": "sine",
+      "duty": 0.5,
+      "rate": "master",
+      "multiplier": 1.0,
+      "bpm": 120.0,
+      "speed": 0.25,
+      "spread": 1.0,
+      "blocks": 1,
+      "wings": 1,
+      "direction": "forward",
+      "intensity_mode": "multiply",
+      "min": 0.0,
+      "max": 1.0,
+      "palette": [],
+      "blend": "fade",
+      "shape": "tilt_wave",
+      "centre": {
+        "type": "current"
+      },
+      "width": 60.0,
+      "height": 40.0,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0
+    },
+    {
+      "id": 119,
+      "name": "Fan",
+      "enabled": true,
+      "layer": "position",
+      "groups": [],
+      "fixtures": [],
+      "order": "left_to_right",
+      "seed": 1,
+      "wave": "sine",
+      "duty": 0.5,
+      "rate": "master",
+      "multiplier": 1.0,
+      "bpm": 120.0,
+      "speed": 0.25,
+      "spread": 0.0,
+      "blocks": 1,
+      "wings": 1,
+      "direction": "forward",
+      "intensity_mode": "multiply",
+      "min": 0.0,
+      "max": 1.0,
+      "palette": [],
+      "blend": "fade",
+      "shape": "fan",
+      "centre": {
+        "type": "current"
+      },
+      "width": 60.0,
+      "height": 30.0,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0
+    },
+    {
+      "id": 120,
+      "name": "Cross",
+      "enabled": true,
+      "layer": "position",
+      "groups": [],
+      "fixtures": [],
+      "order": "left_to_right",
+      "seed": 1,
+      "wave": "sine",
+      "duty": 0.5,
+      "rate": "master",
+      "multiplier": 1.0,
+      "bpm": 120.0,
+      "speed": 0.25,
+      "spread": 0.0,
+      "blocks": 1,
+      "wings": 1,
+      "direction": "forward",
+      "intensity_mode": "multiply",
+      "min": 0.0,
+      "max": 1.0,
+      "palette": [],
+      "blend": "fade",
+      "shape": "cross",
+      "centre": {
+        "type": "current"
+      },
+      "width": 70.0,
+      "height": 30.0,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0
+    },
+    {
+      "id": 121,
+      "name": "Ballyhoo",
+      "enabled": true,
+      "layer": "position",
+      "groups": [],
+      "fixtures": [],
+      "order": "left_to_right",
+      "seed": 1,
+      "wave": "sine",
+      "duty": 0.5,
+      "rate": "master",
+      "multiplier": 0.5,
+      "bpm": 120.0,
+      "speed": 0.25,
+      "spread": 0.5,
+      "blocks": 1,
+      "wings": 1,
+      "direction": "forward",
+      "intensity_mode": "multiply",
+      "min": 0.0,
+      "max": 1.0,
+      "palette": [],
+      "blend": "fade",
+      "shape": "ballyhoo",
+      "centre": {
+        "type": "current"
+      },
+      "width": 120.0,
+      "height": 60.0,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0
+    },
+    {
+      "id": 122,
+      "name": "Audience sweep",
+      "enabled": true,
+      "layer": "position",
+      "groups": [],
+      "fixtures": [],
+      "order": "left_to_right",
+      "seed": 1,
+      "wave": "triangle",
+      "duty": 0.5,
+      "rate": "master",
+      "multiplier": 0.25,
+      "bpm": 120.0,
+      "speed": 0.25,
+      "spread": 0.0,
+      "blocks": 1,
+      "wings": 1,
+      "direction": "forward",
+      "intensity_mode": "multiply",
+      "min": 0.0,
+      "max": 1.0,
+      "palette": [],
+      "blend": "fade",
+      "shape": "pan_sweep",
+      "centre": {
+        "type": "current"
+      },
+      "width": 140.0,
+      "height": 30.0,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0
+    },
+    {
+      "id": 200,
+      "name": "Effect",
+      "enabled": true,
+      "layer": "intensity",
+      "groups": [],
+      "fixtures": [
+        1,
+        2
+      ],
+      "order": "group",
+      "seed": 1,
+      "wave": "sine",
+      "duty": 0.5,
+      "rate": "master",
+      "multiplier": 1.0,
+      "bpm": 120.0,
+      "speed": 0.25,
+      "spread": 1.0,
+      "blocks": 1,
+      "wings": 1,
+      "direction": "reverse",
+      "intensity_mode": "multiply",
+      "min": 0.0,
+      "max": 1.0,
+      "palette": [],
+      "blend": "fade",
+      "shape": "circle",
+      "centre": {
+        "type": "current"
+      },
+      "width": 60.0,
+      "height": 30.0,
+      "fade_in_ms": 500,
+      "fade_out_ms": 1500
+    },
+    {
+      "id": 201,
+      "name": "Effect",
+      "enabled": true,
+      "layer": "intensity",
+      "groups": [],
+      "fixtures": [
+        1,
+        2
+      ],
+      "order": "centre_out",
+      "seed": 1,
+      "wave": "sine",
+      "duty": 0.5,
+      "rate": "master",
+      "multiplier": 1.0,
+      "bpm": 120.0,
+      "speed": 0.25,
+      "spread": 1.0,
+      "blocks": 1,
+      "wings": 1,
+      "direction": "reverse",
+      "intensity_mode": "multiply",
+      "min": 0.0,
+      "max": 1.0,
+      "palette": [],
+      "blend": "fade",
+      "shape": "circle",
+      "centre": {
+        "type": "current"
+      },
+      "width": 60.0,
+      "height": 30.0,
+      "fade_in_ms": 500,
+      "fade_out_ms": 1500
+    },
+    {
+      "id": 202,
+      "name": "Effect",
+      "enabled": true,
+      "layer": "intensity",
+      "groups": [],
+      "fixtures": [
+        1,
+        2
+      ],
+      "order": "random",
+      "seed": 1,
+      "wave": "sine",
+      "duty": 0.5,
+      "rate": "master",
+      "multiplier": 1.0,
+      "bpm": 120.0,
+      "speed": 0.25,
+      "spread": 1.0,
+      "blocks": 1,
+      "wings": 1,
+      "direction": "reverse",
+      "intensity_mode": "multiply",
+      "min": 0.0,
+      "max": 1.0,
+      "palette": [],
+      "blend": "fade",
+      "shape": "circle",
+      "centre": {
+        "type": "current"
+      },
+      "width": 60.0,
+      "height": 30.0,
+      "fade_in_ms": 500,
+      "fade_out_ms": 1500
+    },
+    {
+      "id": 210,
+      "name": "Effect",
+      "enabled": false,
+      "layer": "intensity",
+      "groups": [],
+      "fixtures": [],
+      "order": "left_to_right",
+      "seed": 1,
+      "wave": "sine",
+      "duty": 0.5,
+      "rate": "master",
+      "multiplier": 1.0,
+      "bpm": 120.0,
+      "speed": 0.25,
+      "spread": 1.0,
+      "blocks": 2,
+      "wings": 2,
+      "direction": "forward",
+      "intensity_mode": "multiply",
+      "min": 0.0,
+      "max": 1.0,
+      "palette": [],
+      "blend": "fade",
+      "shape": "circle",
+      "centre": {
+        "type": "preset",
+        "name": "Centre Stage"
+      },
+      "width": 60.0,
+      "height": 30.0,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0
+    }
+  ],
+  "effect_presets": [
+    {
+      "id": 0,
+      "name": "My chase",
+      "enabled": true,
+      "layer": "intensity",
+      "groups": [],
+      "fixtures": [],
+      "order": "left_to_right",
+      "seed": 1,
+      "wave": "sine",
+      "duty": 0.5,
+      "rate": "master",
+      "multiplier": 1.0,
+      "bpm": 120.0,
+      "speed": 0.25,
+      "spread": 1.0,
+      "blocks": 1,
+      "wings": 1,
+      "direction": "forward",
+      "intensity_mode": "multiply",
+      "min": 0.0,
+      "max": 1.0,
+      "palette": [],
+      "blend": "fade",
+      "shape": "circle",
+      "centre": {
+        "type": "current"
+      },
+      "width": 60.0,
+      "height": 30.0,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0
     }
   ],
   "show_page": {
@@ -2785,7 +3886,8 @@ export const show: T.Show = {
       {
         "id": 8,
         "kind": {
-          "type": "tap_tempo"
+          "type": "effect",
+          "effect": 5
         },
         "label": "",
         "color": "",
@@ -2794,7 +3896,7 @@ export const show: T.Show = {
       {
         "id": 9,
         "kind": {
-          "type": "match_background"
+          "type": "tap_tempo"
         },
         "label": "",
         "color": "",
@@ -2803,7 +3905,7 @@ export const show: T.Show = {
       {
         "id": 10,
         "kind": {
-          "type": "blackout"
+          "type": "match_background"
         },
         "label": "",
         "color": "",
@@ -2812,7 +3914,7 @@ export const show: T.Show = {
       {
         "id": 11,
         "kind": {
-          "type": "release"
+          "type": "blackout"
         },
         "label": "",
         "color": "",
@@ -2821,7 +3923,7 @@ export const show: T.Show = {
       {
         "id": 12,
         "kind": {
-          "type": "grand_master"
+          "type": "release"
         },
         "label": "",
         "color": "",
@@ -2830,8 +3932,7 @@ export const show: T.Show = {
       {
         "id": 13,
         "kind": {
-          "type": "group_master",
-          "group": "Back Wall"
+          "type": "grand_master"
         },
         "label": "",
         "color": "",
@@ -2841,7 +3942,7 @@ export const show: T.Show = {
         "id": 14,
         "kind": {
           "type": "group_master",
-          "group": "Front Wash"
+          "group": "Back Wall"
         },
         "label": "",
         "color": "",
@@ -2851,7 +3952,7 @@ export const show: T.Show = {
         "id": 15,
         "kind": {
           "type": "group_master",
-          "group": "Side Walls"
+          "group": "Front Wash"
         },
         "label": "",
         "color": "",
@@ -2861,7 +3962,7 @@ export const show: T.Show = {
         "id": 16,
         "kind": {
           "type": "group_master",
-          "group": "Movers"
+          "group": "Side Walls"
         },
         "label": "",
         "color": "",
@@ -2871,16 +3972,17 @@ export const show: T.Show = {
         "id": 17,
         "kind": {
           "type": "group_master",
-          "group": "Backlights"
+          "group": "Movers"
         },
         "label": "",
         "color": "",
         "midi": null
       },
       {
-        "id": 117,
+        "id": 18,
         "kind": {
-          "type": "cue_list_go"
+          "type": "group_master",
+          "group": "Backlights"
         },
         "label": "",
         "color": "",
@@ -2889,7 +3991,7 @@ export const show: T.Show = {
       {
         "id": 118,
         "kind": {
-          "type": "cue_list_back"
+          "type": "cue_list_go"
         },
         "label": "",
         "color": "",
@@ -2897,6 +3999,15 @@ export const show: T.Show = {
       },
       {
         "id": 119,
+        "kind": {
+          "type": "cue_list_back"
+        },
+        "label": "",
+        "color": "",
+        "midi": null
+      },
+      {
+        "id": 120,
         "kind": {
           "type": "tap_tempo"
         },
@@ -3159,6 +4270,27 @@ export const commands: T.Command[] = [
           },
           {
             "type": "off"
+          },
+          {
+            "type": "effect",
+            "value": {
+              "preset": "Rainbow chase",
+              "multiplier": 0.5,
+              "colours": [
+                "red"
+              ]
+            }
+          },
+          {
+            "type": "effect",
+            "value": {
+              "preset": "Circle",
+              "multiplier": null,
+              "colours": []
+            }
+          },
+          {
+            "type": "stop_effects"
           }
         ]
       }
@@ -3208,6 +4340,11 @@ export const commands: T.Command[] = [
     "type": "set_effect",
     "effect": 1,
     "on": true
+  },
+  {
+    "type": "set_effect_size",
+    "effect": 1,
+    "size": 0.5
   },
   {
     "type": "cue_list_go"
@@ -4401,7 +5538,10 @@ export const commands: T.Command[] = [
           },
           "fade_ms": 3000,
           "source_text": null,
-          "bpm": 140.0
+          "bpm": 140.0,
+          "effects": [
+            1
+          ]
         },
         {
           "id": 2,
@@ -4654,7 +5794,8 @@ export const commands: T.Command[] = [
           },
           "fade_ms": 2000,
           "source_text": null,
-          "bpm": null
+          "bpm": null,
+          "effects": []
         },
         {
           "id": 3,
@@ -4841,7 +5982,8 @@ export const commands: T.Command[] = [
           },
           "fade_ms": 4000,
           "source_text": null,
-          "bpm": null
+          "bpm": null,
+          "effects": []
         }
       ],
       "dmx_outputs": [
@@ -5818,200 +6960,1296 @@ export const commands: T.Command[] = [
         {
           "id": 1,
           "name": "Rainbow wall",
-          "kind": "rainbow",
-          "group": "Back Wall",
-          "color": {
-            "r": 1.0,
-            "g": 0.0,
-            "b": 0.0
-          },
-          "color2": {
-            "r": 0.0,
-            "g": 0.0,
-            "b": 1.0
-          },
-          "speed": 0.15,
+          "enabled": true,
+          "layer": "colour",
+          "groups": [
+            "Back Wall"
+          ],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "ramp_up",
+          "duty": 0.5,
           "rate": "fixed",
-          "multiplier": 1.0,
+          "multiplier": 0.5,
           "bpm": 128.0,
+          "speed": 0.25,
           "spread": 1.0,
-          "level": 1.0
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [
+            {
+              "r": 1.0,
+              "g": 0.0,
+              "b": 0.0
+            },
+            {
+              "r": 1.0,
+              "g": 1.0,
+              "b": 0.0
+            },
+            {
+              "r": 0.0,
+              "g": 1.0,
+              "b": 0.0
+            },
+            {
+              "r": 0.0,
+              "g": 1.0,
+              "b": 1.0
+            },
+            {
+              "r": 0.0,
+              "g": 0.0,
+              "b": 1.0
+            },
+            {
+              "r": 1.0,
+              "g": 0.0,
+              "b": 1.0
+            }
+          ],
+          "blend": "fade",
+          "shape": "circle",
+          "centre": {
+            "type": "current"
+          },
+          "width": 60.0,
+          "height": 30.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
         },
         {
           "id": 2,
           "name": "Red chase",
-          "kind": "chase",
-          "group": "Back Wall",
-          "color": {
-            "r": 1.0,
-            "g": 0.0,
-            "b": 0.0
-          },
-          "color2": {
-            "r": 0.0,
-            "g": 0.0,
-            "b": 1.0
-          },
-          "speed": 0.5,
+          "enabled": true,
+          "layer": "intensity",
+          "groups": [
+            "Back Wall"
+          ],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "step",
+          "duty": 0.5,
           "rate": "free",
-          "multiplier": 1.0,
+          "multiplier": 2.0,
           "bpm": 120.0,
+          "speed": 0.25,
           "spread": 1.0,
-          "level": 1.0
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [
+            {
+              "r": 1.0,
+              "g": 0.0,
+              "b": 0.0
+            }
+          ],
+          "blend": "fade",
+          "shape": "circle",
+          "centre": {
+            "type": "current"
+          },
+          "width": 60.0,
+          "height": 30.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
         },
         {
           "id": 3,
           "name": "Blue breathe",
-          "kind": "pulse",
-          "group": "Back Wall",
-          "color": {
-            "r": 0.1,
-            "g": 0.2,
-            "b": 1.0
-          },
-          "color2": {
-            "r": 0.0,
-            "g": 0.0,
-            "b": 1.0
-          },
-          "speed": 0.2,
+          "enabled": true,
+          "layer": "intensity",
+          "groups": [
+            "Back Wall"
+          ],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "sine",
+          "duty": 0.5,
           "rate": "master",
           "multiplier": 0.5,
           "bpm": 120.0,
+          "speed": 0.25,
           "spread": 0.5,
-          "level": 1.0
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.15,
+          "max": 1.0,
+          "palette": [
+            {
+              "r": 0.1,
+              "g": 0.2,
+              "b": 1.0
+            }
+          ],
+          "blend": "fade",
+          "shape": "circle",
+          "centre": {
+            "type": "current"
+          },
+          "width": 60.0,
+          "height": 30.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
         },
         {
           "id": 4,
           "name": "Strobe",
-          "kind": "strobe",
-          "group": "",
-          "color": {
-            "r": 1.0,
-            "g": 1.0,
-            "b": 1.0
+          "enabled": true,
+          "layer": "intensity",
+          "groups": [],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "square",
+          "duty": 0.3,
+          "rate": "master",
+          "multiplier": 8.0,
+          "bpm": 120.0,
+          "speed": 0.25,
+          "spread": 0.0,
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [],
+          "blend": "fade",
+          "shape": "circle",
+          "centre": {
+            "type": "current"
           },
-          "color2": {
-            "r": 0.0,
-            "g": 0.0,
-            "b": 1.0
-          },
-          "speed": 8.0,
+          "width": 60.0,
+          "height": 30.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
+        },
+        {
+          "id": 5,
+          "name": "Movers circle",
+          "enabled": true,
+          "layer": "position",
+          "groups": [
+            "Movers"
+          ],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "sine",
+          "duty": 0.5,
           "rate": "master",
           "multiplier": 1.0,
           "bpm": 120.0,
-          "spread": 0.0,
-          "level": 1.0
+          "speed": 0.25,
+          "spread": 0.25,
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [],
+          "blend": "fade",
+          "shape": "circle",
+          "centre": {
+            "type": "current"
+          },
+          "width": 40.0,
+          "height": 25.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
         },
         {
           "id": 100,
-          "name": "Effect",
-          "kind": "rainbow",
-          "group": "",
-          "color": {
-            "r": 1.0,
-            "g": 0.0,
-            "b": 0.0
-          },
-          "color2": {
-            "r": 0.0,
-            "g": 0.0,
-            "b": 1.0
-          },
-          "speed": 0.25,
+          "name": "Breathe",
+          "enabled": true,
+          "layer": "intensity",
+          "groups": [],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "sine",
+          "duty": 0.5,
           "rate": "master",
           "multiplier": 1.0,
           "bpm": 120.0,
-          "spread": 1.0,
-          "level": 1.0
+          "speed": 0.25,
+          "spread": 0.0,
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.15,
+          "max": 1.0,
+          "palette": [],
+          "blend": "fade",
+          "shape": "circle",
+          "centre": {
+            "type": "current"
+          },
+          "width": 60.0,
+          "height": 30.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
         },
         {
           "id": 101,
-          "name": "Effect",
-          "kind": "chase",
-          "group": "",
-          "color": {
-            "r": 1.0,
-            "g": 0.0,
-            "b": 0.0
-          },
-          "color2": {
-            "r": 0.0,
-            "g": 0.0,
-            "b": 1.0
-          },
-          "speed": 0.25,
+          "name": "Sine wave",
+          "enabled": true,
+          "layer": "intensity",
+          "groups": [],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "sine",
+          "duty": 0.5,
           "rate": "master",
           "multiplier": 1.0,
           "bpm": 120.0,
+          "speed": 0.25,
           "spread": 1.0,
-          "level": 1.0
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [],
+          "blend": "fade",
+          "shape": "circle",
+          "centre": {
+            "type": "current"
+          },
+          "width": 60.0,
+          "height": 30.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
         },
         {
           "id": 102,
-          "name": "Effect",
-          "kind": "pulse",
-          "group": "",
-          "color": {
-            "r": 1.0,
-            "g": 0.0,
-            "b": 0.0
-          },
-          "color2": {
-            "r": 0.0,
-            "g": 0.0,
-            "b": 1.0
-          },
-          "speed": 0.25,
+          "name": "Chase",
+          "enabled": true,
+          "layer": "intensity",
+          "groups": [],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "step",
+          "duty": 0.5,
           "rate": "master",
-          "multiplier": 1.0,
+          "multiplier": 2.0,
           "bpm": 120.0,
+          "speed": 0.25,
           "spread": 1.0,
-          "level": 1.0
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [],
+          "blend": "fade",
+          "shape": "circle",
+          "centre": {
+            "type": "current"
+          },
+          "width": 60.0,
+          "height": 30.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
         },
         {
           "id": 103,
-          "name": "Effect",
-          "kind": "strobe",
-          "group": "",
-          "color": {
-            "r": 1.0,
-            "g": 0.0,
-            "b": 0.0
-          },
-          "color2": {
-            "r": 0.0,
-            "g": 0.0,
-            "b": 1.0
-          },
-          "speed": 0.25,
+          "name": "Bounce",
+          "enabled": true,
+          "layer": "intensity",
+          "groups": [],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "step",
+          "duty": 0.5,
           "rate": "master",
           "multiplier": 1.0,
           "bpm": 120.0,
+          "speed": 0.25,
           "spread": 1.0,
-          "level": 1.0
+          "blocks": 1,
+          "wings": 1,
+          "direction": "bounce",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [],
+          "blend": "fade",
+          "shape": "circle",
+          "centre": {
+            "type": "current"
+          },
+          "width": 60.0,
+          "height": 30.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
         },
         {
           "id": 104,
-          "name": "Effect",
-          "kind": "two_colour",
-          "group": "",
-          "color": {
-            "r": 1.0,
-            "g": 0.0,
-            "b": 0.0
-          },
-          "color2": {
-            "r": 0.0,
-            "g": 0.0,
-            "b": 1.0
-          },
+          "name": "Sparkle",
+          "enabled": true,
+          "layer": "intensity",
+          "groups": [],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "random",
+          "duty": 0.5,
+          "rate": "master",
+          "multiplier": 8.0,
+          "bpm": 120.0,
           "speed": 0.25,
+          "spread": 1.0,
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.1,
+          "max": 1.0,
+          "palette": [],
+          "blend": "fade",
+          "shape": "circle",
+          "centre": {
+            "type": "current"
+          },
+          "width": 60.0,
+          "height": 30.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
+        },
+        {
+          "id": 105,
+          "name": "Odd / even",
+          "enabled": true,
+          "layer": "intensity",
+          "groups": [],
+          "fixtures": [],
+          "order": "odd_even",
+          "seed": 1,
+          "wave": "square",
+          "duty": 0.5,
           "rate": "master",
           "multiplier": 1.0,
           "bpm": 120.0,
+          "speed": 0.25,
           "spread": 1.0,
-          "level": 1.0
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [],
+          "blend": "fade",
+          "shape": "circle",
+          "centre": {
+            "type": "current"
+          },
+          "width": 60.0,
+          "height": 30.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
+        },
+        {
+          "id": 106,
+          "name": "Build",
+          "enabled": true,
+          "layer": "intensity",
+          "groups": [],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "ramp_up",
+          "duty": 0.5,
+          "rate": "master",
+          "multiplier": 0.25,
+          "bpm": 120.0,
+          "speed": 0.25,
+          "spread": 0.0,
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [],
+          "blend": "fade",
+          "shape": "circle",
+          "centre": {
+            "type": "current"
+          },
+          "width": 60.0,
+          "height": 30.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
+        },
+        {
+          "id": 107,
+          "name": "Soft strobe",
+          "enabled": true,
+          "layer": "intensity",
+          "groups": [],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "square",
+          "duty": 0.3,
+          "rate": "master",
+          "multiplier": 8.0,
+          "bpm": 120.0,
+          "speed": 0.25,
+          "spread": 0.0,
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [],
+          "blend": "fade",
+          "shape": "circle",
+          "centre": {
+            "type": "current"
+          },
+          "width": 60.0,
+          "height": 30.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
+        },
+        {
+          "id": 108,
+          "name": "Rainbow",
+          "enabled": true,
+          "layer": "colour",
+          "groups": [],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "ramp_up",
+          "duty": 0.5,
+          "rate": "master",
+          "multiplier": 0.25,
+          "bpm": 120.0,
+          "speed": 0.25,
+          "spread": 0.0,
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [
+            {
+              "r": 1.0,
+              "g": 0.0,
+              "b": 0.0
+            },
+            {
+              "r": 1.0,
+              "g": 1.0,
+              "b": 0.0
+            },
+            {
+              "r": 0.0,
+              "g": 1.0,
+              "b": 0.0
+            },
+            {
+              "r": 0.0,
+              "g": 1.0,
+              "b": 1.0
+            },
+            {
+              "r": 0.0,
+              "g": 0.0,
+              "b": 1.0
+            },
+            {
+              "r": 1.0,
+              "g": 0.0,
+              "b": 1.0
+            }
+          ],
+          "blend": "fade",
+          "shape": "circle",
+          "centre": {
+            "type": "current"
+          },
+          "width": 60.0,
+          "height": 30.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
+        },
+        {
+          "id": 109,
+          "name": "Rainbow chase",
+          "enabled": true,
+          "layer": "colour",
+          "groups": [],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "ramp_up",
+          "duty": 0.5,
+          "rate": "master",
+          "multiplier": 0.5,
+          "bpm": 120.0,
+          "speed": 0.25,
+          "spread": 1.0,
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [
+            {
+              "r": 1.0,
+              "g": 0.0,
+              "b": 0.0
+            },
+            {
+              "r": 1.0,
+              "g": 1.0,
+              "b": 0.0
+            },
+            {
+              "r": 0.0,
+              "g": 1.0,
+              "b": 0.0
+            },
+            {
+              "r": 0.0,
+              "g": 1.0,
+              "b": 1.0
+            },
+            {
+              "r": 0.0,
+              "g": 0.0,
+              "b": 1.0
+            },
+            {
+              "r": 1.0,
+              "g": 0.0,
+              "b": 1.0
+            }
+          ],
+          "blend": "fade",
+          "shape": "circle",
+          "centre": {
+            "type": "current"
+          },
+          "width": 60.0,
+          "height": 30.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
+        },
+        {
+          "id": 110,
+          "name": "Palette chase",
+          "enabled": true,
+          "layer": "colour",
+          "groups": [],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "ramp_up",
+          "duty": 0.5,
+          "rate": "master",
+          "multiplier": 1.0,
+          "bpm": 120.0,
+          "speed": 0.25,
+          "spread": 1.0,
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [
+            {
+              "r": 1.0,
+              "g": 0.0,
+              "b": 0.0
+            },
+            {
+              "r": 1.0,
+              "g": 0.55,
+              "b": 0.0
+            },
+            {
+              "r": 0.0,
+              "g": 0.2,
+              "b": 1.0
+            }
+          ],
+          "blend": "snap",
+          "shape": "circle",
+          "centre": {
+            "type": "current"
+          },
+          "width": 60.0,
+          "height": 30.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
+        },
+        {
+          "id": 111,
+          "name": "Two-colour",
+          "enabled": true,
+          "layer": "colour",
+          "groups": [],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "square",
+          "duty": 0.5,
+          "rate": "master",
+          "multiplier": 1.0,
+          "bpm": 120.0,
+          "speed": 0.25,
+          "spread": 0.5,
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [
+            {
+              "r": 1.0,
+              "g": 0.0,
+              "b": 0.0
+            },
+            {
+              "r": 0.0,
+              "g": 0.2,
+              "b": 1.0
+            }
+          ],
+          "blend": "snap",
+          "shape": "circle",
+          "centre": {
+            "type": "current"
+          },
+          "width": 60.0,
+          "height": 30.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
+        },
+        {
+          "id": 112,
+          "name": "Colour fade",
+          "enabled": true,
+          "layer": "colour",
+          "groups": [],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "ramp_up",
+          "duty": 0.5,
+          "rate": "master",
+          "multiplier": 0.125,
+          "bpm": 120.0,
+          "speed": 0.25,
+          "spread": 0.0,
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [
+            {
+              "r": 0.0,
+              "g": 0.2,
+              "b": 1.0
+            },
+            {
+              "r": 1.0,
+              "g": 0.0,
+              "b": 0.8
+            },
+            {
+              "r": 1.0,
+              "g": 0.55,
+              "b": 0.0
+            }
+          ],
+          "blend": "fade",
+          "shape": "circle",
+          "centre": {
+            "type": "current"
+          },
+          "width": 60.0,
+          "height": 30.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
+        },
+        {
+          "id": 113,
+          "name": "Colour pops",
+          "enabled": true,
+          "layer": "colour",
+          "groups": [],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "random",
+          "duty": 0.5,
+          "rate": "master",
+          "multiplier": 4.0,
+          "bpm": 120.0,
+          "speed": 0.25,
+          "spread": 1.0,
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [
+            {
+              "r": 1.0,
+              "g": 0.0,
+              "b": 0.0
+            },
+            {
+              "r": 0.0,
+              "g": 0.2,
+              "b": 1.0
+            },
+            {
+              "r": 1.0,
+              "g": 0.55,
+              "b": 0.0
+            },
+            {
+              "r": 1.0,
+              "g": 0.0,
+              "b": 0.8
+            },
+            {
+              "r": 0.0,
+              "g": 0.9,
+              "b": 1.0
+            }
+          ],
+          "blend": "snap",
+          "shape": "circle",
+          "centre": {
+            "type": "current"
+          },
+          "width": 60.0,
+          "height": 30.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
+        },
+        {
+          "id": 114,
+          "name": "Gradient",
+          "enabled": true,
+          "layer": "colour",
+          "groups": [],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "ramp_up",
+          "duty": 0.5,
+          "rate": "master",
+          "multiplier": 0.25,
+          "bpm": 120.0,
+          "speed": 0.25,
+          "spread": 0.5,
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [
+            {
+              "r": 0.0,
+              "g": 0.2,
+              "b": 1.0
+            },
+            {
+              "r": 1.0,
+              "g": 0.0,
+              "b": 0.8
+            }
+          ],
+          "blend": "fade",
+          "shape": "circle",
+          "centre": {
+            "type": "current"
+          },
+          "width": 60.0,
+          "height": 30.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
+        },
+        {
+          "id": 115,
+          "name": "Circle",
+          "enabled": true,
+          "layer": "position",
+          "groups": [],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "sine",
+          "duty": 0.5,
+          "rate": "master",
+          "multiplier": 1.0,
+          "bpm": 120.0,
+          "speed": 0.25,
+          "spread": 0.25,
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [],
+          "blend": "fade",
+          "shape": "circle",
+          "centre": {
+            "type": "current"
+          },
+          "width": 40.0,
+          "height": 25.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
+        },
+        {
+          "id": 116,
+          "name": "Figure 8",
+          "enabled": true,
+          "layer": "position",
+          "groups": [],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "sine",
+          "duty": 0.5,
+          "rate": "master",
+          "multiplier": 1.0,
+          "bpm": 120.0,
+          "speed": 0.25,
+          "spread": 0.0,
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [],
+          "blend": "fade",
+          "shape": "figure8",
+          "centre": {
+            "type": "current"
+          },
+          "width": 50.0,
+          "height": 20.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
+        },
+        {
+          "id": 117,
+          "name": "Pan sweep",
+          "enabled": true,
+          "layer": "position",
+          "groups": [],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "sine",
+          "duty": 0.5,
+          "rate": "master",
+          "multiplier": 1.0,
+          "bpm": 120.0,
+          "speed": 0.25,
+          "spread": 0.0,
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [],
+          "blend": "fade",
+          "shape": "pan_sweep",
+          "centre": {
+            "type": "current"
+          },
+          "width": 90.0,
+          "height": 30.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
+        },
+        {
+          "id": 118,
+          "name": "Tilt wave",
+          "enabled": true,
+          "layer": "position",
+          "groups": [],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "sine",
+          "duty": 0.5,
+          "rate": "master",
+          "multiplier": 1.0,
+          "bpm": 120.0,
+          "speed": 0.25,
+          "spread": 1.0,
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [],
+          "blend": "fade",
+          "shape": "tilt_wave",
+          "centre": {
+            "type": "current"
+          },
+          "width": 60.0,
+          "height": 40.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
+        },
+        {
+          "id": 119,
+          "name": "Fan",
+          "enabled": true,
+          "layer": "position",
+          "groups": [],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "sine",
+          "duty": 0.5,
+          "rate": "master",
+          "multiplier": 1.0,
+          "bpm": 120.0,
+          "speed": 0.25,
+          "spread": 0.0,
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [],
+          "blend": "fade",
+          "shape": "fan",
+          "centre": {
+            "type": "current"
+          },
+          "width": 60.0,
+          "height": 30.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
+        },
+        {
+          "id": 120,
+          "name": "Cross",
+          "enabled": true,
+          "layer": "position",
+          "groups": [],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "sine",
+          "duty": 0.5,
+          "rate": "master",
+          "multiplier": 1.0,
+          "bpm": 120.0,
+          "speed": 0.25,
+          "spread": 0.0,
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [],
+          "blend": "fade",
+          "shape": "cross",
+          "centre": {
+            "type": "current"
+          },
+          "width": 70.0,
+          "height": 30.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
+        },
+        {
+          "id": 121,
+          "name": "Ballyhoo",
+          "enabled": true,
+          "layer": "position",
+          "groups": [],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "sine",
+          "duty": 0.5,
+          "rate": "master",
+          "multiplier": 0.5,
+          "bpm": 120.0,
+          "speed": 0.25,
+          "spread": 0.5,
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [],
+          "blend": "fade",
+          "shape": "ballyhoo",
+          "centre": {
+            "type": "current"
+          },
+          "width": 120.0,
+          "height": 60.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
+        },
+        {
+          "id": 122,
+          "name": "Audience sweep",
+          "enabled": true,
+          "layer": "position",
+          "groups": [],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "triangle",
+          "duty": 0.5,
+          "rate": "master",
+          "multiplier": 0.25,
+          "bpm": 120.0,
+          "speed": 0.25,
+          "spread": 0.0,
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [],
+          "blend": "fade",
+          "shape": "pan_sweep",
+          "centre": {
+            "type": "current"
+          },
+          "width": 140.0,
+          "height": 30.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
+        },
+        {
+          "id": 200,
+          "name": "Effect",
+          "enabled": true,
+          "layer": "intensity",
+          "groups": [],
+          "fixtures": [
+            1,
+            2
+          ],
+          "order": "group",
+          "seed": 1,
+          "wave": "sine",
+          "duty": 0.5,
+          "rate": "master",
+          "multiplier": 1.0,
+          "bpm": 120.0,
+          "speed": 0.25,
+          "spread": 1.0,
+          "blocks": 1,
+          "wings": 1,
+          "direction": "reverse",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [],
+          "blend": "fade",
+          "shape": "circle",
+          "centre": {
+            "type": "current"
+          },
+          "width": 60.0,
+          "height": 30.0,
+          "fade_in_ms": 500,
+          "fade_out_ms": 1500
+        },
+        {
+          "id": 201,
+          "name": "Effect",
+          "enabled": true,
+          "layer": "intensity",
+          "groups": [],
+          "fixtures": [
+            1,
+            2
+          ],
+          "order": "centre_out",
+          "seed": 1,
+          "wave": "sine",
+          "duty": 0.5,
+          "rate": "master",
+          "multiplier": 1.0,
+          "bpm": 120.0,
+          "speed": 0.25,
+          "spread": 1.0,
+          "blocks": 1,
+          "wings": 1,
+          "direction": "reverse",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [],
+          "blend": "fade",
+          "shape": "circle",
+          "centre": {
+            "type": "current"
+          },
+          "width": 60.0,
+          "height": 30.0,
+          "fade_in_ms": 500,
+          "fade_out_ms": 1500
+        },
+        {
+          "id": 202,
+          "name": "Effect",
+          "enabled": true,
+          "layer": "intensity",
+          "groups": [],
+          "fixtures": [
+            1,
+            2
+          ],
+          "order": "random",
+          "seed": 1,
+          "wave": "sine",
+          "duty": 0.5,
+          "rate": "master",
+          "multiplier": 1.0,
+          "bpm": 120.0,
+          "speed": 0.25,
+          "spread": 1.0,
+          "blocks": 1,
+          "wings": 1,
+          "direction": "reverse",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [],
+          "blend": "fade",
+          "shape": "circle",
+          "centre": {
+            "type": "current"
+          },
+          "width": 60.0,
+          "height": 30.0,
+          "fade_in_ms": 500,
+          "fade_out_ms": 1500
+        },
+        {
+          "id": 210,
+          "name": "Effect",
+          "enabled": false,
+          "layer": "intensity",
+          "groups": [],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "sine",
+          "duty": 0.5,
+          "rate": "master",
+          "multiplier": 1.0,
+          "bpm": 120.0,
+          "speed": 0.25,
+          "spread": 1.0,
+          "blocks": 2,
+          "wings": 2,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [],
+          "blend": "fade",
+          "shape": "circle",
+          "centre": {
+            "type": "preset",
+            "name": "Centre Stage"
+          },
+          "width": 60.0,
+          "height": 30.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
+        }
+      ],
+      "effect_presets": [
+        {
+          "id": 0,
+          "name": "My chase",
+          "enabled": true,
+          "layer": "intensity",
+          "groups": [],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "sine",
+          "duty": 0.5,
+          "rate": "master",
+          "multiplier": 1.0,
+          "bpm": 120.0,
+          "speed": 0.25,
+          "spread": 1.0,
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [],
+          "blend": "fade",
+          "shape": "circle",
+          "centre": {
+            "type": "current"
+          },
+          "width": 60.0,
+          "height": 30.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
         }
       ],
       "show_page": {
@@ -6097,7 +8335,8 @@ export const commands: T.Command[] = [
           {
             "id": 8,
             "kind": {
-              "type": "tap_tempo"
+              "type": "effect",
+              "effect": 5
             },
             "label": "",
             "color": "",
@@ -6106,7 +8345,7 @@ export const commands: T.Command[] = [
           {
             "id": 9,
             "kind": {
-              "type": "match_background"
+              "type": "tap_tempo"
             },
             "label": "",
             "color": "",
@@ -6115,7 +8354,7 @@ export const commands: T.Command[] = [
           {
             "id": 10,
             "kind": {
-              "type": "blackout"
+              "type": "match_background"
             },
             "label": "",
             "color": "",
@@ -6124,7 +8363,7 @@ export const commands: T.Command[] = [
           {
             "id": 11,
             "kind": {
-              "type": "release"
+              "type": "blackout"
             },
             "label": "",
             "color": "",
@@ -6133,7 +8372,7 @@ export const commands: T.Command[] = [
           {
             "id": 12,
             "kind": {
-              "type": "grand_master"
+              "type": "release"
             },
             "label": "",
             "color": "",
@@ -6142,8 +8381,7 @@ export const commands: T.Command[] = [
           {
             "id": 13,
             "kind": {
-              "type": "group_master",
-              "group": "Back Wall"
+              "type": "grand_master"
             },
             "label": "",
             "color": "",
@@ -6153,7 +8391,7 @@ export const commands: T.Command[] = [
             "id": 14,
             "kind": {
               "type": "group_master",
-              "group": "Front Wash"
+              "group": "Back Wall"
             },
             "label": "",
             "color": "",
@@ -6163,7 +8401,7 @@ export const commands: T.Command[] = [
             "id": 15,
             "kind": {
               "type": "group_master",
-              "group": "Side Walls"
+              "group": "Front Wash"
             },
             "label": "",
             "color": "",
@@ -6173,7 +8411,7 @@ export const commands: T.Command[] = [
             "id": 16,
             "kind": {
               "type": "group_master",
-              "group": "Movers"
+              "group": "Side Walls"
             },
             "label": "",
             "color": "",
@@ -6183,16 +8421,17 @@ export const commands: T.Command[] = [
             "id": 17,
             "kind": {
               "type": "group_master",
-              "group": "Backlights"
+              "group": "Movers"
             },
             "label": "",
             "color": "",
             "midi": null
           },
           {
-            "id": 117,
+            "id": 18,
             "kind": {
-              "type": "cue_list_go"
+              "type": "group_master",
+              "group": "Backlights"
             },
             "label": "",
             "color": "",
@@ -6201,7 +8440,7 @@ export const commands: T.Command[] = [
           {
             "id": 118,
             "kind": {
-              "type": "cue_list_back"
+              "type": "cue_list_go"
             },
             "label": "",
             "color": "",
@@ -6209,6 +8448,15 @@ export const commands: T.Command[] = [
           },
           {
             "id": 119,
+            "kind": {
+              "type": "cue_list_back"
+            },
+            "label": "",
+            "color": "",
+            "midi": null
+          },
+          {
+            "id": 120,
             "kind": {
               "type": "tap_tempo"
             },
@@ -7467,7 +9715,10 @@ export const commands: T.Command[] = [
           },
           "fade_ms": 3000,
           "source_text": null,
-          "bpm": 140.0
+          "bpm": 140.0,
+          "effects": [
+            1
+          ]
         },
         {
           "id": 2,
@@ -7720,7 +9971,8 @@ export const commands: T.Command[] = [
           },
           "fade_ms": 2000,
           "source_text": null,
-          "bpm": null
+          "bpm": null,
+          "effects": []
         },
         {
           "id": 3,
@@ -7907,7 +10159,8 @@ export const commands: T.Command[] = [
           },
           "fade_ms": 4000,
           "source_text": null,
-          "bpm": null
+          "bpm": null,
+          "effects": []
         }
       ],
       "dmx_outputs": [
@@ -8884,200 +11137,1296 @@ export const commands: T.Command[] = [
         {
           "id": 1,
           "name": "Rainbow wall",
-          "kind": "rainbow",
-          "group": "Back Wall",
-          "color": {
-            "r": 1.0,
-            "g": 0.0,
-            "b": 0.0
-          },
-          "color2": {
-            "r": 0.0,
-            "g": 0.0,
-            "b": 1.0
-          },
-          "speed": 0.15,
+          "enabled": true,
+          "layer": "colour",
+          "groups": [
+            "Back Wall"
+          ],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "ramp_up",
+          "duty": 0.5,
           "rate": "fixed",
-          "multiplier": 1.0,
+          "multiplier": 0.5,
           "bpm": 128.0,
+          "speed": 0.25,
           "spread": 1.0,
-          "level": 1.0
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [
+            {
+              "r": 1.0,
+              "g": 0.0,
+              "b": 0.0
+            },
+            {
+              "r": 1.0,
+              "g": 1.0,
+              "b": 0.0
+            },
+            {
+              "r": 0.0,
+              "g": 1.0,
+              "b": 0.0
+            },
+            {
+              "r": 0.0,
+              "g": 1.0,
+              "b": 1.0
+            },
+            {
+              "r": 0.0,
+              "g": 0.0,
+              "b": 1.0
+            },
+            {
+              "r": 1.0,
+              "g": 0.0,
+              "b": 1.0
+            }
+          ],
+          "blend": "fade",
+          "shape": "circle",
+          "centre": {
+            "type": "current"
+          },
+          "width": 60.0,
+          "height": 30.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
         },
         {
           "id": 2,
           "name": "Red chase",
-          "kind": "chase",
-          "group": "Back Wall",
-          "color": {
-            "r": 1.0,
-            "g": 0.0,
-            "b": 0.0
-          },
-          "color2": {
-            "r": 0.0,
-            "g": 0.0,
-            "b": 1.0
-          },
-          "speed": 0.5,
+          "enabled": true,
+          "layer": "intensity",
+          "groups": [
+            "Back Wall"
+          ],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "step",
+          "duty": 0.5,
           "rate": "free",
-          "multiplier": 1.0,
+          "multiplier": 2.0,
           "bpm": 120.0,
+          "speed": 0.25,
           "spread": 1.0,
-          "level": 1.0
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [
+            {
+              "r": 1.0,
+              "g": 0.0,
+              "b": 0.0
+            }
+          ],
+          "blend": "fade",
+          "shape": "circle",
+          "centre": {
+            "type": "current"
+          },
+          "width": 60.0,
+          "height": 30.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
         },
         {
           "id": 3,
           "name": "Blue breathe",
-          "kind": "pulse",
-          "group": "Back Wall",
-          "color": {
-            "r": 0.1,
-            "g": 0.2,
-            "b": 1.0
-          },
-          "color2": {
-            "r": 0.0,
-            "g": 0.0,
-            "b": 1.0
-          },
-          "speed": 0.2,
+          "enabled": true,
+          "layer": "intensity",
+          "groups": [
+            "Back Wall"
+          ],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "sine",
+          "duty": 0.5,
           "rate": "master",
           "multiplier": 0.5,
           "bpm": 120.0,
+          "speed": 0.25,
           "spread": 0.5,
-          "level": 1.0
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.15,
+          "max": 1.0,
+          "palette": [
+            {
+              "r": 0.1,
+              "g": 0.2,
+              "b": 1.0
+            }
+          ],
+          "blend": "fade",
+          "shape": "circle",
+          "centre": {
+            "type": "current"
+          },
+          "width": 60.0,
+          "height": 30.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
         },
         {
           "id": 4,
           "name": "Strobe",
-          "kind": "strobe",
-          "group": "",
-          "color": {
-            "r": 1.0,
-            "g": 1.0,
-            "b": 1.0
+          "enabled": true,
+          "layer": "intensity",
+          "groups": [],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "square",
+          "duty": 0.3,
+          "rate": "master",
+          "multiplier": 8.0,
+          "bpm": 120.0,
+          "speed": 0.25,
+          "spread": 0.0,
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [],
+          "blend": "fade",
+          "shape": "circle",
+          "centre": {
+            "type": "current"
           },
-          "color2": {
-            "r": 0.0,
-            "g": 0.0,
-            "b": 1.0
-          },
-          "speed": 8.0,
+          "width": 60.0,
+          "height": 30.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
+        },
+        {
+          "id": 5,
+          "name": "Movers circle",
+          "enabled": true,
+          "layer": "position",
+          "groups": [
+            "Movers"
+          ],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "sine",
+          "duty": 0.5,
           "rate": "master",
           "multiplier": 1.0,
           "bpm": 120.0,
-          "spread": 0.0,
-          "level": 1.0
+          "speed": 0.25,
+          "spread": 0.25,
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [],
+          "blend": "fade",
+          "shape": "circle",
+          "centre": {
+            "type": "current"
+          },
+          "width": 40.0,
+          "height": 25.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
         },
         {
           "id": 100,
-          "name": "Effect",
-          "kind": "rainbow",
-          "group": "",
-          "color": {
-            "r": 1.0,
-            "g": 0.0,
-            "b": 0.0
-          },
-          "color2": {
-            "r": 0.0,
-            "g": 0.0,
-            "b": 1.0
-          },
-          "speed": 0.25,
+          "name": "Breathe",
+          "enabled": true,
+          "layer": "intensity",
+          "groups": [],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "sine",
+          "duty": 0.5,
           "rate": "master",
           "multiplier": 1.0,
           "bpm": 120.0,
-          "spread": 1.0,
-          "level": 1.0
+          "speed": 0.25,
+          "spread": 0.0,
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.15,
+          "max": 1.0,
+          "palette": [],
+          "blend": "fade",
+          "shape": "circle",
+          "centre": {
+            "type": "current"
+          },
+          "width": 60.0,
+          "height": 30.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
         },
         {
           "id": 101,
-          "name": "Effect",
-          "kind": "chase",
-          "group": "",
-          "color": {
-            "r": 1.0,
-            "g": 0.0,
-            "b": 0.0
-          },
-          "color2": {
-            "r": 0.0,
-            "g": 0.0,
-            "b": 1.0
-          },
-          "speed": 0.25,
+          "name": "Sine wave",
+          "enabled": true,
+          "layer": "intensity",
+          "groups": [],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "sine",
+          "duty": 0.5,
           "rate": "master",
           "multiplier": 1.0,
           "bpm": 120.0,
+          "speed": 0.25,
           "spread": 1.0,
-          "level": 1.0
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [],
+          "blend": "fade",
+          "shape": "circle",
+          "centre": {
+            "type": "current"
+          },
+          "width": 60.0,
+          "height": 30.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
         },
         {
           "id": 102,
-          "name": "Effect",
-          "kind": "pulse",
-          "group": "",
-          "color": {
-            "r": 1.0,
-            "g": 0.0,
-            "b": 0.0
-          },
-          "color2": {
-            "r": 0.0,
-            "g": 0.0,
-            "b": 1.0
-          },
-          "speed": 0.25,
+          "name": "Chase",
+          "enabled": true,
+          "layer": "intensity",
+          "groups": [],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "step",
+          "duty": 0.5,
           "rate": "master",
-          "multiplier": 1.0,
+          "multiplier": 2.0,
           "bpm": 120.0,
+          "speed": 0.25,
           "spread": 1.0,
-          "level": 1.0
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [],
+          "blend": "fade",
+          "shape": "circle",
+          "centre": {
+            "type": "current"
+          },
+          "width": 60.0,
+          "height": 30.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
         },
         {
           "id": 103,
-          "name": "Effect",
-          "kind": "strobe",
-          "group": "",
-          "color": {
-            "r": 1.0,
-            "g": 0.0,
-            "b": 0.0
-          },
-          "color2": {
-            "r": 0.0,
-            "g": 0.0,
-            "b": 1.0
-          },
-          "speed": 0.25,
+          "name": "Bounce",
+          "enabled": true,
+          "layer": "intensity",
+          "groups": [],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "step",
+          "duty": 0.5,
           "rate": "master",
           "multiplier": 1.0,
           "bpm": 120.0,
+          "speed": 0.25,
           "spread": 1.0,
-          "level": 1.0
+          "blocks": 1,
+          "wings": 1,
+          "direction": "bounce",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [],
+          "blend": "fade",
+          "shape": "circle",
+          "centre": {
+            "type": "current"
+          },
+          "width": 60.0,
+          "height": 30.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
         },
         {
           "id": 104,
-          "name": "Effect",
-          "kind": "two_colour",
-          "group": "",
-          "color": {
-            "r": 1.0,
-            "g": 0.0,
-            "b": 0.0
-          },
-          "color2": {
-            "r": 0.0,
-            "g": 0.0,
-            "b": 1.0
-          },
+          "name": "Sparkle",
+          "enabled": true,
+          "layer": "intensity",
+          "groups": [],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "random",
+          "duty": 0.5,
+          "rate": "master",
+          "multiplier": 8.0,
+          "bpm": 120.0,
           "speed": 0.25,
+          "spread": 1.0,
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.1,
+          "max": 1.0,
+          "palette": [],
+          "blend": "fade",
+          "shape": "circle",
+          "centre": {
+            "type": "current"
+          },
+          "width": 60.0,
+          "height": 30.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
+        },
+        {
+          "id": 105,
+          "name": "Odd / even",
+          "enabled": true,
+          "layer": "intensity",
+          "groups": [],
+          "fixtures": [],
+          "order": "odd_even",
+          "seed": 1,
+          "wave": "square",
+          "duty": 0.5,
           "rate": "master",
           "multiplier": 1.0,
           "bpm": 120.0,
+          "speed": 0.25,
           "spread": 1.0,
-          "level": 1.0
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [],
+          "blend": "fade",
+          "shape": "circle",
+          "centre": {
+            "type": "current"
+          },
+          "width": 60.0,
+          "height": 30.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
+        },
+        {
+          "id": 106,
+          "name": "Build",
+          "enabled": true,
+          "layer": "intensity",
+          "groups": [],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "ramp_up",
+          "duty": 0.5,
+          "rate": "master",
+          "multiplier": 0.25,
+          "bpm": 120.0,
+          "speed": 0.25,
+          "spread": 0.0,
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [],
+          "blend": "fade",
+          "shape": "circle",
+          "centre": {
+            "type": "current"
+          },
+          "width": 60.0,
+          "height": 30.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
+        },
+        {
+          "id": 107,
+          "name": "Soft strobe",
+          "enabled": true,
+          "layer": "intensity",
+          "groups": [],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "square",
+          "duty": 0.3,
+          "rate": "master",
+          "multiplier": 8.0,
+          "bpm": 120.0,
+          "speed": 0.25,
+          "spread": 0.0,
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [],
+          "blend": "fade",
+          "shape": "circle",
+          "centre": {
+            "type": "current"
+          },
+          "width": 60.0,
+          "height": 30.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
+        },
+        {
+          "id": 108,
+          "name": "Rainbow",
+          "enabled": true,
+          "layer": "colour",
+          "groups": [],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "ramp_up",
+          "duty": 0.5,
+          "rate": "master",
+          "multiplier": 0.25,
+          "bpm": 120.0,
+          "speed": 0.25,
+          "spread": 0.0,
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [
+            {
+              "r": 1.0,
+              "g": 0.0,
+              "b": 0.0
+            },
+            {
+              "r": 1.0,
+              "g": 1.0,
+              "b": 0.0
+            },
+            {
+              "r": 0.0,
+              "g": 1.0,
+              "b": 0.0
+            },
+            {
+              "r": 0.0,
+              "g": 1.0,
+              "b": 1.0
+            },
+            {
+              "r": 0.0,
+              "g": 0.0,
+              "b": 1.0
+            },
+            {
+              "r": 1.0,
+              "g": 0.0,
+              "b": 1.0
+            }
+          ],
+          "blend": "fade",
+          "shape": "circle",
+          "centre": {
+            "type": "current"
+          },
+          "width": 60.0,
+          "height": 30.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
+        },
+        {
+          "id": 109,
+          "name": "Rainbow chase",
+          "enabled": true,
+          "layer": "colour",
+          "groups": [],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "ramp_up",
+          "duty": 0.5,
+          "rate": "master",
+          "multiplier": 0.5,
+          "bpm": 120.0,
+          "speed": 0.25,
+          "spread": 1.0,
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [
+            {
+              "r": 1.0,
+              "g": 0.0,
+              "b": 0.0
+            },
+            {
+              "r": 1.0,
+              "g": 1.0,
+              "b": 0.0
+            },
+            {
+              "r": 0.0,
+              "g": 1.0,
+              "b": 0.0
+            },
+            {
+              "r": 0.0,
+              "g": 1.0,
+              "b": 1.0
+            },
+            {
+              "r": 0.0,
+              "g": 0.0,
+              "b": 1.0
+            },
+            {
+              "r": 1.0,
+              "g": 0.0,
+              "b": 1.0
+            }
+          ],
+          "blend": "fade",
+          "shape": "circle",
+          "centre": {
+            "type": "current"
+          },
+          "width": 60.0,
+          "height": 30.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
+        },
+        {
+          "id": 110,
+          "name": "Palette chase",
+          "enabled": true,
+          "layer": "colour",
+          "groups": [],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "ramp_up",
+          "duty": 0.5,
+          "rate": "master",
+          "multiplier": 1.0,
+          "bpm": 120.0,
+          "speed": 0.25,
+          "spread": 1.0,
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [
+            {
+              "r": 1.0,
+              "g": 0.0,
+              "b": 0.0
+            },
+            {
+              "r": 1.0,
+              "g": 0.55,
+              "b": 0.0
+            },
+            {
+              "r": 0.0,
+              "g": 0.2,
+              "b": 1.0
+            }
+          ],
+          "blend": "snap",
+          "shape": "circle",
+          "centre": {
+            "type": "current"
+          },
+          "width": 60.0,
+          "height": 30.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
+        },
+        {
+          "id": 111,
+          "name": "Two-colour",
+          "enabled": true,
+          "layer": "colour",
+          "groups": [],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "square",
+          "duty": 0.5,
+          "rate": "master",
+          "multiplier": 1.0,
+          "bpm": 120.0,
+          "speed": 0.25,
+          "spread": 0.5,
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [
+            {
+              "r": 1.0,
+              "g": 0.0,
+              "b": 0.0
+            },
+            {
+              "r": 0.0,
+              "g": 0.2,
+              "b": 1.0
+            }
+          ],
+          "blend": "snap",
+          "shape": "circle",
+          "centre": {
+            "type": "current"
+          },
+          "width": 60.0,
+          "height": 30.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
+        },
+        {
+          "id": 112,
+          "name": "Colour fade",
+          "enabled": true,
+          "layer": "colour",
+          "groups": [],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "ramp_up",
+          "duty": 0.5,
+          "rate": "master",
+          "multiplier": 0.125,
+          "bpm": 120.0,
+          "speed": 0.25,
+          "spread": 0.0,
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [
+            {
+              "r": 0.0,
+              "g": 0.2,
+              "b": 1.0
+            },
+            {
+              "r": 1.0,
+              "g": 0.0,
+              "b": 0.8
+            },
+            {
+              "r": 1.0,
+              "g": 0.55,
+              "b": 0.0
+            }
+          ],
+          "blend": "fade",
+          "shape": "circle",
+          "centre": {
+            "type": "current"
+          },
+          "width": 60.0,
+          "height": 30.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
+        },
+        {
+          "id": 113,
+          "name": "Colour pops",
+          "enabled": true,
+          "layer": "colour",
+          "groups": [],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "random",
+          "duty": 0.5,
+          "rate": "master",
+          "multiplier": 4.0,
+          "bpm": 120.0,
+          "speed": 0.25,
+          "spread": 1.0,
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [
+            {
+              "r": 1.0,
+              "g": 0.0,
+              "b": 0.0
+            },
+            {
+              "r": 0.0,
+              "g": 0.2,
+              "b": 1.0
+            },
+            {
+              "r": 1.0,
+              "g": 0.55,
+              "b": 0.0
+            },
+            {
+              "r": 1.0,
+              "g": 0.0,
+              "b": 0.8
+            },
+            {
+              "r": 0.0,
+              "g": 0.9,
+              "b": 1.0
+            }
+          ],
+          "blend": "snap",
+          "shape": "circle",
+          "centre": {
+            "type": "current"
+          },
+          "width": 60.0,
+          "height": 30.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
+        },
+        {
+          "id": 114,
+          "name": "Gradient",
+          "enabled": true,
+          "layer": "colour",
+          "groups": [],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "ramp_up",
+          "duty": 0.5,
+          "rate": "master",
+          "multiplier": 0.25,
+          "bpm": 120.0,
+          "speed": 0.25,
+          "spread": 0.5,
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [
+            {
+              "r": 0.0,
+              "g": 0.2,
+              "b": 1.0
+            },
+            {
+              "r": 1.0,
+              "g": 0.0,
+              "b": 0.8
+            }
+          ],
+          "blend": "fade",
+          "shape": "circle",
+          "centre": {
+            "type": "current"
+          },
+          "width": 60.0,
+          "height": 30.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
+        },
+        {
+          "id": 115,
+          "name": "Circle",
+          "enabled": true,
+          "layer": "position",
+          "groups": [],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "sine",
+          "duty": 0.5,
+          "rate": "master",
+          "multiplier": 1.0,
+          "bpm": 120.0,
+          "speed": 0.25,
+          "spread": 0.25,
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [],
+          "blend": "fade",
+          "shape": "circle",
+          "centre": {
+            "type": "current"
+          },
+          "width": 40.0,
+          "height": 25.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
+        },
+        {
+          "id": 116,
+          "name": "Figure 8",
+          "enabled": true,
+          "layer": "position",
+          "groups": [],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "sine",
+          "duty": 0.5,
+          "rate": "master",
+          "multiplier": 1.0,
+          "bpm": 120.0,
+          "speed": 0.25,
+          "spread": 0.0,
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [],
+          "blend": "fade",
+          "shape": "figure8",
+          "centre": {
+            "type": "current"
+          },
+          "width": 50.0,
+          "height": 20.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
+        },
+        {
+          "id": 117,
+          "name": "Pan sweep",
+          "enabled": true,
+          "layer": "position",
+          "groups": [],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "sine",
+          "duty": 0.5,
+          "rate": "master",
+          "multiplier": 1.0,
+          "bpm": 120.0,
+          "speed": 0.25,
+          "spread": 0.0,
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [],
+          "blend": "fade",
+          "shape": "pan_sweep",
+          "centre": {
+            "type": "current"
+          },
+          "width": 90.0,
+          "height": 30.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
+        },
+        {
+          "id": 118,
+          "name": "Tilt wave",
+          "enabled": true,
+          "layer": "position",
+          "groups": [],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "sine",
+          "duty": 0.5,
+          "rate": "master",
+          "multiplier": 1.0,
+          "bpm": 120.0,
+          "speed": 0.25,
+          "spread": 1.0,
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [],
+          "blend": "fade",
+          "shape": "tilt_wave",
+          "centre": {
+            "type": "current"
+          },
+          "width": 60.0,
+          "height": 40.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
+        },
+        {
+          "id": 119,
+          "name": "Fan",
+          "enabled": true,
+          "layer": "position",
+          "groups": [],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "sine",
+          "duty": 0.5,
+          "rate": "master",
+          "multiplier": 1.0,
+          "bpm": 120.0,
+          "speed": 0.25,
+          "spread": 0.0,
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [],
+          "blend": "fade",
+          "shape": "fan",
+          "centre": {
+            "type": "current"
+          },
+          "width": 60.0,
+          "height": 30.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
+        },
+        {
+          "id": 120,
+          "name": "Cross",
+          "enabled": true,
+          "layer": "position",
+          "groups": [],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "sine",
+          "duty": 0.5,
+          "rate": "master",
+          "multiplier": 1.0,
+          "bpm": 120.0,
+          "speed": 0.25,
+          "spread": 0.0,
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [],
+          "blend": "fade",
+          "shape": "cross",
+          "centre": {
+            "type": "current"
+          },
+          "width": 70.0,
+          "height": 30.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
+        },
+        {
+          "id": 121,
+          "name": "Ballyhoo",
+          "enabled": true,
+          "layer": "position",
+          "groups": [],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "sine",
+          "duty": 0.5,
+          "rate": "master",
+          "multiplier": 0.5,
+          "bpm": 120.0,
+          "speed": 0.25,
+          "spread": 0.5,
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [],
+          "blend": "fade",
+          "shape": "ballyhoo",
+          "centre": {
+            "type": "current"
+          },
+          "width": 120.0,
+          "height": 60.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
+        },
+        {
+          "id": 122,
+          "name": "Audience sweep",
+          "enabled": true,
+          "layer": "position",
+          "groups": [],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "triangle",
+          "duty": 0.5,
+          "rate": "master",
+          "multiplier": 0.25,
+          "bpm": 120.0,
+          "speed": 0.25,
+          "spread": 0.0,
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [],
+          "blend": "fade",
+          "shape": "pan_sweep",
+          "centre": {
+            "type": "current"
+          },
+          "width": 140.0,
+          "height": 30.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
+        },
+        {
+          "id": 200,
+          "name": "Effect",
+          "enabled": true,
+          "layer": "intensity",
+          "groups": [],
+          "fixtures": [
+            1,
+            2
+          ],
+          "order": "group",
+          "seed": 1,
+          "wave": "sine",
+          "duty": 0.5,
+          "rate": "master",
+          "multiplier": 1.0,
+          "bpm": 120.0,
+          "speed": 0.25,
+          "spread": 1.0,
+          "blocks": 1,
+          "wings": 1,
+          "direction": "reverse",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [],
+          "blend": "fade",
+          "shape": "circle",
+          "centre": {
+            "type": "current"
+          },
+          "width": 60.0,
+          "height": 30.0,
+          "fade_in_ms": 500,
+          "fade_out_ms": 1500
+        },
+        {
+          "id": 201,
+          "name": "Effect",
+          "enabled": true,
+          "layer": "intensity",
+          "groups": [],
+          "fixtures": [
+            1,
+            2
+          ],
+          "order": "centre_out",
+          "seed": 1,
+          "wave": "sine",
+          "duty": 0.5,
+          "rate": "master",
+          "multiplier": 1.0,
+          "bpm": 120.0,
+          "speed": 0.25,
+          "spread": 1.0,
+          "blocks": 1,
+          "wings": 1,
+          "direction": "reverse",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [],
+          "blend": "fade",
+          "shape": "circle",
+          "centre": {
+            "type": "current"
+          },
+          "width": 60.0,
+          "height": 30.0,
+          "fade_in_ms": 500,
+          "fade_out_ms": 1500
+        },
+        {
+          "id": 202,
+          "name": "Effect",
+          "enabled": true,
+          "layer": "intensity",
+          "groups": [],
+          "fixtures": [
+            1,
+            2
+          ],
+          "order": "random",
+          "seed": 1,
+          "wave": "sine",
+          "duty": 0.5,
+          "rate": "master",
+          "multiplier": 1.0,
+          "bpm": 120.0,
+          "speed": 0.25,
+          "spread": 1.0,
+          "blocks": 1,
+          "wings": 1,
+          "direction": "reverse",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [],
+          "blend": "fade",
+          "shape": "circle",
+          "centre": {
+            "type": "current"
+          },
+          "width": 60.0,
+          "height": 30.0,
+          "fade_in_ms": 500,
+          "fade_out_ms": 1500
+        },
+        {
+          "id": 210,
+          "name": "Effect",
+          "enabled": false,
+          "layer": "intensity",
+          "groups": [],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "sine",
+          "duty": 0.5,
+          "rate": "master",
+          "multiplier": 1.0,
+          "bpm": 120.0,
+          "speed": 0.25,
+          "spread": 1.0,
+          "blocks": 2,
+          "wings": 2,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [],
+          "blend": "fade",
+          "shape": "circle",
+          "centre": {
+            "type": "preset",
+            "name": "Centre Stage"
+          },
+          "width": 60.0,
+          "height": 30.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
+        }
+      ],
+      "effect_presets": [
+        {
+          "id": 0,
+          "name": "My chase",
+          "enabled": true,
+          "layer": "intensity",
+          "groups": [],
+          "fixtures": [],
+          "order": "left_to_right",
+          "seed": 1,
+          "wave": "sine",
+          "duty": 0.5,
+          "rate": "master",
+          "multiplier": 1.0,
+          "bpm": 120.0,
+          "speed": 0.25,
+          "spread": 1.0,
+          "blocks": 1,
+          "wings": 1,
+          "direction": "forward",
+          "intensity_mode": "multiply",
+          "min": 0.0,
+          "max": 1.0,
+          "palette": [],
+          "blend": "fade",
+          "shape": "circle",
+          "centre": {
+            "type": "current"
+          },
+          "width": 60.0,
+          "height": 30.0,
+          "fade_in_ms": 0,
+          "fade_out_ms": 0
         }
       ],
       "show_page": {
@@ -9163,7 +12512,8 @@ export const commands: T.Command[] = [
           {
             "id": 8,
             "kind": {
-              "type": "tap_tempo"
+              "type": "effect",
+              "effect": 5
             },
             "label": "",
             "color": "",
@@ -9172,7 +12522,7 @@ export const commands: T.Command[] = [
           {
             "id": 9,
             "kind": {
-              "type": "match_background"
+              "type": "tap_tempo"
             },
             "label": "",
             "color": "",
@@ -9181,7 +12531,7 @@ export const commands: T.Command[] = [
           {
             "id": 10,
             "kind": {
-              "type": "blackout"
+              "type": "match_background"
             },
             "label": "",
             "color": "",
@@ -9190,7 +12540,7 @@ export const commands: T.Command[] = [
           {
             "id": 11,
             "kind": {
-              "type": "release"
+              "type": "blackout"
             },
             "label": "",
             "color": "",
@@ -9199,7 +12549,7 @@ export const commands: T.Command[] = [
           {
             "id": 12,
             "kind": {
-              "type": "grand_master"
+              "type": "release"
             },
             "label": "",
             "color": "",
@@ -9208,8 +12558,7 @@ export const commands: T.Command[] = [
           {
             "id": 13,
             "kind": {
-              "type": "group_master",
-              "group": "Back Wall"
+              "type": "grand_master"
             },
             "label": "",
             "color": "",
@@ -9219,7 +12568,7 @@ export const commands: T.Command[] = [
             "id": 14,
             "kind": {
               "type": "group_master",
-              "group": "Front Wash"
+              "group": "Back Wall"
             },
             "label": "",
             "color": "",
@@ -9229,7 +12578,7 @@ export const commands: T.Command[] = [
             "id": 15,
             "kind": {
               "type": "group_master",
-              "group": "Side Walls"
+              "group": "Front Wash"
             },
             "label": "",
             "color": "",
@@ -9239,7 +12588,7 @@ export const commands: T.Command[] = [
             "id": 16,
             "kind": {
               "type": "group_master",
-              "group": "Movers"
+              "group": "Side Walls"
             },
             "label": "",
             "color": "",
@@ -9249,16 +12598,17 @@ export const commands: T.Command[] = [
             "id": 17,
             "kind": {
               "type": "group_master",
-              "group": "Backlights"
+              "group": "Movers"
             },
             "label": "",
             "color": "",
             "midi": null
           },
           {
-            "id": 117,
+            "id": 18,
             "kind": {
-              "type": "cue_list_go"
+              "type": "group_master",
+              "group": "Backlights"
             },
             "label": "",
             "color": "",
@@ -9267,7 +12617,7 @@ export const commands: T.Command[] = [
           {
             "id": 118,
             "kind": {
-              "type": "cue_list_back"
+              "type": "cue_list_go"
             },
             "label": "",
             "color": "",
@@ -9275,6 +12625,15 @@ export const commands: T.Command[] = [
           },
           {
             "id": 119,
+            "kind": {
+              "type": "cue_list_back"
+            },
+            "label": "",
+            "color": "",
+            "midi": null
+          },
+          {
+            "id": 120,
             "kind": {
               "type": "tap_tempo"
             },
@@ -9572,6 +12931,19 @@ export const events: T.EngineEvent[] = [
     "active": [
       1,
       2
+    ],
+    "sizes": []
+  },
+  {
+    "type": "effects_changed",
+    "active": [
+      1
+    ],
+    "sizes": [
+      {
+        "effect": 1,
+        "size": 0.4
+      }
     ]
   },
   {
@@ -10081,6 +13453,1079 @@ export const channelCommands: T.MixerCommand[] = [
   }
 ];
 
+export const effectPresets: T.EffectPreset[] = [
+  {
+    "name": "Breathe",
+    "aliases": [
+      "pulse",
+      "breathing",
+      "breath"
+    ],
+    "effect": {
+      "id": 0,
+      "name": "Breathe",
+      "enabled": true,
+      "layer": "intensity",
+      "groups": [],
+      "fixtures": [],
+      "order": "left_to_right",
+      "seed": 1,
+      "wave": "sine",
+      "duty": 0.5,
+      "rate": "master",
+      "multiplier": 1.0,
+      "bpm": 120.0,
+      "speed": 0.25,
+      "spread": 0.0,
+      "blocks": 1,
+      "wings": 1,
+      "direction": "forward",
+      "intensity_mode": "multiply",
+      "min": 0.15,
+      "max": 1.0,
+      "palette": [],
+      "blend": "fade",
+      "shape": "circle",
+      "centre": {
+        "type": "current"
+      },
+      "width": 60.0,
+      "height": 30.0,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0
+    }
+  },
+  {
+    "name": "Sine wave",
+    "aliases": [
+      "wave",
+      "ripple"
+    ],
+    "effect": {
+      "id": 0,
+      "name": "Sine wave",
+      "enabled": true,
+      "layer": "intensity",
+      "groups": [],
+      "fixtures": [],
+      "order": "left_to_right",
+      "seed": 1,
+      "wave": "sine",
+      "duty": 0.5,
+      "rate": "master",
+      "multiplier": 1.0,
+      "bpm": 120.0,
+      "speed": 0.25,
+      "spread": 1.0,
+      "blocks": 1,
+      "wings": 1,
+      "direction": "forward",
+      "intensity_mode": "multiply",
+      "min": 0.0,
+      "max": 1.0,
+      "palette": [],
+      "blend": "fade",
+      "shape": "circle",
+      "centre": {
+        "type": "current"
+      },
+      "width": 60.0,
+      "height": 30.0,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0
+    }
+  },
+  {
+    "name": "Chase",
+    "aliases": [
+      "dimmer chase",
+      "run"
+    ],
+    "effect": {
+      "id": 0,
+      "name": "Chase",
+      "enabled": true,
+      "layer": "intensity",
+      "groups": [],
+      "fixtures": [],
+      "order": "left_to_right",
+      "seed": 1,
+      "wave": "step",
+      "duty": 0.5,
+      "rate": "master",
+      "multiplier": 2.0,
+      "bpm": 120.0,
+      "speed": 0.25,
+      "spread": 1.0,
+      "blocks": 1,
+      "wings": 1,
+      "direction": "forward",
+      "intensity_mode": "multiply",
+      "min": 0.0,
+      "max": 1.0,
+      "palette": [],
+      "blend": "fade",
+      "shape": "circle",
+      "centre": {
+        "type": "current"
+      },
+      "width": 60.0,
+      "height": 30.0,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0
+    }
+  },
+  {
+    "name": "Bounce",
+    "aliases": [
+      "knight rider",
+      "ping pong"
+    ],
+    "effect": {
+      "id": 0,
+      "name": "Bounce",
+      "enabled": true,
+      "layer": "intensity",
+      "groups": [],
+      "fixtures": [],
+      "order": "left_to_right",
+      "seed": 1,
+      "wave": "step",
+      "duty": 0.5,
+      "rate": "master",
+      "multiplier": 1.0,
+      "bpm": 120.0,
+      "speed": 0.25,
+      "spread": 1.0,
+      "blocks": 1,
+      "wings": 1,
+      "direction": "bounce",
+      "intensity_mode": "multiply",
+      "min": 0.0,
+      "max": 1.0,
+      "palette": [],
+      "blend": "fade",
+      "shape": "circle",
+      "centre": {
+        "type": "current"
+      },
+      "width": 60.0,
+      "height": 30.0,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0
+    }
+  },
+  {
+    "name": "Sparkle",
+    "aliases": [
+      "random sparkle",
+      "twinkle",
+      "glitter"
+    ],
+    "effect": {
+      "id": 0,
+      "name": "Sparkle",
+      "enabled": true,
+      "layer": "intensity",
+      "groups": [],
+      "fixtures": [],
+      "order": "left_to_right",
+      "seed": 1,
+      "wave": "random",
+      "duty": 0.5,
+      "rate": "master",
+      "multiplier": 8.0,
+      "bpm": 120.0,
+      "speed": 0.25,
+      "spread": 1.0,
+      "blocks": 1,
+      "wings": 1,
+      "direction": "forward",
+      "intensity_mode": "multiply",
+      "min": 0.1,
+      "max": 1.0,
+      "palette": [],
+      "blend": "fade",
+      "shape": "circle",
+      "centre": {
+        "type": "current"
+      },
+      "width": 60.0,
+      "height": 30.0,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0
+    }
+  },
+  {
+    "name": "Odd / even",
+    "aliases": [
+      "alternate",
+      "odd even"
+    ],
+    "effect": {
+      "id": 0,
+      "name": "Odd / even",
+      "enabled": true,
+      "layer": "intensity",
+      "groups": [],
+      "fixtures": [],
+      "order": "odd_even",
+      "seed": 1,
+      "wave": "square",
+      "duty": 0.5,
+      "rate": "master",
+      "multiplier": 1.0,
+      "bpm": 120.0,
+      "speed": 0.25,
+      "spread": 1.0,
+      "blocks": 1,
+      "wings": 1,
+      "direction": "forward",
+      "intensity_mode": "multiply",
+      "min": 0.0,
+      "max": 1.0,
+      "palette": [],
+      "blend": "fade",
+      "shape": "circle",
+      "centre": {
+        "type": "current"
+      },
+      "width": 60.0,
+      "height": 30.0,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0
+    }
+  },
+  {
+    "name": "Build",
+    "aliases": [
+      "ramp",
+      "ramp build",
+      "build up"
+    ],
+    "effect": {
+      "id": 0,
+      "name": "Build",
+      "enabled": true,
+      "layer": "intensity",
+      "groups": [],
+      "fixtures": [],
+      "order": "left_to_right",
+      "seed": 1,
+      "wave": "ramp_up",
+      "duty": 0.5,
+      "rate": "master",
+      "multiplier": 0.25,
+      "bpm": 120.0,
+      "speed": 0.25,
+      "spread": 0.0,
+      "blocks": 1,
+      "wings": 1,
+      "direction": "forward",
+      "intensity_mode": "multiply",
+      "min": 0.0,
+      "max": 1.0,
+      "palette": [],
+      "blend": "fade",
+      "shape": "circle",
+      "centre": {
+        "type": "current"
+      },
+      "width": 60.0,
+      "height": 30.0,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0
+    }
+  },
+  {
+    "name": "Soft strobe",
+    "aliases": [
+      "strobe",
+      "flash"
+    ],
+    "effect": {
+      "id": 0,
+      "name": "Soft strobe",
+      "enabled": true,
+      "layer": "intensity",
+      "groups": [],
+      "fixtures": [],
+      "order": "left_to_right",
+      "seed": 1,
+      "wave": "square",
+      "duty": 0.3,
+      "rate": "master",
+      "multiplier": 8.0,
+      "bpm": 120.0,
+      "speed": 0.25,
+      "spread": 0.0,
+      "blocks": 1,
+      "wings": 1,
+      "direction": "forward",
+      "intensity_mode": "multiply",
+      "min": 0.0,
+      "max": 1.0,
+      "palette": [],
+      "blend": "fade",
+      "shape": "circle",
+      "centre": {
+        "type": "current"
+      },
+      "width": 60.0,
+      "height": 30.0,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0
+    }
+  },
+  {
+    "name": "Rainbow",
+    "aliases": [
+      "rainbow fade",
+      "hue"
+    ],
+    "effect": {
+      "id": 0,
+      "name": "Rainbow",
+      "enabled": true,
+      "layer": "colour",
+      "groups": [],
+      "fixtures": [],
+      "order": "left_to_right",
+      "seed": 1,
+      "wave": "ramp_up",
+      "duty": 0.5,
+      "rate": "master",
+      "multiplier": 0.25,
+      "bpm": 120.0,
+      "speed": 0.25,
+      "spread": 0.0,
+      "blocks": 1,
+      "wings": 1,
+      "direction": "forward",
+      "intensity_mode": "multiply",
+      "min": 0.0,
+      "max": 1.0,
+      "palette": [
+        {
+          "r": 1.0,
+          "g": 0.0,
+          "b": 0.0
+        },
+        {
+          "r": 1.0,
+          "g": 1.0,
+          "b": 0.0
+        },
+        {
+          "r": 0.0,
+          "g": 1.0,
+          "b": 0.0
+        },
+        {
+          "r": 0.0,
+          "g": 1.0,
+          "b": 1.0
+        },
+        {
+          "r": 0.0,
+          "g": 0.0,
+          "b": 1.0
+        },
+        {
+          "r": 1.0,
+          "g": 0.0,
+          "b": 1.0
+        }
+      ],
+      "blend": "fade",
+      "shape": "circle",
+      "centre": {
+        "type": "current"
+      },
+      "width": 60.0,
+      "height": 30.0,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0
+    }
+  },
+  {
+    "name": "Rainbow chase",
+    "aliases": [
+      "rainbow wave",
+      "rainbow across"
+    ],
+    "effect": {
+      "id": 0,
+      "name": "Rainbow chase",
+      "enabled": true,
+      "layer": "colour",
+      "groups": [],
+      "fixtures": [],
+      "order": "left_to_right",
+      "seed": 1,
+      "wave": "ramp_up",
+      "duty": 0.5,
+      "rate": "master",
+      "multiplier": 0.5,
+      "bpm": 120.0,
+      "speed": 0.25,
+      "spread": 1.0,
+      "blocks": 1,
+      "wings": 1,
+      "direction": "forward",
+      "intensity_mode": "multiply",
+      "min": 0.0,
+      "max": 1.0,
+      "palette": [
+        {
+          "r": 1.0,
+          "g": 0.0,
+          "b": 0.0
+        },
+        {
+          "r": 1.0,
+          "g": 1.0,
+          "b": 0.0
+        },
+        {
+          "r": 0.0,
+          "g": 1.0,
+          "b": 0.0
+        },
+        {
+          "r": 0.0,
+          "g": 1.0,
+          "b": 1.0
+        },
+        {
+          "r": 0.0,
+          "g": 0.0,
+          "b": 1.0
+        },
+        {
+          "r": 1.0,
+          "g": 0.0,
+          "b": 1.0
+        }
+      ],
+      "blend": "fade",
+      "shape": "circle",
+      "centre": {
+        "type": "current"
+      },
+      "width": 60.0,
+      "height": 30.0,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0
+    }
+  },
+  {
+    "name": "Palette chase",
+    "aliases": [
+      "colour chase",
+      "color chase"
+    ],
+    "effect": {
+      "id": 0,
+      "name": "Palette chase",
+      "enabled": true,
+      "layer": "colour",
+      "groups": [],
+      "fixtures": [],
+      "order": "left_to_right",
+      "seed": 1,
+      "wave": "ramp_up",
+      "duty": 0.5,
+      "rate": "master",
+      "multiplier": 1.0,
+      "bpm": 120.0,
+      "speed": 0.25,
+      "spread": 1.0,
+      "blocks": 1,
+      "wings": 1,
+      "direction": "forward",
+      "intensity_mode": "multiply",
+      "min": 0.0,
+      "max": 1.0,
+      "palette": [
+        {
+          "r": 1.0,
+          "g": 0.0,
+          "b": 0.0
+        },
+        {
+          "r": 1.0,
+          "g": 0.55,
+          "b": 0.0
+        },
+        {
+          "r": 0.0,
+          "g": 0.2,
+          "b": 1.0
+        }
+      ],
+      "blend": "snap",
+      "shape": "circle",
+      "centre": {
+        "type": "current"
+      },
+      "width": 60.0,
+      "height": 30.0,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0
+    }
+  },
+  {
+    "name": "Two-colour",
+    "aliases": [
+      "two colour",
+      "two color",
+      "alternate colours"
+    ],
+    "effect": {
+      "id": 0,
+      "name": "Two-colour",
+      "enabled": true,
+      "layer": "colour",
+      "groups": [],
+      "fixtures": [],
+      "order": "left_to_right",
+      "seed": 1,
+      "wave": "square",
+      "duty": 0.5,
+      "rate": "master",
+      "multiplier": 1.0,
+      "bpm": 120.0,
+      "speed": 0.25,
+      "spread": 0.5,
+      "blocks": 1,
+      "wings": 1,
+      "direction": "forward",
+      "intensity_mode": "multiply",
+      "min": 0.0,
+      "max": 1.0,
+      "palette": [
+        {
+          "r": 1.0,
+          "g": 0.0,
+          "b": 0.0
+        },
+        {
+          "r": 0.0,
+          "g": 0.2,
+          "b": 1.0
+        }
+      ],
+      "blend": "snap",
+      "shape": "circle",
+      "centre": {
+        "type": "current"
+      },
+      "width": 60.0,
+      "height": 30.0,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0
+    }
+  },
+  {
+    "name": "Colour fade",
+    "aliases": [
+      "color fade",
+      "palette fade",
+      "slow fade"
+    ],
+    "effect": {
+      "id": 0,
+      "name": "Colour fade",
+      "enabled": true,
+      "layer": "colour",
+      "groups": [],
+      "fixtures": [],
+      "order": "left_to_right",
+      "seed": 1,
+      "wave": "ramp_up",
+      "duty": 0.5,
+      "rate": "master",
+      "multiplier": 0.125,
+      "bpm": 120.0,
+      "speed": 0.25,
+      "spread": 0.0,
+      "blocks": 1,
+      "wings": 1,
+      "direction": "forward",
+      "intensity_mode": "multiply",
+      "min": 0.0,
+      "max": 1.0,
+      "palette": [
+        {
+          "r": 0.0,
+          "g": 0.2,
+          "b": 1.0
+        },
+        {
+          "r": 1.0,
+          "g": 0.0,
+          "b": 0.8
+        },
+        {
+          "r": 1.0,
+          "g": 0.55,
+          "b": 0.0
+        }
+      ],
+      "blend": "fade",
+      "shape": "circle",
+      "centre": {
+        "type": "current"
+      },
+      "width": 60.0,
+      "height": 30.0,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0
+    }
+  },
+  {
+    "name": "Colour pops",
+    "aliases": [
+      "random colour",
+      "random color",
+      "color pops"
+    ],
+    "effect": {
+      "id": 0,
+      "name": "Colour pops",
+      "enabled": true,
+      "layer": "colour",
+      "groups": [],
+      "fixtures": [],
+      "order": "left_to_right",
+      "seed": 1,
+      "wave": "random",
+      "duty": 0.5,
+      "rate": "master",
+      "multiplier": 4.0,
+      "bpm": 120.0,
+      "speed": 0.25,
+      "spread": 1.0,
+      "blocks": 1,
+      "wings": 1,
+      "direction": "forward",
+      "intensity_mode": "multiply",
+      "min": 0.0,
+      "max": 1.0,
+      "palette": [
+        {
+          "r": 1.0,
+          "g": 0.0,
+          "b": 0.0
+        },
+        {
+          "r": 0.0,
+          "g": 0.2,
+          "b": 1.0
+        },
+        {
+          "r": 1.0,
+          "g": 0.55,
+          "b": 0.0
+        },
+        {
+          "r": 1.0,
+          "g": 0.0,
+          "b": 0.8
+        },
+        {
+          "r": 0.0,
+          "g": 0.9,
+          "b": 1.0
+        }
+      ],
+      "blend": "snap",
+      "shape": "circle",
+      "centre": {
+        "type": "current"
+      },
+      "width": 60.0,
+      "height": 30.0,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0
+    }
+  },
+  {
+    "name": "Gradient",
+    "aliases": [
+      "moving gradient",
+      "gradient wave"
+    ],
+    "effect": {
+      "id": 0,
+      "name": "Gradient",
+      "enabled": true,
+      "layer": "colour",
+      "groups": [],
+      "fixtures": [],
+      "order": "left_to_right",
+      "seed": 1,
+      "wave": "ramp_up",
+      "duty": 0.5,
+      "rate": "master",
+      "multiplier": 0.25,
+      "bpm": 120.0,
+      "speed": 0.25,
+      "spread": 0.5,
+      "blocks": 1,
+      "wings": 1,
+      "direction": "forward",
+      "intensity_mode": "multiply",
+      "min": 0.0,
+      "max": 1.0,
+      "palette": [
+        {
+          "r": 0.0,
+          "g": 0.2,
+          "b": 1.0
+        },
+        {
+          "r": 1.0,
+          "g": 0.0,
+          "b": 0.8
+        }
+      ],
+      "blend": "fade",
+      "shape": "circle",
+      "centre": {
+        "type": "current"
+      },
+      "width": 60.0,
+      "height": 30.0,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0
+    }
+  },
+  {
+    "name": "Circle",
+    "aliases": [
+      "circles",
+      "circling"
+    ],
+    "effect": {
+      "id": 0,
+      "name": "Circle",
+      "enabled": true,
+      "layer": "position",
+      "groups": [],
+      "fixtures": [],
+      "order": "left_to_right",
+      "seed": 1,
+      "wave": "sine",
+      "duty": 0.5,
+      "rate": "master",
+      "multiplier": 1.0,
+      "bpm": 120.0,
+      "speed": 0.25,
+      "spread": 0.25,
+      "blocks": 1,
+      "wings": 1,
+      "direction": "forward",
+      "intensity_mode": "multiply",
+      "min": 0.0,
+      "max": 1.0,
+      "palette": [],
+      "blend": "fade",
+      "shape": "circle",
+      "centre": {
+        "type": "current"
+      },
+      "width": 40.0,
+      "height": 25.0,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0
+    }
+  },
+  {
+    "name": "Figure 8",
+    "aliases": [
+      "figure eight",
+      "figure of eight",
+      "eight"
+    ],
+    "effect": {
+      "id": 0,
+      "name": "Figure 8",
+      "enabled": true,
+      "layer": "position",
+      "groups": [],
+      "fixtures": [],
+      "order": "left_to_right",
+      "seed": 1,
+      "wave": "sine",
+      "duty": 0.5,
+      "rate": "master",
+      "multiplier": 1.0,
+      "bpm": 120.0,
+      "speed": 0.25,
+      "spread": 0.0,
+      "blocks": 1,
+      "wings": 1,
+      "direction": "forward",
+      "intensity_mode": "multiply",
+      "min": 0.0,
+      "max": 1.0,
+      "palette": [],
+      "blend": "fade",
+      "shape": "figure8",
+      "centre": {
+        "type": "current"
+      },
+      "width": 50.0,
+      "height": 20.0,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0
+    }
+  },
+  {
+    "name": "Pan sweep",
+    "aliases": [
+      "sweep",
+      "pan"
+    ],
+    "effect": {
+      "id": 0,
+      "name": "Pan sweep",
+      "enabled": true,
+      "layer": "position",
+      "groups": [],
+      "fixtures": [],
+      "order": "left_to_right",
+      "seed": 1,
+      "wave": "sine",
+      "duty": 0.5,
+      "rate": "master",
+      "multiplier": 1.0,
+      "bpm": 120.0,
+      "speed": 0.25,
+      "spread": 0.0,
+      "blocks": 1,
+      "wings": 1,
+      "direction": "forward",
+      "intensity_mode": "multiply",
+      "min": 0.0,
+      "max": 1.0,
+      "palette": [],
+      "blend": "fade",
+      "shape": "pan_sweep",
+      "centre": {
+        "type": "current"
+      },
+      "width": 90.0,
+      "height": 30.0,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0
+    }
+  },
+  {
+    "name": "Tilt wave",
+    "aliases": [
+      "tilt",
+      "nod"
+    ],
+    "effect": {
+      "id": 0,
+      "name": "Tilt wave",
+      "enabled": true,
+      "layer": "position",
+      "groups": [],
+      "fixtures": [],
+      "order": "left_to_right",
+      "seed": 1,
+      "wave": "sine",
+      "duty": 0.5,
+      "rate": "master",
+      "multiplier": 1.0,
+      "bpm": 120.0,
+      "speed": 0.25,
+      "spread": 1.0,
+      "blocks": 1,
+      "wings": 1,
+      "direction": "forward",
+      "intensity_mode": "multiply",
+      "min": 0.0,
+      "max": 1.0,
+      "palette": [],
+      "blend": "fade",
+      "shape": "tilt_wave",
+      "centre": {
+        "type": "current"
+      },
+      "width": 60.0,
+      "height": 40.0,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0
+    }
+  },
+  {
+    "name": "Fan",
+    "aliases": [
+      "fan out",
+      "fan in"
+    ],
+    "effect": {
+      "id": 0,
+      "name": "Fan",
+      "enabled": true,
+      "layer": "position",
+      "groups": [],
+      "fixtures": [],
+      "order": "left_to_right",
+      "seed": 1,
+      "wave": "sine",
+      "duty": 0.5,
+      "rate": "master",
+      "multiplier": 1.0,
+      "bpm": 120.0,
+      "speed": 0.25,
+      "spread": 0.0,
+      "blocks": 1,
+      "wings": 1,
+      "direction": "forward",
+      "intensity_mode": "multiply",
+      "min": 0.0,
+      "max": 1.0,
+      "palette": [],
+      "blend": "fade",
+      "shape": "fan",
+      "centre": {
+        "type": "current"
+      },
+      "width": 60.0,
+      "height": 30.0,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0
+    }
+  },
+  {
+    "name": "Cross",
+    "aliases": [
+      "crossing",
+      "x",
+      "criss cross"
+    ],
+    "effect": {
+      "id": 0,
+      "name": "Cross",
+      "enabled": true,
+      "layer": "position",
+      "groups": [],
+      "fixtures": [],
+      "order": "left_to_right",
+      "seed": 1,
+      "wave": "sine",
+      "duty": 0.5,
+      "rate": "master",
+      "multiplier": 1.0,
+      "bpm": 120.0,
+      "speed": 0.25,
+      "spread": 0.0,
+      "blocks": 1,
+      "wings": 1,
+      "direction": "forward",
+      "intensity_mode": "multiply",
+      "min": 0.0,
+      "max": 1.0,
+      "palette": [],
+      "blend": "fade",
+      "shape": "cross",
+      "centre": {
+        "type": "current"
+      },
+      "width": 70.0,
+      "height": 30.0,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0
+    }
+  },
+  {
+    "name": "Ballyhoo",
+    "aliases": [
+      "bally",
+      "chaos"
+    ],
+    "effect": {
+      "id": 0,
+      "name": "Ballyhoo",
+      "enabled": true,
+      "layer": "position",
+      "groups": [],
+      "fixtures": [],
+      "order": "left_to_right",
+      "seed": 1,
+      "wave": "sine",
+      "duty": 0.5,
+      "rate": "master",
+      "multiplier": 0.5,
+      "bpm": 120.0,
+      "speed": 0.25,
+      "spread": 0.5,
+      "blocks": 1,
+      "wings": 1,
+      "direction": "forward",
+      "intensity_mode": "multiply",
+      "min": 0.0,
+      "max": 1.0,
+      "palette": [],
+      "blend": "fade",
+      "shape": "ballyhoo",
+      "centre": {
+        "type": "current"
+      },
+      "width": 120.0,
+      "height": 60.0,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0
+    }
+  },
+  {
+    "name": "Audience sweep",
+    "aliases": [
+      "audience",
+      "crowd sweep"
+    ],
+    "effect": {
+      "id": 0,
+      "name": "Audience sweep",
+      "enabled": true,
+      "layer": "position",
+      "groups": [],
+      "fixtures": [],
+      "order": "left_to_right",
+      "seed": 1,
+      "wave": "triangle",
+      "duty": 0.5,
+      "rate": "master",
+      "multiplier": 0.25,
+      "bpm": 120.0,
+      "speed": 0.25,
+      "spread": 0.0,
+      "blocks": 1,
+      "wings": 1,
+      "direction": "forward",
+      "intensity_mode": "multiply",
+      "min": 0.0,
+      "max": 1.0,
+      "palette": [],
+      "blend": "fade",
+      "shape": "pan_sweep",
+      "centre": {
+        "type": "current"
+      },
+      "width": 140.0,
+      "height": 30.0,
+      "fade_in_ms": 0,
+      "fade_out_ms": 0
+    }
+  }
+];
+
 export const parseOutput: T.ParseOutput = {
   "intents": [
     {
@@ -10104,6 +14549,27 @@ export const parseOutput: T.ParseOutput = {
         },
         {
           "type": "off"
+        },
+        {
+          "type": "effect",
+          "value": {
+            "preset": "Rainbow chase",
+            "multiplier": 0.5,
+            "colours": [
+              "red"
+            ]
+          }
+        },
+        {
+          "type": "effect",
+          "value": {
+            "preset": "Circle",
+            "multiplier": null,
+            "colours": []
+          }
+        },
+        {
+          "type": "stop_effects"
         }
       ]
     }
@@ -10149,6 +14615,12 @@ export const engineStatus: T.EngineStatus = {
   "show_path": "/tmp/show.json",
   "active_effects": [
     1
+  ],
+  "effect_sizes": [
+    {
+      "effect": 1,
+      "size": 0.4
+    }
   ],
   "grand_master": 1.0,
   "group_levels": [

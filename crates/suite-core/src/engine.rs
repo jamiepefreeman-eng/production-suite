@@ -83,6 +83,8 @@ pub enum Command {
     MergeProgrammer { look: Look },
     /// Start / stop an effect.
     SetEffect { effect: u32, on: bool },
+    /// How much of a running effect is applied (0..1) — the size fader in the Effects panel.
+    SetEffectSize { effect: u32, size: f32 },
     /// Lighting cue list: next step / previous step / a particular step (by id).
     CueListGo,
     CueListBack,
@@ -128,8 +130,12 @@ pub enum Event {
     ProgrammerChanged { look: Look },
     SceneBuilt { applied: Vec<String>, issues: Vec<String>, unknown: Vec<String> },
     BlackoutChanged { on: bool },
-    /// Which effects are running.
-    EffectsChanged { active: Vec<u32> },
+    /// Which effects are running, and the size of any not at 100 %.
+    EffectsChanged {
+        active: Vec<u32>,
+        #[cfg_attr(feature = "serde", serde(default))]
+        sizes: Vec<EffectSize>,
+    },
     /// The master tempo changed. `beat_phase` (0..1) = how far into the beat we were when this
     /// was sent, so a window can flash its tempo light in time.
     TempoChanged { bpm: f32, beat_phase: f32, source: TempoSource },
@@ -184,6 +190,13 @@ pub struct GroupLevel {
     pub level: f32,
 }
 
+#[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub struct EffectSize {
+    pub effect: u32,
+    pub size: f32,
+}
+
 struct Fade {
     from: DmxFrame,
     start: Instant,
@@ -205,6 +218,13 @@ pub struct Engine {
     /// Where the cue list is (index into show.cue_list) and the effects it started.
     cue_list_pos: Option<usize>,
     cue_list_effects: Vec<u32>,
+    /// Effects the playing cue started.
+    cue_effects: Vec<u32>,
+    /// When each running effect started (s), for its fade in.
+    effect_started: BTreeMap<u32, f64>,
+    /// Effects fading out: (id, when it was stopped, how much was showing then).
+    effect_stopping: Vec<(u32, f64, f32)>,
+    effect_sizes: BTreeMap<u32, f32>,
     group_levels: BTreeMap<String, f32>,
     /// Effects run on time since the engine started.
     epoch: Option<Instant>,
@@ -216,7 +236,8 @@ pub struct Engine {
 }
 
 impl Engine {
-    pub fn new(show: Show) -> Self {
+    pub fn new(mut show: Show) -> Self {
+        show.upgrade();
         Self {
             show,
             programmer: Look::default(),
@@ -231,6 +252,10 @@ impl Engine {
             active_effects: Vec::new(),
             cue_list_pos: None,
             cue_list_effects: Vec::new(),
+            cue_effects: Vec::new(),
+            effect_started: BTreeMap::new(),
+            effect_stopping: Vec::new(),
+            effect_sizes: BTreeMap::new(),
             group_levels: BTreeMap::new(),
             epoch: None,
             midi_last: BTreeMap::new(),
@@ -266,17 +291,8 @@ impl Engine {
             ev.push(Event::ProgrammerChanged { look: self.programmer.clone() });
         }
         // Effects: stop the ones the previous step started, start this step's.
-        let before = self.active_effects.clone();
-        self.active_effects.retain(|e| !self.cue_list_effects.contains(e) || entry.effects.contains(e));
-        for e in &entry.effects {
-            if self.show.effects.iter().any(|x| x.id == *e) && !self.active_effects.contains(e) {
-                self.active_effects.push(*e);
-            }
-        }
-        self.cue_list_effects = entry.effects.clone();
-        if before != self.active_effects {
-            ev.push(Event::EffectsChanged { active: self.active_effects.clone() });
-        }
+        let stop = std::mem::replace(&mut self.cue_list_effects, entry.effects.clone());
+        self.change_effects(&entry.effects, &stop, now, ev);
         self.cue_list_pos = Some(i);
         ev.push(Event::CueListChanged { entry: Some(entry.id) });
         ev.push(Event::CueFired { cue: entry.id, name: entry.name });
@@ -284,6 +300,11 @@ impl Engine {
 
     pub fn active_effects(&self) -> &[u32] {
         &self.active_effects
+    }
+
+    /// Running effects whose size fader isn't at 100 %.
+    pub fn effect_sizes(&self) -> Vec<EffectSize> {
+        self.effect_sizes.iter().map(|(effect, size)| EffectSize { effect: *effect, size: *size }).collect()
     }
 
     pub fn grand_master(&self) -> f32 {
@@ -328,20 +349,63 @@ impl Engine {
         Event::MastersChanged { grand_master: self.grand_master, groups: self.group_levels() }
     }
 
-    fn set_effect(&mut self, id: u32, on: bool, ev: &mut Vec<Event>) {
+    fn set_effect(&mut self, id: u32, on: bool, now: Instant, ev: &mut Vec<Event>) {
         if on && !self.show.effects.iter().any(|e| e.id == id) {
             ev.push(warn(format!("No effect #{id}")));
             return;
         }
-        let was = self.active_effects.contains(&id);
-        if on && !was {
-            self.active_effects.push(id);
-        } else if !on && was {
-            self.active_effects.retain(|x| *x != id);
+        if on {
+            self.change_effects(&[id], &[], now, ev);
         } else {
-            return;
+            self.change_effects(&[], &[id], now, ev);
         }
-        ev.push(Event::EffectsChanged { active: self.active_effects.clone() });
+    }
+
+    /// Start `start` (unless running) and stop `stop` (unless also in `start`), with their fades.
+    /// Sends one `EffectsChanged` if anything changed.
+    fn change_effects(&mut self, start: &[u32], stop: &[u32], now: Instant, ev: &mut Vec<Event>) {
+        let t = self.secs(now);
+        let before = self.active_effects.clone();
+        for id in stop {
+            if start.contains(id) || !self.active_effects.contains(id) {
+                continue;
+            }
+            let showing = self.effect_amount(*id, t);
+            self.active_effects.retain(|x| x != id);
+            self.effect_started.remove(id);
+            if self.show.effects.iter().find(|e| e.id == *id).is_some_and(|e| e.fade_out_ms > 0) && showing > 0.0 {
+                self.effect_stopping.push((*id, t, showing));
+            }
+        }
+        for id in start {
+            if self.active_effects.contains(id) || !self.show.effects.iter().any(|e| e.id == *id) {
+                continue;
+            }
+            // Restarting while it fades out picks up from what's showing.
+            let from = self.effect_stopping.iter().position(|s| s.0 == *id).map(|i| self.effect_stopping.remove(i).2).unwrap_or(0.0);
+            let fade_in = self.show.effects.iter().find(|e| e.id == *id).map_or(0, |e| e.fade_in_ms) as f64 / 1000.0;
+            self.effect_started.insert(*id, t - from as f64 * fade_in);
+            self.active_effects.push(*id);
+        }
+        if before != self.active_effects {
+            ev.push(self.effects_event());
+        }
+    }
+
+    fn effects_event(&self) -> Event {
+        Event::EffectsChanged {
+            active: self.active_effects.clone(),
+            sizes: self.effect_sizes.iter().map(|(effect, size)| EffectSize { effect: *effect, size: *size }).collect(),
+        }
+    }
+
+    /// How much of a running effect shows at `t`: its size × fade in (0..1).
+    fn effect_amount(&self, id: u32, t: f64) -> f32 {
+        let size = self.effect_sizes.get(&id).copied().unwrap_or(1.0);
+        let fade_in = self.show.effects.iter().find(|e| e.id == id).map_or(0, |e| e.fade_in_ms) as f64 / 1000.0;
+        let since = t - self.effect_started.get(&id).copied().unwrap_or(f64::MIN);
+        let f = if fade_in <= 0.0 { 1.0 } else { (since / fade_in).clamp(0.0, 1.0) as f32 };
+        size * f
     }
 
     /// A show-page button press (value 1) or fader move (0..1).
@@ -360,7 +424,7 @@ impl Engine {
             }
             ShowItemKind::Effect { effect } => {
                 let on = !self.active_effects.contains(&effect);
-                self.set_effect(effect, on, ev);
+                self.set_effect(effect, on, now, ev);
             }
             ShowItemKind::GrandMaster => {
                 self.grand_master = value.clamp(0.0, 1.0);
@@ -378,10 +442,8 @@ impl Engine {
                 if self.active_cue.is_some() {
                     self.handle(Command::ReleaseCue, now).into_iter().for_each(|e| ev.push(e));
                 }
-                if !self.active_effects.is_empty() {
-                    self.active_effects.clear();
-                    ev.push(Event::EffectsChanged { active: vec![] });
-                }
+                let all = self.active_effects.clone();
+                self.change_effects(&[], &all, now, ev);
             }
             ShowItemKind::MatchBackground => ev.push(Event::ToggleMatchBackground),
             ShowItemKind::CueListGo => self.handle(Command::CueListGo, now).into_iter().for_each(|e| ev.push(e)),
@@ -572,6 +634,9 @@ impl Engine {
                 if self.cue_list_pos.take().is_some() {
                     ev.push(Event::CueListChanged { entry: None });
                 }
+                let mut stop = std::mem::take(&mut self.cue_effects);
+                stop.append(&mut self.cue_list_effects);
+                self.change_effects(&[], &stop, now, &mut ev);
                 ev.push(Event::CueReleased);
             }
             Command::Blackout { on } => {
@@ -583,7 +648,16 @@ impl Engine {
                 self.grand_master = level.clamp(0.0, 1.0);
                 ev.push(self.masters_changed());
             }
-            Command::SetEffect { effect, on } => self.set_effect(effect, on, &mut ev),
+            Command::SetEffect { effect, on } => self.set_effect(effect, on, now, &mut ev),
+            Command::SetEffectSize { effect, size } => {
+                let size = if size.is_finite() { size.clamp(0.0, 1.0) } else { 1.0 };
+                if size >= 1.0 {
+                    self.effect_sizes.remove(&effect);
+                } else {
+                    self.effect_sizes.insert(effect, size);
+                }
+                ev.push(self.effects_event());
+            }
             Command::CueListGo => {
                 let i = self.cue_list_pos.map_or(0, |p| p + 1);
                 self.go_cue_list(i, now, &mut ev);
@@ -632,13 +706,13 @@ impl Engine {
             }
             Command::ApplyText { text } => {
                 let parsed = ai::parse(&self.show, &text);
-                self.apply_intents(&parsed.intents, parsed.unknown, &mut ev);
+                self.apply_intents(&parsed.intents, parsed.unknown, now, &mut ev);
             }
             Command::ApplyIntents { intents, unknown, source } => {
                 if let Some(s) = source {
                     ev.push(info(format!("AI: {s}")));
                 }
-                self.apply_intents(&intents, unknown, &mut ev);
+                self.apply_intents(&intents, unknown, now, &mut ev);
             }
             Command::SetFixtureState { fixtures, state } => {
                 for id in fixtures {
@@ -657,7 +731,10 @@ impl Engine {
                     ev.push(warn("Nothing to record — the programmer and playback are empty"));
                 } else {
                     let id = self.show.next_cue_id();
-                    self.show.cues.push(Cue { id, name: name.clone(), look: look.clone(), fade_ms, source_text: None, bpm: None });
+                    // A cue is the look plus the effects that are running.
+                    let effects = self.active_effects.clone();
+                    self.show.cues.push(Cue { id, name: name.clone(), look: look.clone(), fade_ms, source_text: None, bpm: None, effects: effects.clone() });
+                    self.cue_effects = effects;
                     self.programmer.clear();
                     self.playback = look;
                     self.active_cue = Some(id);
@@ -704,7 +781,8 @@ impl Engine {
                 }
             }
             Command::Mixer { command } => ev.push(Event::MixerOut { command }),
-            Command::ReplaceShow { show } => {
+            Command::ReplaceShow { mut show } => {
+                show.upgrade();
                 self.show = show;
                 ev.push(Event::ShowChanged);
             }
@@ -793,7 +871,7 @@ impl Engine {
                     }
                 }
             }
-            SlideTrigger::Effect { effect, on } => self.set_effect(effect, on, ev),
+            SlideTrigger::Effect { effect, on } => self.set_effect(effect, on, now, ev),
             SlideTrigger::Tempo { bpm } => self.set_tempo(bpm, TempoSource::Action, now, ev),
             SlideTrigger::Audio { audio, looped } => {
                 if self.media_ok(audio, ev) {
@@ -865,6 +943,8 @@ impl Engine {
         if let Some(bpm) = c.bpm {
             self.set_tempo(bpm, TempoSource::Cue, now, ev);
         }
+        let stop = std::mem::replace(&mut self.cue_effects, c.effects.clone());
+        self.change_effects(&c.effects, &stop, now, ev);
         if !self.programmer.is_empty() {
             self.programmer.clear();
             ev.push(Event::ProgrammerChanged { look: self.programmer.clone() });
@@ -872,11 +952,52 @@ impl Engine {
         ev.push(Event::CueFired { cue: c.id, name: c.name });
     }
 
-    fn apply_intents(&mut self, intents: &[Intent], mut unknown: Vec<String>, ev: &mut Vec<Event>) {
+    fn apply_intents(&mut self, intents: &[Intent], mut unknown: Vec<String>, now: Instant, ev: &mut Vec<Event>) {
         let base = self.playback.merged(&self.programmer);
         let res = ai::resolve(&self.show, intents, &base);
         self.programmer = self.programmer.merged(&res.look);
         ev.push(Event::ProgrammerChanged { look: self.programmer.clone() });
+        // Effects: stop what was asked, then start the new ones (replacing earlier ones with the same
+        // name, and any other running effect on the same lights and layer).
+        let stop: Vec<u32> = self
+            .active_effects
+            .iter()
+            .copied()
+            .filter(|id| {
+                res.stop_all
+                    || self.show.effects.iter().find(|e| e.id == *id).is_some_and(|e| {
+                        crate::lighting::effects::effect_fixtures(&self.show, e).iter().any(|f| res.stop_fixtures.contains(f))
+                    })
+            })
+            .collect();
+        self.change_effects(&[], &stop, now, ev);
+        for mut fx in res.effects.clone() {
+            let id = match self.show.effects.iter().find(|e| e.name == fx.name) {
+                Some(old) => old.id,
+                None => self.show.effects.iter().map(|e| e.id).max().unwrap_or(0) + 1,
+            };
+            fx.id = id;
+            let lights = crate::lighting::effects::effect_fixtures(&self.show, &fx);
+            let clash: Vec<u32> = self
+                .active_effects
+                .iter()
+                .copied()
+                .filter(|o| *o != id)
+                .filter(|o| {
+                    self.show.effects.iter().find(|e| e.id == *o).is_some_and(|e| {
+                        e.layer == fx.layer && crate::lighting::effects::effect_fixtures(&self.show, e).iter().any(|f| lights.contains(f))
+                    })
+                })
+                .collect();
+            match self.show.effects.iter_mut().find(|e| e.id == id) {
+                Some(old) => *old = fx,
+                None => self.show.effects.push(fx),
+            }
+            self.change_effects(&[id], &clash, now, ev);
+        }
+        if !res.effects.is_empty() {
+            ev.push(Event::ShowChanged);
+        }
         unknown.dedup();
         ev.push(Event::SceneBuilt { applied: res.applied, issues: res.issues, unknown });
     }
@@ -893,10 +1014,20 @@ impl Engine {
     pub fn frame(&mut self, now: Instant) -> DmxFrame {
         let mut look = self.playback.merged(&self.programmer);
         let t = self.secs(now);
-        for id in &self.active_effects {
-            if let Some(e) = self.show.effects.iter().find(|e| e.id == *id) {
+        // Effects fading out (underneath), then the running ones in the order they started.
+        let show = &self.show;
+        let fade_out = |id: u32| show.effects.iter().find(|e| e.id == id).map_or(0.0, |e| e.fade_out_ms as f64 / 1000.0);
+        self.effect_stopping.retain(|(id, at, _)| t - at < fade_out(*id));
+        let mut layers: Vec<(u32, f32)> = self
+            .effect_stopping
+            .iter()
+            .map(|(id, at, from)| (*id, from * (1.0 - ((t - at) / fade_out(*id)) as f32).clamp(0.0, 1.0)))
+            .collect();
+        layers.extend(self.active_effects.iter().map(|id| (*id, self.effect_amount(*id, t))));
+        for (id, amount) in layers {
+            if let Some(e) = self.show.effects.iter().find(|e| e.id == id) {
                 let cycles = crate::lighting::effects::cycles(e, &self.tempo, t);
-                crate::lighting::effects::apply(&self.show, e, cycles, &mut look);
+                crate::lighting::effects::apply(&self.show, e, cycles, amount, &mut look);
             }
         }
         for (group, level) in &self.group_levels {
@@ -1319,5 +1450,72 @@ mod tests {
                 assert_eq!(f.get(fx.universe, fx.address + o), 0);
             }
         }
+    }
+
+    #[test]
+    fn effects_fade_size_and_follow_cues() {
+        use crate::lighting::effects::Effect;
+        use std::time::Duration;
+        let mut show = crate::demo::demo_show();
+        let wall = show.groups.iter().find(|g| g.name == "Back Wall").unwrap().fixtures.clone();
+        // A steady effect (square, duty 1 = always "on") that forces the wall to full: easy to measure.
+        show.effects = vec![Effect {
+            id: 7,
+            groups: vec!["Back Wall".into()],
+            wave: crate::lighting::effects::Waveform::Square,
+            duty: 1.0,
+            intensity_mode: crate::lighting::effects::IntensityMode::Replace,
+            fade_in_ms: 2000,
+            fade_out_ms: 1000,
+            ..Effect::default()
+        }];
+        show.cues[0].effects = vec![7];
+        let mut e = super::Engine::new(show);
+        let t0 = std::time::Instant::now();
+        let at = |ms: u64| t0 + Duration::from_millis(ms);
+        let level = |e: &mut super::Engine, ms: u64| {
+            let f = e.frame(at(ms));
+            let fx = e.show.fixture(wall[0]).unwrap().clone();
+            f.get(fx.universe, fx.address) // the curtain's dimmer channel
+        };
+        assert_eq!(level(&mut e, 0), 0, "dark to start");
+        e.handle(super::Command::SetEffect { effect: 7, on: true }, at(0));
+        let half = level(&mut e, 1000);
+        assert!((120..=135).contains(&half), "halfway through a 2 s fade in: {half}");
+        assert_eq!(level(&mut e, 2500), 255);
+        // Size fader at 50 %.
+        let ev = e.handle(super::Command::SetEffectSize { effect: 7, size: 0.5 }, at(2500));
+        assert!(ev.iter().any(|x| matches!(x, super::Event::EffectsChanged { sizes, .. } if sizes.len() == 1)));
+        assert!((120..=135).contains(&level(&mut e, 2600)));
+        e.handle(super::Command::SetEffectSize { effect: 7, size: 1.0 }, at(2600));
+        // Stop: fades out over 1 s, then it's gone.
+        e.handle(super::Command::SetEffect { effect: 7, on: false }, at(3000));
+        assert!(e.active_effects().is_empty());
+        let mid = level(&mut e, 3500);
+        assert!((120..=135).contains(&mid), "{mid}");
+        assert_eq!(level(&mut e, 4100), 0);
+        // A cue starts its effects; another cue or a release stops them.
+        e.handle(super::Command::GoCue { cue: e.show.cues[0].id }, at(5000));
+        assert_eq!(e.active_effects(), &[7]);
+        e.handle(super::Command::GoCue { cue: e.show.cues[1].id }, at(6000));
+        assert!(e.active_effects().is_empty(), "the next cue doesn't have it");
+        e.handle(super::Command::GoCue { cue: e.show.cues[0].id }, at(7000));
+        e.handle(super::Command::ReleaseCue, at(8000));
+        assert!(e.active_effects().is_empty());
+        // Recording a cue keeps the running effects with it.
+        e.handle(super::Command::SetEffect { effect: 7, on: true }, at(9000));
+        e.handle(super::Command::SetFixtureState { fixtures: vec![wall[0]], state: crate::lighting::FixtureState { intensity: Some(0.5), ..Default::default() } }, at(9000));
+        e.handle(super::Command::RecordCue { name: "With fx".into(), fade_ms: 0 }, at(9000));
+        assert_eq!(e.show.cues.last().unwrap().effects, vec![7]);
+        // The scene builder starts effects by name and stops them again.
+        let ev = e.handle(super::Command::ApplyText { text: "back wall rainbow chase".into() }, at(10_000));
+        assert!(ev.iter().any(|x| matches!(x, super::Event::ShowChanged)));
+        let fx = e.show.effects.iter().find(|x| x.name == "Back Wall · Rainbow chase").unwrap().id;
+        assert!(e.active_effects().contains(&fx));
+        assert!(e.active_effects().contains(&7), "an intensity effect keeps running beside a colour one");
+        e.handle(super::Command::ApplyText { text: "back wall rainbow chase fast".into() }, at(11_000));
+        assert_eq!(e.show.effects.iter().filter(|x| x.name == "Back Wall · Rainbow chase").count(), 1, "same name = replaced");
+        e.handle(super::Command::ApplyText { text: "stop effects".into() }, at(12_000));
+        assert!(e.active_effects().is_empty());
     }
 }

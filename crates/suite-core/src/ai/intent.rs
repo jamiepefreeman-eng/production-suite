@@ -20,6 +20,22 @@ pub enum Action {
     /// Name of a stored position preset ("Centre Stage").
     Position(String),
     Off,
+    /// Start an effect from a preset ("rainbow chase", "breathe", "circle").
+    Effect(EffectRequest),
+    /// Stop the effects running on the target ("all" = every effect).
+    StopEffects,
+}
+
+#[derive(Debug, Clone, PartialEq, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(default))]
+pub struct EffectRequest {
+    /// Built-in or saved preset name / alias.
+    pub preset: String,
+    /// Speed against the preset's own: 0.5 = half tempo / slow, 2 = double time / fast.
+    pub multiplier: Option<f32>,
+    /// Colours to use instead of the preset's palette.
+    pub colours: Vec<String>,
 }
 
 /// Result of parsing a sentence.

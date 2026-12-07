@@ -2,19 +2,42 @@
 //!
 //! Handles sentences like:
 //! `back wall blue, front spots on at 75, movers gobo 3 location centre stage`
+//! and effects: `back wall rainbow chase`, `movers circle centre stage slow`,
+//! `front wash breathe at half tempo`, `stop effects`
 //!
 //! Vocabulary comes from the show itself: group names + aliases, fixture
 //! names and position preset names + aliases. Add an alias in the Lighting
 //! module and the parser understands it immediately.
 
-use super::intent::{Action, Intent, ParseOutput};
+use super::intent::{Action, EffectRequest, Intent, ParseOutput};
 use crate::lighting::color::COLOR_NAMES;
 use crate::show::Show;
 
 const FILLER: &[&str] = &[
     "on", "at", "to", "the", "a", "location", "position", "point", "pointed", "focus", "focused", "set", "make",
     "go", "percent", "level", "intensity", "please", "color", "colour", "in", "of", "with", "and", "then",
-    "all", "should", "be", "turn", "bring", "up", "lights", "light", "fixtures", "are", "is",
+    "all", "should", "be", "turn", "bring", "up", "lights", "light", "fixtures", "are", "is", "effect", "start",
+    "do", "run", "running", "doing",
+];
+
+/// Speed words → multiplier on the preset's speed. Longest first.
+const SPEEDS: &[(&str, f32)] = &[
+    ("very slow", 0.25),
+    ("very fast", 4.0),
+    ("quarter tempo", 0.25),
+    ("quarter time", 0.25),
+    ("quarter speed", 0.25),
+    ("half tempo", 0.5),
+    ("half time", 0.5),
+    ("half speed", 0.5),
+    ("double tempo", 2.0),
+    ("double time", 2.0),
+    ("double speed", 2.0),
+    ("twice as fast", 2.0),
+    ("slowly", 0.5),
+    ("slow", 0.5),
+    ("fast", 2.0),
+    ("quick", 2.0),
 ];
 
 fn normalize(s: &str) -> String {
@@ -81,6 +104,8 @@ struct Vocab {
     targets: Vec<(String, Vec<String>)>,
     positions: Vec<(String, Vec<String>)>,
     colors: Vec<(String, Vec<String>)>,
+    effects: Vec<(String, Vec<String>)>,
+    speeds: Vec<(String, Vec<String>)>,
 }
 
 fn vocab(show: &Show) -> Vocab {
@@ -106,7 +131,18 @@ fn vocab(show: &Show) -> Vocab {
         }
     }
     let colors = COLOR_NAMES.iter().map(|(n, _)| (n.to_string(), phrase(n))).collect();
-    Vocab { targets, positions, colors }
+    let mut effects = Vec::new();
+    for e in &show.effect_presets {
+        effects.push((e.name.clone(), phrase(&e.name)));
+    }
+    for p in crate::lighting::effects::presets() {
+        effects.push((p.name.clone(), phrase(&p.name)));
+        for a in &p.aliases {
+            effects.push((p.name.clone(), phrase(a)));
+        }
+    }
+    let speeds = SPEEDS.iter().map(|(n, _)| (n.to_string(), phrase(n))).collect();
+    Vocab { targets, positions, colors, effects, speeds }
 }
 
 fn split_clauses(text: &str) -> Vec<String> {
@@ -126,7 +162,23 @@ pub fn parse(show: &Show, text: &str) -> ParseOutput {
     let mut out = ParseOutput::default();
     let mut last_target: Option<String> = None;
 
-    for clause in split_clauses(text) {
+    // "red and blue chase": keep a list of colours together when an effect follows.
+    let is_colour = |w: Option<&String>| w.is_some_and(|w| v.colors.iter().any(|c| c.1.len() == 1 && same(&c.1[0], w)));
+    let mut clauses: Vec<String> = Vec::new();
+    for c in split_clauses(text) {
+        if let Some(prev) = clauses.last_mut() {
+            let (pw, cw) = (words(prev), words(&c));
+            let merged = format!("{prev} {c}");
+            let mw = words(&merged);
+            if is_colour(pw.last()) && is_colour(cw.first()) && best_match(&mw, &vec![false; mw.len()], &v.effects).is_some() {
+                *prev = merged;
+                continue;
+            }
+        }
+        clauses.push(c);
+    }
+
+    for clause in clauses {
         let tokens = words(&clause);
         let mut used = vec![false; tokens.len()];
         let mut actions = Vec::new();
@@ -134,6 +186,13 @@ pub fn parse(show: &Show, text: &str) -> ParseOutput {
         // Whole-rig shortcuts.
         if tokens.iter().any(|t| t == "blackout") {
             out.intents.push(Intent { target: "all".into(), actions: vec![Action::Off] });
+            continue;
+        }
+        // "stop effects", "back wall effects off", "no effects", "kill the effects".
+        let effect_word = tokens.iter().any(|t| t == "effect" || t == "effects" || t == "fx");
+        if effect_word && tokens.iter().any(|t| ["stop", "off", "no", "kill", "clear", "end", "cancel"].contains(&t.as_str())) {
+            let target = best_match(&tokens, &used, &v.targets).map(|m| m.0).unwrap_or_else(|| "all".into());
+            out.intents.push(Intent { target, actions: vec![Action::StopEffects] });
             continue;
         }
 
@@ -156,6 +215,24 @@ pub fn parse(show: &Show, text: &str) -> ParseOutput {
         if let Some((name, s, l)) = best_match(&tokens, &used, &v.positions) {
             mark(&mut used, s, l);
             actions.push(Action::Position(name));
+        }
+
+        // An effect preset, with optional speed words and colours ("red and blue chase").
+        if let Some((preset, s, l)) = best_match(&tokens, &used, &v.effects) {
+            mark(&mut used, s, l);
+            let mut req = EffectRequest { preset, ..Default::default() };
+            if let Some((speed, s, l)) = best_match(&tokens, &used, &v.speeds) {
+                mark(&mut used, s, l);
+                req.multiplier = SPEEDS.iter().find(|x| x.0 == speed).map(|x| x.1);
+            }
+            let mut found = Vec::new();
+            while let Some((name, s, l)) = best_match(&tokens, &used, &v.colors) {
+                mark(&mut used, s, l);
+                found.push((s, name));
+            }
+            found.sort();
+            req.colours = found.into_iter().map(|f| f.1).collect();
+            actions.push(Action::Effect(req));
         }
 
         if let Some((name, s, l)) = best_match(&tokens, &used, &v.colors) {
@@ -284,6 +361,36 @@ mod tests {
         let out = parse(&show, "balcony sparkly");
         assert!(out.intents.is_empty());
         assert_eq!(out.unknown.len(), 1);
+    }
+
+    #[test]
+    fn effect_phrases() {
+        let show = demo_show();
+        let fx = |preset: &str, multiplier: Option<f32>, colours: &[&str]| {
+            Action::Effect(EffectRequest { preset: preset.into(), multiplier, colours: colours.iter().map(|c| c.to_string()).collect() })
+        };
+        let out = parse(&show, "back wall rainbow chase");
+        assert!(out.unknown.is_empty(), "{:?}", out.unknown);
+        assert_eq!(out.intents, vec![Intent { target: "Back Wall".into(), actions: vec![fx("Rainbow chase", None, &[])] }]);
+
+        let out = parse(&show, "movers circle centre stage slow");
+        assert!(out.unknown.is_empty(), "{:?}", out.unknown);
+        assert_eq!(out.intents[0].actions, vec![Action::Position("Centre Stage".into()), fx("Circle", Some(0.5), &[])]);
+
+        let out = parse(&show, "front wash breathe at half tempo");
+        assert!(out.unknown.is_empty(), "{:?}", out.unknown);
+        assert_eq!(out.intents[0], Intent { target: "Front Wash".into(), actions: vec![fx("Breathe", Some(0.5), &[])] });
+
+        let out = parse(&show, "back wall red and blue chase double time");
+        assert_eq!(out.intents[0].actions, vec![fx("Chase", Some(2.0), &["red", "blue"])], "{:?}", out);
+
+        let out = parse(&show, "stop effects");
+        assert_eq!(out.intents, vec![Intent { target: "all".into(), actions: vec![Action::StopEffects] }]);
+        let out = parse(&show, "back wall effects off");
+        assert_eq!(out.intents, vec![Intent { target: "Back Wall".into(), actions: vec![Action::StopEffects] }]);
+        // "half" on its own is still 50 %.
+        let out = parse(&show, "side walls half");
+        assert_eq!(out.intents[0].actions, vec![Action::Intensity(50.0)]);
     }
 
     #[test]

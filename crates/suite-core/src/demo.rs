@@ -239,9 +239,9 @@ pub fn demo_show() -> Show {
         st.tilt = Some(v.tilt);
     }
     let cues = vec![
-        Cue { id: 1, name: "Walk-in".into(), look: look(&[(&curtains, 0.6, blue), (&sides, 0.5, blue), (&fronts, 0.4, warm)]), fade_ms: 3000, source_text: None, bpm: None },
-        Cue { id: 2, name: "Worship — Full".into(), look: worship, fade_ms: 2000, source_text: None, bpm: None },
-        Cue { id: 3, name: "Sermon".into(), look: look(&[(&fronts, 0.9, warm), (&curtains, 0.2, blue), (&sides, 0.2, blue)]), fade_ms: 4000, source_text: None, bpm: None },
+        Cue { id: 1, name: "Walk-in".into(), look: look(&[(&curtains, 0.6, blue), (&sides, 0.5, blue), (&fronts, 0.4, warm)]), fade_ms: 3000, source_text: None, bpm: None, effects: vec![] },
+        Cue { id: 2, name: "Worship — Full".into(), look: worship, fade_ms: 2000, source_text: None, bpm: None, effects: vec![] },
+        Cue { id: 3, name: "Sermon".into(), look: look(&[(&fronts, 0.9, warm), (&curtains, 0.2, blue), (&sides, 0.2, blue)]), fade_ms: 4000, source_text: None, bpm: None, effects: vec![] },
     ];
 
     // Presenter content (public-domain text only).
@@ -446,6 +446,7 @@ pub fn demo_show() -> Show {
         visualizer: VisualizerSettings::default(),
         mixer: None,
         effects: vec![],
+        effect_presets: Vec::new(),
         show_page: Default::default(),
         lyric_follow: Default::default(),
         libraries: vec![],
@@ -461,21 +462,15 @@ pub fn demo_show() -> Show {
 }
 
 fn demo_effects() -> Vec<crate::lighting::effects::Effect> {
-    use crate::lighting::effects::{Effect, EffectKind};
+    use crate::lighting::effects::{find_preset, Effect};
+    let p = |name: &str| find_preset(&Show::default(), name).unwrap_or_default();
+    let wall = vec!["Back Wall".to_string()];
     vec![
-        Effect { id: 1, name: "Rainbow wall".into(), kind: EffectKind::Rainbow, group: "Back Wall".into(), speed: 0.15, ..Effect::default() },
-        Effect { id: 2, name: "Red chase".into(), kind: EffectKind::Chase, group: "Back Wall".into(), speed: 0.5, ..Effect::default() },
-        Effect {
-            id: 3,
-            name: "Blue breathe".into(),
-            kind: EffectKind::Pulse,
-            group: "Back Wall".into(),
-            color: Rgb::new(0.1, 0.2, 1.0),
-            speed: 0.2,
-            spread: 0.5,
-            ..Effect::default()
-        },
-        Effect { id: 4, name: "Strobe".into(), kind: EffectKind::Strobe, color: Rgb::new(1.0, 1.0, 1.0), speed: 8.0, spread: 0.0, ..Effect::default() },
+        Effect { id: 1, name: "Rainbow wall".into(), groups: wall.clone(), ..p("Rainbow chase") },
+        Effect { id: 2, name: "Red chase".into(), groups: wall.clone(), palette: vec![Rgb::new(1.0, 0.0, 0.0)], ..p("Chase") },
+        Effect { id: 3, name: "Blue breathe".into(), groups: wall, palette: vec![Rgb::new(0.1, 0.2, 1.0)], spread: 0.5, ..p("Breathe") },
+        Effect { id: 4, name: "Strobe".into(), ..p("Soft strobe") },
+        Effect { id: 5, name: "Movers circle".into(), groups: vec!["Movers".into()], ..p("Circle") },
     ]
 }
 

@@ -14,6 +14,12 @@ pub struct Resolution {
     pub applied: Vec<String>,
     /// Anything that couldn't be applied, and why.
     pub issues: Vec<String>,
+    /// Effects to start (ids are given by the engine; same name = replace the old one).
+    pub effects: Vec<crate::lighting::effects::Effect>,
+    /// Stop every running effect.
+    pub stop_all: bool,
+    /// Stop running effects that play on any of these lights.
+    pub stop_fixtures: Vec<u32>,
 }
 
 fn eq(a: &str, b: &str) -> bool {
@@ -107,6 +113,60 @@ pub fn resolve(show: &Show, intents: &[Intent], base: &Look) -> Resolution {
                         done.push(format!("gobo {n}"));
                     }
                 }
+                Action::StopEffects => {
+                    if eq(&intent.target, "all") || eq(&intent.target, "everything") {
+                        res.stop_all = true;
+                    } else {
+                        res.stop_fixtures.extend(ids.iter().copied());
+                    }
+                    done.push("stop effects".into());
+                }
+                Action::Effect(req) => {
+                    use crate::lighting::effects::{find_preset, EffectLayer};
+                    let Some(mut fx) = find_preset(show, &req.preset) else {
+                        res.issues.push(format!("No effect called '{}'", req.preset));
+                        continue;
+                    };
+                    let preset = fx.name.clone();
+                    let is_all = eq(&intent.target, "all") || eq(&intent.target, "everything");
+                    if is_all {
+                        fx.groups.clear();
+                    } else if show.groups.iter().any(|g| g.name == label) {
+                        fx.groups = vec![label.clone()];
+                    } else {
+                        fx.groups.clear();
+                        fx.fixtures = ids.clone();
+                    }
+                    if let Some(m) = req.multiplier.filter(|m| m.is_finite() && *m > 0.0) {
+                        fx.multiplier = (fx.multiplier * m).clamp(0.125, 8.0);
+                    }
+                    let colours: Vec<Rgb> = req.colours.iter().filter_map(|c| Rgb::parse(c)).collect();
+                    if colours.len() < req.colours.len() {
+                        res.issues.push(format!("Unknown colour in {:?}", req.colours));
+                    }
+                    if !colours.is_empty() {
+                        fx.palette = match fx.layer {
+                            EffectLayer::Intensity => vec![colours[0]],
+                            _ => colours,
+                        };
+                    }
+                    if crate::lighting::effects::effect_fixtures(show, &fx).is_empty() {
+                        let what = match fx.layer {
+                            EffectLayer::Position => "moving lights",
+                            EffectLayer::Colour => "colour-changing lights",
+                            EffectLayer::Intensity => "lights",
+                        };
+                        res.issues.push(format!("{label} has no {what} for '{preset}'"));
+                        continue;
+                    }
+                    fx.name = format!("{label} · {preset}");
+                    let mut desc = preset.to_lowercase();
+                    if let Some(m) = req.multiplier {
+                        desc.push_str(&format!(" ×{m}"));
+                    }
+                    done.push(desc);
+                    res.effects.push(fx);
+                }
                 Action::Position(name) => {
                     let Some(preset) = show
                         .positions
@@ -176,6 +236,26 @@ mod tests {
         assert_eq!(frame.get(mover.universe, mover.address + gobo_off), p.gobo_slots[3]);
         let st = &res.look.fixtures[&mover.id];
         assert!(st.pan.is_some() && st.tilt.is_some());
+    }
+
+    #[test]
+    fn effects_resolve_against_the_patch() {
+        use crate::lighting::effects::{EffectLayer, MoveShape};
+        let show = demo_show();
+        let parsed = parse(&show, "back wall rainbow chase, movers circle centre stage slow, front wash breathe at half tempo");
+        let res = resolve(&show, &parsed.intents, &Look::default());
+        assert!(res.issues.is_empty(), "{:?}", res.issues);
+        assert_eq!(res.effects.len(), 3);
+        assert_eq!((res.effects[0].layer, res.effects[0].groups.clone()), (EffectLayer::Colour, vec!["Back Wall".to_string()]));
+        assert_eq!(res.effects[1].shape, MoveShape::Circle);
+        assert!(res.look.fixtures.values().any(|s| s.pan.is_some()), "circle round centre stage");
+        let breathe = crate::lighting::effects::find_preset(&show, "breathe").unwrap();
+        assert_eq!(res.effects[2].multiplier, breathe.multiplier * 0.5);
+        // Moving-light effects on lights that can't move are refused.
+        let res = resolve(&show, &parse(&show, "back wall circle").intents, &Look::default());
+        assert!(res.effects.is_empty() && !res.issues.is_empty());
+        let res = resolve(&show, &parse(&show, "stop effects").intents, &Look::default());
+        assert!(res.stop_all);
     }
 
     #[test]

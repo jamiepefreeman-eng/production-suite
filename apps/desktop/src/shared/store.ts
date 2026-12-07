@@ -19,6 +19,8 @@ export interface EngineView {
   log: LogEntry[];
   error: string | null;
   activeEffects: number[];
+  /** size fader (0..1) of running effects not at 100 % */
+  effectSizes: Record<number, number>;
   grandMaster: number;
   groupLevels: GroupLevel[];
   /** Lighting cue list step that's live (id). */
@@ -40,6 +42,7 @@ let state: EngineView = {
   log: [],
   error: null,
   activeEffects: [],
+  effectSizes: {},
   grandMaster: 1,
   groupLevels: [],
   cueListEntry: null,
@@ -118,7 +121,7 @@ function handle(ev: EngineEvent) {
       set({ blackout: ev.on });
       break;
     case "effects_changed":
-      set({ activeEffects: ev.active });
+      set({ activeEffects: ev.active, effectSizes: Object.fromEntries((ev.sizes ?? []).map((s) => [s.effect, s.size])) });
       break;
     case "tempo_changed":
       set({ tempo: tempoFrom(ev.bpm, ev.beat_phase, ev.source) });
@@ -162,6 +165,7 @@ function start() {
         layers: s.layers,
         live,
         activeEffects: s.active_effects ?? [],
+        effectSizes: Object.fromEntries((s.effect_sizes ?? []).map((x) => [x.effect, x.size])),
         grandMaster: s.grand_master ?? 1,
         groupLevels: s.group_levels ?? [],
         blackout: s.blackout ?? false,

@@ -134,6 +134,8 @@ pub struct Show {
     pub mixer: Option<MixerConfig>,
     // Lighting show mode
     pub effects: Vec<crate::lighting::effects::Effect>,
+    /// Effect presets the owner saved (alongside the built-in ones).
+    pub effect_presets: Vec<crate::lighting::effects::Effect>,
     pub show_page: ShowPage,
     // Presenter: Lyric Follow (listen to the singer, advance slides)
     pub lyric_follow: crate::presenter::follow::FollowSettings,
@@ -354,6 +356,11 @@ impl ShowPage {
 }
 
 impl Show {
+    /// Bring data from older show files up to date (e.g. pre-v0.19 effects). Safe to call again.
+    pub fn upgrade(&mut self) {
+        self.effects.iter_mut().chain(self.effect_presets.iter_mut()).for_each(|e| e.upgrade());
+    }
+
     pub fn profile(&self, id: &str) -> Option<&FixtureProfile> {
         self.profiles.iter().find(|p| p.id == id)
     }

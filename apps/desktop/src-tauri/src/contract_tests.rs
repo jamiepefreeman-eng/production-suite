@@ -17,7 +17,7 @@ use crate::windows::MonitorInfo;
 use serde::Serialize;
 use suite_core::ai::intent::{Action, Intent, ParseOutput};
 use suite_core::engine::{Command, Countdown, Event, GroupLevel, Layers, LogLevel};
-use suite_core::lighting::effects::{Effect, EffectKind};
+use suite_core::lighting::effects::{Direction, Effect, FixtureOrder, MoveCentre};
 use suite_core::midi::{MidiControl, MidiControlKind, MidiMessage};
 use suite_core::presenter::{
     ClearLayer, ElementKind, MediaAnalysis, MediaItem, MediaKind, MediaPlaylist, SlideElement, SlideGroup, SlideTrigger, TextAlign, TextPosition, TextStyle, Theme,
@@ -81,9 +81,16 @@ fn write_typescript_contract() {
         show.scenery.push(Scenery { id: 10 + i as u32, kind, ..Scenery::default() });
     }
     show.media.push(MediaItem { id: 4, name: "Camera".into(), path: "Blackmagic UltraStudio".into(), kind: MediaKind::Input, analysis: None, triggers: vec![] });
-    for (i, kind) in EffectKind::ALL.into_iter().enumerate() {
-        show.effects.push(Effect { id: 100 + i as u32, kind, ..Effect::default() });
+    // Every preset (covers each layer, waveform, shape and blend), plus the less common options.
+    for (i, p) in suite_core::lighting::effects::presets().into_iter().enumerate() {
+        show.effects.push(Effect { id: 100 + i as u32, ..p.effect });
     }
+    for (i, order) in [FixtureOrder::Group, FixtureOrder::CentreOut, FixtureOrder::Random].into_iter().enumerate() {
+        show.effects.push(Effect { id: 200 + i as u32, order, direction: Direction::Reverse, fixtures: vec![1, 2], fade_in_ms: 500, fade_out_ms: 1500, ..Effect::default() });
+    }
+    show.effects.push(Effect { id: 210, centre: MoveCentre::Preset { name: "Centre Stage".into() }, enabled: false, blocks: 2, wings: 2, ..Effect::default() });
+    show.effect_presets.push(Effect { id: 0, name: "My chase".into(), ..Effect::default() });
+    show.cues[0].effects = vec![1];
     {
         use suite_core::lighting::effects::EffectRate;
         show.effects[0].rate = EffectRate::Fixed;
@@ -196,6 +203,9 @@ fn write_typescript_contract() {
             Action::Gobo(3),
             Action::Position("Centre Stage".into()),
             Action::Off,
+            Action::Effect(suite_core::ai::EffectRequest { preset: "Rainbow chase".into(), multiplier: Some(0.5), colours: vec!["red".into()] }),
+            Action::Effect(suite_core::ai::EffectRequest { preset: "Circle".into(), multiplier: None, colours: vec![] }),
+            Action::StopEffects,
         ],
     }];
     let mixer_cmds = vec![
@@ -264,6 +274,7 @@ fn write_typescript_contract() {
         Command::SetFixtureState { fixtures: vec![1, 2], state: state.clone() },
         Command::MergeProgrammer { look: look.clone() },
         Command::SetEffect { effect: 1, on: true },
+        Command::SetEffectSize { effect: 1, size: 0.5 },
         Command::CueListGo,
         Command::CueListBack,
         Command::CueListJump { entry: 10 },
@@ -302,7 +313,8 @@ fn write_typescript_contract() {
         Event::ProgrammerChanged { look: look.clone() },
         Event::SceneBuilt { applied: vec!["a".into()], issues: vec!["b".into()], unknown: vec!["c".into()] },
         Event::BlackoutChanged { on: false },
-        Event::EffectsChanged { active: vec![1, 2] },
+        Event::EffectsChanged { active: vec![1, 2], sizes: vec![] },
+        Event::EffectsChanged { active: vec![1], sizes: vec![suite_core::engine::EffectSize { effect: 1, size: 0.4 }] },
         Event::CueListChanged { entry: Some(10) },
         Event::CueListChanged { entry: None },
         Event::MastersChanged { grand_master: 0.8, groups: vec![GroupLevel { group: "Back Wall".into(), level: 0.5 }] },
@@ -329,6 +341,7 @@ fn write_typescript_contract() {
         "T.MixerCommand[]",
         &channel_params.iter().map(|p| MixerCommand::Channel { channel: 1, param: p.clone() }).collect::<Vec<_>>(),
     );
+    o.add("effectPresets", "T.EffectPreset[]", &suite_core::lighting::effects::presets());
     o.add("parseOutput", "T.ParseOutput", &ParseOutput { intents, unknown: vec![] });
     o.add(
         "engineStatus",
@@ -340,6 +353,7 @@ fn write_typescript_contract() {
             layers,
             show_path: Some("/tmp/show.json".into()),
             active_effects: vec![1],
+            effect_sizes: vec![suite_core::engine::EffectSize { effect: 1, size: 0.4 }],
             grand_master: 1.0,
             group_levels: vec![GroupLevel { group: "Front Wash".into(), level: 0.7 }],
             blackout: false,
@@ -662,6 +676,21 @@ fn old_show_files_still_open() {
     }
     let old: suite_core::show::Show = serde_json::from_value(v).expect("v0.7 slides load");
     assert!(old.presentations.iter().flat_map(|p| &p.slides).all(|s| s.elements.is_empty()));
+    // Effects from before v0.19 (kind / group / color / level) become the new model and keep their look.
+    let mut v = serde_json::to_value(suite_core::demo::demo_show()).unwrap();
+    v["effects"] = serde_json::json!([
+        {"id": 1, "name": "Red chase", "kind": "chase", "group": "Back Wall", "color": {"r": 1.0, "g": 0.0, "b": 0.0},
+         "color2": {"r": 0.0, "g": 0.0, "b": 1.0}, "speed": 0.5, "spread": 1.0, "level": 0.8},
+        {"id": 2, "name": "Rainbow", "kind": "rainbow", "group": "", "rate": "master", "multiplier": 2.0}
+    ]);
+    let old: suite_core::show::Show = serde_json::from_value(v).expect("v0.18 effects load");
+    let e = suite_core::engine::Engine::new(old);
+    let fx = &e.show.effects;
+    assert_eq!(fx[0].groups, vec!["Back Wall".to_string()]);
+    assert_eq!((fx[0].max, fx[0].palette.len(), fx[0].kind), (0.8, 1, None));
+    assert_eq!((fx[1].layer, fx[1].multiplier), (suite_core::lighting::effects::EffectLayer::Colour, 2.0));
+    let saved = serde_json::to_value(&e.show.effects[0]).unwrap();
+    assert!(saved.get("kind").is_none() && saved.get("group").is_none(), "old fields aren't written back");
     // Presentations naming a theme that doesn't exist fall back to the built-in default.
     assert_eq!(show.theme_for(&show.presentations[0]).name, "Default");
 }

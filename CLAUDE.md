@@ -213,6 +213,30 @@ dark rounded square (`npx tauri icon <1024px png>`); `public/brand/mark.png` is 
   is a `performance.now()` time. Song BPM in Presenter edit header, cue ♩ on cue tiles, "Tempo" in `ActionList`.
 * Visualizer remembers its External sACN / Art-Net source per computer (localStorage `visualizer.source.v1`).
 
+## Effects engine (v0.19.0)
+
+* `suite_core::lighting::effects` (tested): an `Effect` drives ONE `layer` — intensity (between `min`/`max`, `intensity_mode`
+  multiply the look's level — unset level counts as full — or replace; optional `palette[0]` colour), colour (`palette` +
+  `blend` snap/fade; lights with no level come on at `max`) or position (`shape` circle/figure8/pan_sweep/tilt_wave/fan/cross/
+  ballyhoo around `centre` = current pan/tilt or a position preset, `width`×`height` degrees ÷ profile pan/tilt range, clamped
+  0..1, 16-bit via render). Targets `groups` + `fixtures` (none = every light the layer can move), filtered by capability.
+  Phase per light: `effect_fixtures` order (left→right by x, group, centre-out, odd/even, seeded random) → `slots` (blocks,
+  wings mirror, centre-out pairs, odd/even = 2 slots) → `light_phase` (spread fraction 1 = 360°, reverse, bounce) →
+  `wave_value` (sine/triangle/ramps/square duty/step = 1/N on/random/smooth random, hash-seeded, no rand crate).
+  `apply(show, e, cycles, amount, look)`; amount = live size × fade, 0 / `enabled: false` = untouched.
+* Old files: `kind`/`group`/`color`/`color2`/`level` are read, `Effect::upgrade` (via `Show::upgrade`, called by `Engine::new`
+  and `ReplaceShow`) converts them and they are never written again. `presets()` / `find_preset` (names + aliases) = built-ins;
+  `Show.effect_presets` = owner-saved. Tauri `effect_presets` command feeds the picker.
+* Engine: `change_effects(start, stop)` is the one place effects start/stop (fade in from `effect_started`, fade out via
+  `effect_stopping`), `SetEffectSize` → `effect_sizes`, `EffectsChanged {active, sizes}`. `Cue.effects` start with the cue and
+  stop when another cue goes / release (`cue_effects`); `RecordCue` stores the running effects.
+* Scene builder: `Action::Effect(EffectRequest {preset, multiplier, colours})` / `Action::StopEffects`; parser handles preset
+  names/aliases, speed words (slow, half tempo, double time…), colour lists ("red and blue chase" isn't split at "and").
+  `apply_intents` names AI effects "<Target> · <Preset>" (same name = replaced) and stops other running effects on the same
+  lights + layer.
+* UI `modules/lighting/Effects.tsx`: tiles (click start/stop, size slider while running, stop all), `PresetPicker`, floating
+  `EffectEditor` (live: it starts the effect so the plan/Visualizer preview it), Save as preset, `CueEffects` ✦ on cue tiles.
+
 ## Must verify on real gear (tell the owner before relying on it)
 
 - [x] COB Cannon Wash 4ch (= R G B A, Open Fixture Library) and Intimidator Spot LED 250 Advanced 13ch (QLC+ library)
@@ -233,6 +257,8 @@ dark rounded square (`npx tauri icon <1024px png>`); `public/brand/mark.png` is 
       and is never heard → use sACN / broadcast in Lightkey, or `quiet`. NO network node (Dec 2026): the lights hang off ONE Enttec Open DMX USB on that Mac,
       so sACN / Art-Net from either program reaches no fixture — only the program holding the USB stick lights the rig,
       and only one program can hold it. Hand-over logic is network-only and does not apply to the stick.
+      Owner confirmed: sACN hand-over works and Lightkey drives the Visualizer fully; the stick is used by ONE app at a
+      time (Visualizer-from-Lightkey is for programming, not alongside real DMX out) — no USB pass-through wanted.
 - [ ] Open DMX timing on macOS (FTDI VCP driver) and Windows
 - [ ] X32 / X Air processing scalings on a real desk (tested against `tools/fake_x32.py` and the
       community OSC protocol document only); X Air HPF/EQ address map assumed identical to X32
@@ -263,6 +289,8 @@ dark rounded square (`npx tauri icon <1024px png>`); `public/brand/mark.png` is 
 - [ ] Planning Center: field names (`arrangement.lyrics/sequence`, `song.ccli_number/author/copyright`,
       `item.item_type/key_name`) from the public API docs — this cloud can't reach api.planningcenteronline.com;
       test with the church's real account
+- [ ] Position effects on the real Intimidator Spots: profile pan/tilt ranges (540/270 assumed when missing), direction of
+      pan vs stage left/right (Fan / Cross use stage x), speed limits of the motors at ×4/×8
 - [ ] Planning Center `arrangement.bpm` field name (assumed from the API docs) feeding the song BPM
 - [ ] MIDI clock in from MultiTracks Playback / Loop Prime / a drum machine (only simulated ticks in tests; USB MIDI jitter)
 - [ ] SongSelect file variants (lyrics .txt checked against the documented layout; chord-sheet .txt not handled)
@@ -304,8 +332,8 @@ dark rounded square (`npx tauri icon <1024px png>`); `public/brand/mark.png` is 
    `TriggerShowItem` (buttons + faders share one path with MIDI), MIDI (`midi.rs` parser; `src-tauri/
    midi_link.rs` midir thread → `Command::MidiInput`; `ShowItem.midi` mapping in the engine; CC buttons fire
    on the upward crossing). Match-background "thinking wheel" (`shared/MatchWheel.tsx`).
-   Still to do: HTP/LTP, 16-bit-aware pan/tilt fades, effects (chase, rainbow, pan/tilt circles),
-   cue list with follow/wait times, multiple playbacks, tap tempo, MIDI controller input.
+   *v0.18–0.19:* master tempo + tap; effects engine (layers, waveforms, spread/blocks/wings, presets, fades, sizes, cue effects,
+   scene-builder phrases). Still to do: HTP/LTP, 16-bit-aware pan/tilt fades, cue list follow/wait times, multiple playbacks.
 4. **Presenter** — *v0.6.0:* ProPresenter layout (toolbar, Service with headers, media folders + bin,
    Live/layers, right tabs Audio/Props/Timers/Macros/Slide), groups + arrangements (saved versions; Reflow
    repeats become arrangement entries), props layer, macros (`SlideTrigger` lists, depth-limited), drag

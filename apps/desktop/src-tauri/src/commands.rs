@@ -32,6 +32,7 @@ pub struct EngineStatus {
     pub layers: suite_core::engine::Layers,
     pub show_path: Option<PathBuf>,
     pub active_effects: Vec<u32>,
+    pub effect_sizes: Vec<suite_core::engine::EffectSize>,
     pub grand_master: f32,
     pub group_levels: Vec<suite_core::engine::GroupLevel>,
     pub blackout: bool,
@@ -40,6 +41,12 @@ pub struct EngineStatus {
     pub bpm: f32,
     pub beat_phase: f32,
     pub tempo_source: suite_core::engine::TempoSource,
+}
+
+/// The built-in effect presets (the Effects panel's preset picker).
+#[tauri::command]
+pub fn effect_presets() -> Vec<suite_core::lighting::effects::EffectPreset> {
+    suite_core::lighting::effects::presets()
 }
 
 #[tauri::command]
@@ -56,6 +63,7 @@ pub fn engine_status(state: S<'_>) -> EngineStatus {
         layers: e.layers().clone(),
         show_path: state.show_path.lock().unwrap().clone(),
         active_effects: e.active_effects().to_vec(),
+        effect_sizes: e.effect_sizes(),
         grand_master: e.grand_master(),
         group_levels: e.group_levels(),
         blackout: e.blackout(),

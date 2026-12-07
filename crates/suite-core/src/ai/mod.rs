@@ -19,6 +19,6 @@ pub mod parser;
 pub mod prompt;
 pub mod resolve;
 
-pub use intent::{Action, Intent};
+pub use intent::{Action, EffectRequest, Intent};
 pub use parser::parse;
 pub use resolve::{resolve, Resolution};

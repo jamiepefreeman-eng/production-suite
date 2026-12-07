@@ -995,3 +995,32 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; user-select:
 .cue-bpm:hover, .cue-bpm.set { opacity: 1; }
 .cue-bpm.set { color: #fcd34d; }
 .cue-bpm-edit { width: 56px; font-size: 11px; padding: 1px 4px; }
+
+/* Effects engine (v0.19) */
+.lk-fx.disabled { opacity: .45; }
+.lk-fx-size { width: 100%; margin: 2px 0 0; }
+.lk-fx-editor.floating { position: fixed; right: 16px; top: 96px; bottom: 16px; width: 380px; max-width: calc(100vw - 32px); overflow-y: auto; z-index: 60;
+  background: var(--panel, #1b1d22); border: 1px solid var(--line, #2c2f36); border-radius: 10px; padding: 14px; box-shadow: 0 12px 40px rgba(0,0,0,.5); }
+.lk-fx-editor h3 { margin: 0; }
+.lk-fx-editor .seg { display: flex; gap: 0; }
+.lk-fx-editor .seg button { flex: 1; border-radius: 0; }
+.lk-fx-editor .seg button:first-child { border-radius: 6px 0 0 6px; }
+.lk-fx-editor .seg button:last-child { border-radius: 0 6px 6px 0; }
+.lk-fx-editor .seg button.on, .lk-fx-editor button.on { background: var(--accent); color: #111; border-color: var(--accent); }
+.fx-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.fx-chips .chip { padding: 2px 8px; border-radius: 12px; font-size: 12px; }
+.fx-chips .chip.on { background: #ec4899; border-color: #ec4899; color: #fff; }
+.fx-grid { display: grid; grid-template-columns: 110px 1fr; gap: 6px 10px; align-items: center; }
+.fx-grid label { margin: 0; }
+.fx-palette { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.fx-pal { display: inline-flex; align-items: center; }
+.fx-pal input[type=color] { width: 34px; height: 26px; padding: 0; border: 0; background: none; }
+.fx-picker { width: 620px; max-width: calc(100vw - 32px); max-height: calc(100vh - 80px); overflow-y: auto; }
+.fx-picker h4 { margin: 12px 0 6px; color: var(--muted, #8b8f98); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+.fx-preset-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px; }
+.fx-preset { display: flex; flex-direction: column; align-items: stretch; gap: 6px; text-align: left; padding: 8px; }
+.fx-preset .lk-fx-swatch { margin: 0; }
+.cue-fx-wrap { position: relative; }
+.cue-fx-pop { position: fixed; z-index: 80; top: auto; right: auto; width: 220px; display: flex; flex-direction: column; gap: 4px; padding: 8px; }
+.lk-fx-dot { display: inline-block; width: 14px; height: 8px; border-radius: 3px; margin: 0 4px; }
+.lk-cue-meta { gap: 6px; flex-wrap: wrap; }
