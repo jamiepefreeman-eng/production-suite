@@ -8,7 +8,7 @@
 //
 // Drag media, props and macros onto slides; drag groups into an arrangement.
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SONG_FILE_EXTENSIONS, api, confirmDialog, onFileDrop } from "../../shared/bridge";
 import { startDrag, useDropTarget, wasDragging } from "../../shared/drag";
 import { pushLog, send, updateShow, useEngine } from "../../shared/store";
@@ -20,14 +20,7 @@ import type {
   SlideTrigger,
 } from "../../shared/types";
 import { groupColor, groupNames, sequence } from "./groups";
-import {
-  Bin,
-  addMediaPaths,
-  MediaFolders,
-  RightTabs,
-  triggerLabel,
-  type Folder,
-} from "./panels";
+import { MediaBin, addMediaPaths, RightTabs, triggerLabel } from "./panels";
 import {
   DEFAULT_THEME,
   SlideRender,
@@ -108,17 +101,16 @@ export default function PresenterApp() {
   const [themesOpen, setThemesOpen] = useState(false);
   const [ccliOpen, setCcliOpen] = useState(false);
   const [pcoOpen, setPcoOpen] = useState(false);
-  const [showBin, setShowBin] = useState(true);
-  const [folder, setFolder] = useState<Folder>({ kind: "all" });
+  // The media bin is an overlay, closed until the toolbar's Media button opens it (Esc / Media closes).
+  const [showBin, setShowBin] = useState(false);
   const [thumb, setThumb] = useState(() => readPref("presenter.thumb", 200));
-  const [binH, setBinH] = useState(() => readPref("presenter.bin2", 230));
+  const [binH, setBinH] = useState(() => readPref("presenter.bin3", 330));
   const [rightTab, setRightTab] = useState<string>("audio");
   const [cursor, setCursor] = useState<Cursor>(null);
   const sectionRefs = useRef(new Map<number, HTMLElement>());
   const { layout, update } = useLayout();
   const [activeLib, setActiveLib] = useState("Default");
   libRef.current = activeLib;
-  const [namingPlaylist, setNamingPlaylist] = useState(false);
   const recent = useRecentShows(show ?? ({ name: "" } as Show));
 
   const playlist = useMemo(
@@ -207,6 +199,7 @@ export default function PresenterApp() {
       );
     } else setLibraryOnly(id);
   };
+  const closeBin = useCallback(() => setShowBin(false), []);
   const pickSlide = (r: SlideRef) => {
     setSelSlide(r);
     setRightTab("slide");
@@ -214,7 +207,7 @@ export default function PresenterApp() {
 
   return (
     <div
-      className={`pp ${showBin ? "" : "no-bin"}`}
+      className="pp no-bin"
       style={{
         ["--thumb" as string]: `${thumb}px`,
         ["--bin" as string]: `${binH}px`,
@@ -314,33 +307,6 @@ export default function PresenterApp() {
                     />
                   ),
                 },
-                ...(showBin
-                  ? [
-                      {
-                        id: "media",
-                        title: "Media",
-                        actions: (
-                          <button
-                            className="icon"
-                            title="New media playlist"
-                            onClick={() => setNamingPlaylist(true)}
-                          >
-                            +
-                          </button>
-                        ),
-                        body: (
-                          <MediaFolders
-                            show={show}
-                            folder={folder}
-                            setFolder={setFolder}
-                            bare
-                            naming={namingPlaylist}
-                            setNaming={setNamingPlaylist}
-                          />
-                        ),
-                      },
-                    ]
-                  : []),
               ] as Pane[]
             }
           />
@@ -419,14 +385,14 @@ export default function PresenterApp() {
       </section>
 
       {showBin && (
-        <Bin
+        <MediaBin
           show={show}
-          folder={folder}
           height={binH}
           onResize={(h) => {
             setBinH(h);
-            writePref("presenter.bin2", h);
+            writePref("presenter.bin3", h);
           }}
+          onClose={closeBin}
         />
       )}
 
@@ -612,7 +578,7 @@ function Toolbar({
         label="Media"
         on={showBin}
         onClick={() => setShowBin(!showBin)}
-        title="Show / hide the media bin"
+        title="Media bin — folders, preview and import (press again or Esc to close)"
       />
       <Tool
         icon="◨"

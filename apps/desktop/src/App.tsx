@@ -29,7 +29,8 @@ export default function App() {
         e.preventDefault();
         setActive(hit);
       }
-      if (e.key === "Escape") void send({ type: "clear_slide" });
+      // Esc clears the slide unless a panel (e.g. the media bin) already used it to close itself.
+      if (e.key === "Escape" && !e.defaultPrevented) void send({ type: "clear_slide" });
       // ProPresenter's clear keys.
       if (e.key === "F1") void send({ type: "clear_all" });
       if (e.key === "F2") void send({ type: "clear_slide" });

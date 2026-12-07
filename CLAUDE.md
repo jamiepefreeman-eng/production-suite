@@ -308,6 +308,19 @@ dark rounded square (`npx tauri icon <1024px png>`); `public/brand/mark.png` is 
   FX / bus / card sources; strips show a non-default input under the name. Connect / ⟳ Read desk reads channels + routing +
   DCAs; buses and FX are read when their view opens.
 
+## Media bin overlay (v0.23.0)
+
+* `presenter/panels.tsx` `MediaBin`: ONE panel with folders (`MediaFolders bare` + new playlist), tile grid and a preview
+  column (hover = preview, click = on screen / play, 💡 cues, ON SCREEN marker). Hidden until the toolbar Media button; Media
+  again or Esc closes it. It is a grid item of `.pp` (`.pp-mediabin`: row 2, columns 1-2, `align-self: end`, z-index) lying
+  OVER the left + centre columns — nothing underneath moves or resizes. Height = `presenter.bin3` (drag the top edge).
+* Esc: the bin listens in the CAPTURE phase and `preventDefault`s; App.tsx's "Esc clears the slide" skips `defaultPrevented`
+  keys. Ignored while dragging (`body.dragging`) or while a `.modal-back` is open; closes the bin's own pop-ups first.
+* Remembers the folder and each folder's scroll position in localStorage `presenter.mediabin.v1` (debounced 150 ms, flushed
+  on folder change and on close). `.pp-bin-grid` needs `grid-auto-rows: max-content` — tiles clip (overflow hidden), so
+  otherwise a fixed-height grid squashes the rows instead of scrolling.
+* Tiles drag with `startDrag` kind "media" onto slides (media cue) and onto playlist folders in the bin.
+
 ## Must verify on real gear (tell the owner before relying on it)
 
 - [x] COB Cannon Wash 4ch (= R G B A, Open Fixture Library) and Intimidator Spot LED 250 Advanced 13ch (QLC+ library)

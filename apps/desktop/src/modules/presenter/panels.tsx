@@ -4,7 +4,7 @@
 import MidiTriggersTab from "./MidiTriggers";
 import LyricFollowPanel from "./LyricFollow";
 import MediaSearch from "./MediaSearch";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { confirmDialog, pickMediaFiles } from "../../shared/bridge";
 import { startDrag, useDropTarget, wasDragging } from "../../shared/drag";
 import { listVideoInputs, type VideoInput } from "../../shared/inputs";
@@ -180,15 +180,103 @@ function FolderRow({ index, name, count, selected, onSelect }: { index: number; 
   );
 }
 
-// ─────────────────────────────────────────────── Media bin (centre bottom)
+// ─────────────────────────────────────────────── Media bin (one overlay: folders · grid · preview · import)
 
-export function Bin({ show, folder, height, onResize }: { show: Show; folder: Folder; height: number; onResize: (h: number) => void }) {
+const BIN_PREF = "presenter.mediabin.v1";
+interface BinPrefs {
+  folder: Folder;
+  /** Scroll position per folder ("all", "visual", "playlist:2"…). */
+  scroll: Record<string, number>;
+}
+const folderKey = (f: Folder) => (f.kind === "playlist" ? `playlist:${f.index}` : f.kind);
+function readBinPrefs(): BinPrefs {
+  try {
+    const v = JSON.parse(localStorage.getItem(BIN_PREF) ?? "null") as BinPrefs | null;
+    if (v && v.folder && v.scroll) return v;
+  } catch {
+    /* private window / bad JSON */
+  }
+  return { folder: { kind: "all" }, scroll: {} };
+}
+function writeBinPrefs(p: BinPrefs) {
+  try {
+    localStorage.setItem(BIN_PREF, JSON.stringify(p));
+  } catch {
+    /* private window */
+  }
+}
+
+/**
+ * The media bin: hidden until the toolbar's Media button opens it; it then lies OVER the bottom of the
+ * left and centre columns (nothing underneath moves). Media button again or Esc closes it. Remembers the
+ * last folder and each folder's scroll position (localStorage) across closing and restarting.
+ */
+export function MediaBin({ show, height, onResize, onClose }: { show: Show; height: number; onResize: (h: number) => void; onClose: () => void }) {
   const { layers } = useEngine();
+  const prefs = useRef<BinPrefs>(readBinPrefs());
+  const [folder, setFolderRaw] = useState<Folder>(() => {
+    const f = prefs.current.folder;
+    return f.kind === "playlist" && !show.media_playlists[f.index] ? { kind: "all" } : f;
+  });
   const [q, setQ] = useState("");
   const [inputs, setInputs] = useState<VideoInput[] | null>(null);
-  const [size, setSize] = useState(150);
+  const [size, setSize] = useState(140);
   const [finding, setFinding] = useState(false);
   const [lightsFor, setLightsFor] = useState<number | null>(null);
+  const [naming, setNaming] = useState(false);
+  const [preview, setPreview] = useState<number | null>(null);
+  const grid = useRef<HTMLDivElement>(null);
+
+  const setFolder = (f: Folder) => {
+    flushScroll();
+    setFolderRaw(f);
+    prefs.current = { ...prefs.current, folder: f };
+    writeBinPrefs(prefs.current);
+  };
+  // Put each folder back where it was scrolled to.
+  useLayoutEffect(() => {
+    if (grid.current) grid.current.scrollTop = prefs.current.scroll[folderKey(folder)] ?? 0;
+  }, [folder]);
+  // Remember the scroll position (debounced, and once more when the bin closes).
+  const saveScroll = useRef<number | null>(null);
+  const lastTop = useRef<{ key: string; top: number } | null>(null);
+  const flushScroll = () => {
+    if (saveScroll.current != null) window.clearTimeout(saveScroll.current);
+    saveScroll.current = null;
+    const l = lastTop.current;
+    if (!l) return;
+    prefs.current = { ...prefs.current, scroll: { ...prefs.current.scroll, [l.key]: l.top } };
+    writeBinPrefs(prefs.current);
+  };
+  const onScroll = () => {
+    if (!grid.current) return;
+    lastTop.current = { key: folderKey(folder), top: grid.current.scrollTop };
+    if (saveScroll.current != null) window.clearTimeout(saveScroll.current);
+    saveScroll.current = window.setTimeout(flushScroll, 150);
+  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => flushScroll, []);
+
+  // Esc closes the bin — but first closes its own pop-ups, and never cancels a drag in progress.
+  const popup = finding || lightsFor != null || inputs != null || naming;
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || document.body.classList.contains("dragging")) return;
+      if (document.querySelector(".modal-back")) return;
+      // Claim the key so the app-wide "Esc clears the slide" shortcut leaves the live slide alone.
+      e.preventDefault();
+      if (popup) {
+        setFinding(false);
+        setLightsFor(null);
+        setInputs(null);
+        return;
+      }
+      onClose();
+    };
+    // Capture phase: runs before the app's own (bubbling) window listener.
+    window.addEventListener("keydown", key, true);
+    return () => window.removeEventListener("keydown", key, true);
+  }, [popup, onClose]);
 
   const items = show.media.filter((m) => {
     if (q && !m.name.toLowerCase().includes(q.toLowerCase())) return false;
@@ -207,11 +295,13 @@ export function Bin({ show, folder, height, onResize }: { show: Show; folder: Fo
   });
   const title =
     folder.kind === "playlist" ? (show.media_playlists[folder.index]?.name ?? "Playlist") : { all: "All media", visual: "Images & video", audio: "Audio", input: "Video inputs" }[folder.kind];
+  const shown = show.media.find((m) => m.id === preview) ?? show.media.find((m) => m.id === layers.media) ?? items[0] ?? null;
 
   const startResize = (e: React.PointerEvent) => {
     const y0 = e.clientY;
     const h0 = height;
-    const move = (ev: PointerEvent) => onResize(Math.max(80, Math.min(520, h0 - (ev.clientY - y0))));
+    const max = Math.max(200, window.innerHeight - 160);
+    const move = (ev: PointerEvent) => onResize(Math.max(140, Math.min(max, h0 - (ev.clientY - y0))));
     const up = () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
@@ -228,15 +318,35 @@ export function Bin({ show, folder, height, onResize }: { show: Show; folder: Fo
     }
   };
 
+  const isLive = (m: MediaItem) => layers.media === m.id || layers.audio === m.id;
   const activate = (m: MediaItem) =>
     m.kind === "audio"
       ? send({ type: "play_audio", audio: layers.audio === m.id ? null : m.id, looped: false })
       : send({ type: "set_media", media: layers.media === m.id ? null : m.id });
+  const remove = (m: MediaItem) => {
+    if (folder.kind === "playlist")
+      void updateShow((d) => {
+        const pl = d.media_playlists[folder.index];
+        if (pl) pl.items = pl.items.filter((x) => x !== m.id);
+      });
+    else
+      void confirmDialog(`Remove “${m.name}” from the bin?`).then((yes) => {
+        if (!yes) return;
+        void updateShow((d) => {
+          d.media = d.media.filter((x) => x.id !== m.id);
+          for (const pl of d.media_playlists) pl.items = pl.items.filter((x) => x !== m.id);
+          for (const t of d.themes) if (t.background_media === m.id) t.background_media = null;
+          for (const pr of d.props) if (pr.media === m.id) pr.media = null;
+        });
+      });
+  };
 
   return (
-    <section className="pp-bin2" style={{ ["--tile" as string]: `${size}px` }}>
+    <section className="pp-mediabin" style={{ ["--tile" as string]: `${size}px` }} aria-label="Media bin">
       <div className="pp-bin-resize" onPointerDown={startResize} title="Drag to resize" />
       <div className="pp-bin-head">
+        <b className="pp-mb-title">▣ Media</b>
+        <span className="muted">›</span>
         <b>{title}</b>
         <small className="muted">{items.length}</small>
         <span className="grow" />
@@ -249,11 +359,14 @@ export function Bin({ show, folder, height, onResize }: { show: Show; folder: Fo
             + Add video input…
           </button>
         ) : (
-          <button className="small" onClick={() => importMedia(show, folder.kind === "playlist" ? folder.index : undefined)}>
-            + Add files…
+          <button className="small primary" onClick={() => importMedia(show, folder.kind === "playlist" ? folder.index : undefined)}>
+            + Import files…
           </button>
         )}
         <input type="range" min={90} max={260} value={size} onChange={(e) => setSize(Number(e.target.value))} title="Thumbnail size" />
+        <button className="icon" onClick={onClose} title="Close the media bin (Esc)">
+          ✕
+        </button>
       </div>
       {finding && <MediaSearch show={show} onClose={() => setFinding(false)} />}
       {lightsFor != null && show.media.some((m) => m.id === lightsFor) && (
@@ -281,73 +394,109 @@ export function Bin({ show, folder, height, onResize }: { show: Show; folder: Fo
           </button>
         </div>
       )}
-      <div className="pp-bin-grid">
-        {items.map((m) => (
-          <div
-            key={m.id}
-            className={`pp-media ${layers.media === m.id || layers.audio === m.id ? "live" : ""} kind-${m.kind}`}
-            onPointerDown={(e) => {
-              if ((e.target as HTMLElement).closest("button")) return;
-              startDrag(e, { kind: "media", data: m.id, label: `${m.kind === "audio" ? "♪" : "▣"} ${m.name}` });
-            }}
-            onClick={() => !wasDragging() && activate(m)}
-            title={`${m.name} — click to put on screen (or play), drag onto a slide or a playlist`}
-          >
-            <BinThumb m={m} />
-            {!!m.triggers?.length && (
-              <div className="pp-media-cues" title={m.triggers.map((t) => triggerLabel(t, show)).join(" · ")}>
-                {triggerLabel(m.triggers[0], show)}
-                {m.triggers.length > 1 && ` +${m.triggers.length - 1}`}
-              </div>
-            )}
-            <div className="pp-media-name">
-              <span className="ellipsis grow">{m.name}</span>
-              {m.kind !== "audio" && (
+      <div className="pp-mb-body">
+        <aside className="pp-mb-folders">
+          <div className="pp-mb-folders-head">
+            <small className="muted">FOLDERS</small>
+            <span className="grow" />
+            <button className="icon" title="New media playlist (drag media onto it)" onClick={() => setNaming(true)}>
+              +
+            </button>
+          </div>
+          <MediaFolders show={show} folder={folder} setFolder={setFolder} bare naming={naming} setNaming={setNaming} />
+        </aside>
+        <div className="pp-bin-grid" ref={grid} onScroll={onScroll}>
+          {items.map((m) => (
+            <div
+              key={m.id}
+              className={`pp-media ${isLive(m) ? "live" : ""} ${shown?.id === m.id ? "previewing" : ""} kind-${m.kind}`}
+              onPointerDown={(e) => {
+                if ((e.target as HTMLElement).closest("button")) return;
+                startDrag(e, { kind: "media", data: m.id, label: `${m.kind === "audio" ? "♪" : "▣"} ${m.name}` });
+              }}
+              onMouseEnter={() => setPreview(m.id)}
+              onClick={() => !wasDragging() && activate(m)}
+              title={`${m.name} — click to put on screen (or play), drag onto a slide or a playlist`}
+            >
+              <BinThumb m={m} />
+              {!!m.triggers?.length && (
+                <div className="pp-media-cues" title={m.triggers.map((t) => triggerLabel(t, show)).join(" · ")}>
+                  {triggerLabel(m.triggers[0], show)}
+                  {m.triggers.length > 1 && ` +${m.triggers.length - 1}`}
+                </div>
+              )}
+              <div className="pp-media-name">
+                <span className="ellipsis grow">{m.name}</span>
+                {m.kind !== "audio" && (
+                  <button
+                    className={`icon pp-media-light ${m.triggers?.length ? "on" : ""}`}
+                    title="Lighting (and other cues) that go with this background — they run whenever it goes on screen"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setLightsFor(m.id);
+                    }}
+                  >
+                    💡
+                  </button>
+                )}
                 <button
-                  className={`icon pp-media-light ${m.triggers?.length ? "on" : ""}`}
-                  title="Lighting (and other cues) that go with this background — they run whenever it goes on screen"
+                  className="icon"
+                  title={folder.kind === "playlist" ? "Remove from this playlist" : "Remove from bin (file isn't deleted)"}
                   onClick={(e) => {
                     e.stopPropagation();
-                    setLightsFor(m.id);
+                    remove(m);
                   }}
                 >
-                  💡
+                  ✕
                 </button>
-              )}
-              <button
-                className="icon"
-                title={folder.kind === "playlist" ? "Remove from this playlist" : "Remove from bin (file isn't deleted)"}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (folder.kind === "playlist")
-                    void updateShow((d) => {
-                      const pl = d.media_playlists[folder.index];
-                      if (pl) pl.items = pl.items.filter((x) => x !== m.id);
-                    });
-                  else
-                    void confirmDialog(`Remove “${m.name}” from the bin?`).then((yes) => {
-                      if (!yes) return;
-                      void updateShow((d) => {
-                        d.media = d.media.filter((x) => x.id !== m.id);
-                        for (const pl of d.media_playlists) pl.items = pl.items.filter((x) => x !== m.id);
-                        for (const t of d.themes) if (t.background_media === m.id) t.background_media = null;
-                        for (const pr of d.props) if (pr.media === m.id) pr.media = null;
-                      });
-                    });
-                }}
-              >
-                ✕
-              </button>
+              </div>
             </div>
-          </div>
-        ))}
-        {items.length === 0 && (
-          <div className="muted pp-bin-empty">
-            {folder.kind === "input"
-              ? "Add a capture card or camera with “+ Add video input…”. Use it like any background: click it, or drag it onto a slide."
-              : "Add images, video loops and audio with “+ Add files…”. Click to put on screen; drag onto a slide so it comes up with that slide."}
-          </div>
-        )}
+          ))}
+          {items.length === 0 && (
+            <div className="muted pp-bin-empty">
+              {q
+                ? `Nothing in ${title} matches “${q}”.`
+                : folder.kind === "input"
+                  ? "Add a capture card or camera with “+ Add video input…”. Use it like any background: click it, or drag it onto a slide."
+                  : folder.kind === "playlist"
+                    ? "Empty playlist — drag media from All media onto its name on the left, or import files straight into it."
+                    : "Import images, video loops and audio with “+ Import files…” (or drop files onto the Presenter). Click to put on screen; drag onto a slide so it comes up with that slide."}
+            </div>
+          )}
+        </div>
+        <aside className="pp-mb-preview">
+          {shown ? (
+            <>
+              <div className={`pp-mb-preview-pic ${isLive(shown) ? "live" : ""}`}>
+                {shown.kind === "audio" ? <div className="media-fill pp-audio-thumb">♪</div> : <MediaFill item={shown} play={shown.kind !== "image"} />}
+              </div>
+              <b className="ellipsis" title={shown.name}>
+                {shown.name}
+              </b>
+              <small className="muted">
+                {{ image: "Image", video: "Video loop", audio: "Audio", input: "Live video input" }[shown.kind]}
+                {isLive(shown) && <span className="pp-mb-live"> · ON SCREEN</span>}
+              </small>
+              {shown.kind !== "input" && (
+                <small className="muted ellipsis pp-mb-path" title={shown.path}>
+                  {shown.path}
+                </small>
+              )}
+              <div className="row">
+                <button className={isLive(shown) ? "" : "primary"} onClick={() => activate(shown)}>
+                  {isLive(shown) ? (shown.kind === "audio" ? "■ Stop" : "Take off") : shown.kind === "audio" ? "▶ Play" : "Show"}
+                </button>
+                {shown.kind !== "audio" && (
+                  <button onClick={() => setLightsFor(shown.id)} title="Lighting that goes with this background">
+                    💡 Cues
+                  </button>
+                )}
+              </div>
+            </>
+          ) : (
+            <small className="muted">Hover a tile to preview it here.</small>
+          )}
+        </aside>
       </div>
     </section>
   );
