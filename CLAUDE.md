@@ -217,8 +217,8 @@ dark rounded square (`npx tauri icon <1024px png>`); `public/brand/mark.png` is 
 
 - [x] COB Cannon Wash 4ch (= R G B A, Open Fixture Library) and Intimidator Spot LED 250 Advanced 13ch (QLC+ library)
 - [ ] MDAC Curtain / Sidewall / Backlight channel maps (hand-made; Backlight assumed = Curtain layout)
-- [ ] Owner's Lightkey shows P15/P16 COB Cannons overlapping at 1 and 5 — their Lightkey mode is longer than 4ch;
-      confirm which mode the fixtures are set to (the demo uses 4ch)
+- [ ] Owner's Lightkey shows P15/P16 COB Cannons overlapping at 1 and 5 — owner believes the fixtures are in 4ch mode
+      (Dec 2026, not yet checked on the units); the demo uses 4ch
 - [ ] SQ NRPN numbers + level law; Avantis mute/fader/scene messages; Avantis main fader (not implemented)
 - [x] Real patch addresses (from the owner's Lightkey patch screenshot; `demo.rs`, test `real_patch_has_no_overlaps`)
 - [ ] DMX network (v0.17.0, tested on Linux loopback + fake sockets only): unicast to 6454 when Lightkey/another app
@@ -230,7 +230,9 @@ dark rounded square (`npx tauri icon <1024px png>`); `public/brand/mark.png` is 
       Fixtures that do something on DMX loss (sound-active / auto mode) need `keep_sending`
       Owner's setup (Dec 2026): Lightkey runs on the SAME MacBook (can send sACN or Art-Net), lighting over Wi-Fi.
       Auto hears Lightkey's sACN multicast and Art-Net broadcast; Art-Net unicast from Lightkey goes straight out
-      and is never heard → use sACN / broadcast in Lightkey, or `quiet`. Node model still unknown.
+      and is never heard → use sACN / broadcast in Lightkey, or `quiet`. NO network node (Dec 2026): the lights hang off ONE Enttec Open DMX USB on that Mac,
+      so sACN / Art-Net from either program reaches no fixture — only the program holding the USB stick lights the rig,
+      and only one program can hold it. Hand-over logic is network-only and does not apply to the stick.
 - [ ] Open DMX timing on macOS (FTDI VCP driver) and Windows
 - [ ] X32 / X Air processing scalings on a real desk (tested against `tools/fake_x32.py` and the
       community OSC protocol document only); X Air HPF/EQ address map assumed identical to X32
