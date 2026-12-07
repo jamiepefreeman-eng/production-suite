@@ -88,7 +88,7 @@ Signing needs the owner's Apple Developer account / Windows certificate as repo 
    stub `window.__TAURI_INTERNALS__` (invoke → show JSON from contract.generated.ts, convertFileSrc) shows
    the real DOM/CSS — far quicker than guessing from Xvfb screenshots. Beware class-name clashes in the
    single global stylesheet (e.g. `.output` is the output-window class).
-13. **Background video**: use `LoopVideo` (presenter/render.tsx) — React never writes the `muted` attribute and
+13. **Background video**: use `PlayVideo` via `MediaFill play` (presenter/render.tsx) — React never writes the `muted` attribute and
    WKWebView won't autoplay a video it doesn't see as muted (it freezes on the first frame). Videos drawn to a
    canvas (visualizer/screen.ts) must stay attached to the document or WebKit pauses them.
 14. CSS must work in WKWebView on older macOS (Safari < 17.4): no vertical `writing-mode` range inputs
@@ -397,6 +397,30 @@ dark rounded square (`npx tauri icon <1024px png>`); `public/brand/mark.png` is 
   slide starts following at that word with no manual pause. Assist: `FollowStatus.jump`, tile `follow-jump` (cyan), Enter /
   `follow_take` takes the jump. Only the live song is searched (other songs share too many words).
 
+## Media inspector, bin stall, Lyric Follow blanks + calmer jumps (v0.27.0)
+
+* Owner: the media bin wouldn't open while a VIDEO was on screen (Clear All fixed it; Mac). Could not reproduce in Chromium; the bin
+  used to start one video player per video tile (`#t=0.5` stills) plus a playing copy of the on-screen video in its preview column —
+  several players on the same file through the asset protocol at once. Now: `MediaItem.thumb` (192×108 JPEG data: URL) made by
+  `presenter/mediaThumbs.ts useVideoThumbs` (one at a time, crossOrigin canvas grab, "" = tried and failed, NEVER while a video is
+  on screen); tiles/slide thumbnails use it (`MediaFill` play=false → `<img>`); without a still and with a video on screen tiles show
+  a ▶ placeholder; the preview column plays a video only while pointed at. VERIFY on the Mac that the bin now opens.
+* `MediaItem.settings: MediaSettings` (suite-core, serde default; TS mirror + `shared/mediaLook.ts` DEFAULT / `mediaFilter` /
+  `mediaFlip` / `plainLook`): brightness, contrast, saturation, hue, blur (% height), sepia, invert, tint + amount (mix-blend color),
+  vignette, scale fill|fit|stretch, flips; transition cut|dissolve|dip|zoom + ms; end loop|hold|clear|next_slide, start_s/end_s,
+  rate, volume, fade_in_ms/fade_out_ms. `render.tsx`: `MediaLook` wraps every MediaFill (bin tiles pass `plain`); `PlayVideo`
+  (replaces LoopVideo) does trim, rate, rAF fades, end actions; only `main` (the main window's Live preview, `SlideRender main`) is
+  heard and sends `set_media null` / `next_slide` at the end. `TransitionMedia` keeps the outgoing layer during the INCOMING item's
+  transition (`.media-layer.in/.out/.alone` keyframes). Visualizer screens get `filter` + flips via canvas `ctx.filter` (not drawn
+  on WebKit < 18). New engine `Command::NextSlide / PreviousSlide` (= MIDI next/previous, tested).
+* UI `presenter/MediaInspector.tsx` in the bin's right column (⚙ on tiles, right-click, or "⚙ Inspector"; Esc closes): Effects
+  (quick looks, sliders — double-click resets one), Transition, Playback (videos only); Reset all. Audio files point to the Audio panel.
+* Lyric Follow: blank slide (no words) → `Advance` with `auto: false` straight away (Assist: Next ready) and `auto: true` once 2
+  words of the next slide are heard (`BLANK_NEXT_WORDS`; `align(.., min_matched)`; confidence divides by min_matched+1). Jumps were
+  too eager (owner: "jumps around a lot"): only words heard since the slide went live count, never back to the slide just left
+  (`left`), not when the live context explains the words anywhere (a repeated line), ≥ 6 words, conf ≥ 0.8, +2 words better than
+  the live context, 3 hearings in a row. Tests cover lingering words and shared lines.
+
 ## Must verify on real gear (tell the owner before relying on it)
 
 - [x] COB Cannon Wash 4ch (= R G B A, Open Fixture Library) and Intimidator Spot LED 250 Advanced 13ch (QLC+ library)
@@ -468,6 +492,8 @@ dark rounded square (`npx tauri icon <1024px png>`); `public/brand/mark.png` is 
       Windows PCs (CPU only — check `latency_ms` stays under ~0.4 s with the tiny/base model); look-ahead feel with a real singer
       (turn "Follow word by word" off if it changes early on held notes). Jumps (v0.26.0): how quickly a jump is recognised with a
       real band (≈ 4 words + 2 listens) and that look-alike sections (Chorus vs Chorus 2 with small changes) don't jump wrongly.
+- [ ] Media (v0.27.0): the bin opens with a video on screen on the Mac; video sound (`volume` > 0) autoplays unmuted in WKWebView
+      (else it plays silently); transitions/fades look smooth on the outputs; Visualizer effects need WebKit 18 (macOS 15)
 - [ ] SongSelect file variants (lyrics .txt checked against the documented layout; chord-sheet .txt not handled)
 - [ ] MultiTracks Playback / Loop Prime MIDI out → triggers (only simulated MIDI in tests)
 - [ ] Match background fade on a background change looks smooth on real fixtures (1.5 s default) and the role guesses fit the

@@ -7,6 +7,7 @@ import {
   pickModelFile,
 } from "../../shared/bridge";
 import { getInputStream } from "../../shared/inputs";
+import { mediaFilter, mediaSettings } from "../../shared/mediaLook";
 import { getEngine, pushLog, send, updateShow, useEngine } from "../../shared/store";
 import type {
   Fixture,
@@ -240,6 +241,9 @@ export default function VisualizerApp() {
                   ? ("video" as const)
                   : ("image" as const),
               url: mediaUrl(media.path),
+              filter: mediaFilter(mediaSettings(media), 720) || undefined,
+              flipH: mediaSettings(media).flip_h,
+              flipV: mediaSettings(media).flip_v,
             }
           : null,
       countdown: layers.countdown?.show_on_audience

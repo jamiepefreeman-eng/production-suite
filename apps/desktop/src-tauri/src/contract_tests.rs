@@ -44,7 +44,7 @@ fn write_typescript_contract() {
         .into_iter()
         .enumerate()
     {
-        show.media.push(MediaItem { id: i as u32 + 1, name: path.into(), path: path.into(), kind, analysis: None, triggers: vec![] });
+        show.media.push(MediaItem { id: i as u32 + 1, name: path.into(), path: path.into(), kind, analysis: None, triggers: vec![], settings: Default::default(), thumb: None });
         if i == 0 {
             show.media[0].analysis = Some(MediaAnalysis {
                 colors: vec!["#ff8800".into(), "#221100".into()],
@@ -80,7 +80,45 @@ fn write_typescript_contract() {
     {
         show.scenery.push(Scenery { id: 10 + i as u32, kind, ..Scenery::default() });
     }
-    show.media.push(MediaItem { id: 4, name: "Camera".into(), path: "Blackmagic UltraStudio".into(), kind: MediaKind::Input, analysis: None, triggers: vec![] });
+    show.media.push(MediaItem { id: 4, name: "Camera".into(), path: "Blackmagic UltraStudio".into(), kind: MediaKind::Input, analysis: None, triggers: vec![], settings: Default::default(), thumb: None });
+    // A video with every inspector setting changed (so all the enum values reach contract.generated.ts).
+    {
+        use suite_core::presenter::{MediaEnd, MediaScale, MediaSettings, MediaTransition};
+        let base = MediaSettings {
+            brightness: 1.2,
+            contrast: 1.1,
+            saturation: 0.0,
+            hue: 30.0,
+            blur: 1.5,
+            sepia: 0.3,
+            invert: true,
+            tint: Some("#3366ff".into()),
+            tint_amount: 0.4,
+            vignette: 0.5,
+            scale: MediaScale::Fit,
+            flip_h: true,
+            flip_v: false,
+            transition: MediaTransition::Dip,
+            transition_ms: 1200,
+            end: MediaEnd::NextSlide,
+            start_s: 2.5,
+            end_s: Some(30.0),
+            rate: 0.5,
+            volume: 0.8,
+            fade_in_ms: 1000,
+            fade_out_ms: 2000,
+        };
+        let variants = [
+            (MediaScale::Stretch, MediaTransition::Cut, MediaEnd::Hold),
+            (MediaScale::Fill, MediaTransition::Zoom, MediaEnd::Clear),
+            (MediaScale::Fill, MediaTransition::Dissolve, MediaEnd::Loop),
+        ];
+        show.media.push(MediaItem { id: 5, name: "Waves".into(), path: "/m/waves.mp4".into(), kind: MediaKind::Video, analysis: None, triggers: vec![], settings: base.clone(), thumb: Some("data:image/jpeg;base64,AAAA".into()) });
+        for (i, (scale, transition, end)) in variants.into_iter().enumerate() {
+            let settings = MediaSettings { scale, transition, end, ..base.clone() };
+            show.media.push(MediaItem { id: 6 + i as u32, name: format!("Look {i}"), path: format!("/m/look{i}.jpg"), kind: MediaKind::Image, analysis: None, triggers: vec![], settings, thumb: None });
+        }
+    }
     // Every preset (covers each layer, waveform, shape and blend), plus the less common options.
     for (i, p) in suite_core::lighting::effects::presets().into_iter().enumerate() {
         show.effects.push(Effect { id: 100 + i as u32, ..p.effect });
@@ -302,6 +340,8 @@ fn write_typescript_contract() {
         Command::ClearSlide,
         Command::SetMedia { media: Some(2) },
         Command::SetMedia { media: None },
+        Command::NextSlide,
+        Command::PreviousSlide,
         Command::PlayAudio { audio: Some(3), looped: true },
         Command::StartCountdown { label: "Service".into(), seconds: 300, show_on_audience: true },
         Command::ClearCountdown,

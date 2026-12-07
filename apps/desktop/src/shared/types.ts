@@ -334,6 +334,37 @@ export interface MediaItem {
   analysis?: MediaAnalysis | null;
   /** Run whenever this goes on screen as the background: lighting cue / effect, mixer scene… */
   triggers?: SlideTrigger[];
+  /** Look, transition and playback (media inspector). */
+  settings?: MediaSettings;
+  /** Small JPEG of a video (data: URL) for bin tiles. */
+  thumb?: string | null;
+}
+export type MediaScale = "fill" | "fit" | "stretch";
+export type MediaTransition = "cut" | "dissolve" | "dip" | "zoom";
+export type MediaEnd = "loop" | "hold" | "clear" | "next_slide";
+export interface MediaSettings {
+  brightness: number;
+  contrast: number;
+  saturation: number;
+  hue: number;
+  blur: number;
+  sepia: number;
+  invert: boolean;
+  tint: string | null;
+  tint_amount: number;
+  vignette: number;
+  scale: MediaScale;
+  flip_h: boolean;
+  flip_v: boolean;
+  transition: MediaTransition;
+  transition_ms: number;
+  end: MediaEnd;
+  start_s: number;
+  end_s: number | null;
+  rate: number;
+  volume: number;
+  fade_in_ms: number;
+  fade_out_ms: number;
 }
 export type TextPosition = "top" | "center" | "bottom" | "lower_third";
 export interface Theme {
@@ -430,6 +461,8 @@ export type Command =
   | { type: "go_slide"; presentation: number; slide: number }
   | { type: "clear_slide" }
   | { type: "set_media"; media: number | null }
+  | { type: "next_slide" }
+  | { type: "previous_slide" }
   | { type: "play_audio"; audio: number | null; looped: boolean }
   | { type: "start_countdown"; label: string; seconds: number; show_on_audience: boolean }
   | { type: "clear_countdown" }

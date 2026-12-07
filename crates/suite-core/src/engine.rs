@@ -59,6 +59,9 @@ pub enum Command {
     ClearSlide,
     /// Background media layer (`None` clears it).
     SetMedia { media: Option<u32> },
+    /// Next / previous slide in the running order (a video set to "next slide" at its end, …).
+    NextSlide,
+    PreviousSlide,
     /// Audio layer (`None` stops it).
     PlayAudio { audio: Option<u32>, looped: bool },
     StartCountdown { label: String, seconds: u32, show_on_audience: bool },
@@ -741,6 +744,8 @@ impl Engine {
             }
             Command::TriggerShowItem { item, value } => self.trigger_item(item, value, now, &mut ev),
             Command::MidiInput { message } => self.midi_input(message, now, &mut ev),
+            Command::NextSlide => self.midi_action(crate::show::MidiAction::NextSlide, None, now, &mut ev),
+            Command::PreviousSlide => self.midi_action(crate::show::MidiAction::PreviousSlide, None, now, &mut ev),
             Command::TapTempo => {
                 let t = self.secs(now);
                 self.tempo.tap(t);
@@ -1230,7 +1235,7 @@ mod tests {
     fn media_brings_its_lighting_with_it() {
         use crate::presenter::{MediaItem, MediaKind, SlideTrigger};
         let mut show = crate::demo::demo_show();
-        let loop_ = |id: u32, triggers: Vec<SlideTrigger>| MediaItem { id, name: format!("Loop {id}"), path: format!("/m/{id}.mp4"), kind: MediaKind::Video, analysis: None, triggers };
+        let loop_ = |id: u32, triggers: Vec<SlideTrigger>| MediaItem { id, name: format!("Loop {id}"), path: format!("/m/{id}.mp4"), kind: MediaKind::Video, analysis: None, triggers, settings: Default::default(), thumb: None };
         show.media.push(loop_(70, vec![SlideTrigger::LightingCue { cue: 2 }, SlideTrigger::Effect { effect: 1, on: true }]));
         show.media.push(loop_(71, vec![SlideTrigger::Media { media: Some(71) }])); // points at itself
         // A slide that brings media 70 up.
@@ -1389,6 +1394,8 @@ mod tests {
             kind: crate::presenter::MediaKind::Video,
             analysis: None,
             triggers: vec![],
+            settings: Default::default(),
+            thumb: None,
         });
         let mut e = super::Engine::new(show);
         let now = std::time::Instant::now();
@@ -1652,5 +1659,19 @@ mod tests {
         assert_eq!(e.matching().unwrap().fixtures, wall);
         e.handle(super::Command::ApplyText { text: "stop matching".into() }, now);
         assert!(e.matching().is_none());
+    }
+
+    #[test]
+    fn next_and_previous_slide_follow_the_running_order() {
+        let show = crate::demo::demo_show();
+        let order = show.play_order();
+        let mut e = super::Engine::new(show);
+        let now = std::time::Instant::now();
+        e.handle(super::Command::NextSlide, now);
+        assert_eq!(e.live_slide(), Some(order[0]), "nothing live: starts at the top");
+        e.handle(super::Command::NextSlide, now);
+        assert_eq!(e.live_slide(), Some(order[1]));
+        e.handle(super::Command::PreviousSlide, now);
+        assert_eq!(e.live_slide(), Some(order[0]));
     }
 }

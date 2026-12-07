@@ -722,6 +722,7 @@ function LivePanel({
           theme={live ? theme : { ...DEFAULT_THEME, background_color: "#000" }}
           background={bg}
           play
+          main
           countdown={
             layers.countdown?.show_on_audience ? layers.countdown : null
           }

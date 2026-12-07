@@ -5,8 +5,9 @@ import { useEffect, useRef, useState } from "react";
 import { mediaUrl } from "../../shared/bridge";
 import { useInputStream } from "../../shared/inputs";
 import { sequence } from "./groups";
-import { pushLog } from "../../shared/store";
-import type { Countdown, MediaItem, Prop, Show, Slide, SlideElement, TextAlign, TextStyle, Theme } from "../../shared/types";
+import { pushLog, send } from "../../shared/store";
+import { mediaFilter, mediaFlip, mediaSettings, plainLook } from "../../shared/mediaLook";
+import type { Countdown, MediaItem, MediaSettings, Prop, Show, Slide, SlideElement, TextAlign, TextStyle, Theme } from "../../shared/types";
 
 export const DEFAULT_THEME: Theme = {
   name: "Default",
@@ -129,46 +130,203 @@ function InputFill({ item }: { item: MediaItem }) {
   return <video ref={ref} className="media-fill" autoPlay muted playsInline />;
 }
 
-/** Looping, silent background video that really autoplays everywhere. React never writes the
- *  `muted` attribute, and Safari/WKWebView refuses to autoplay a video it doesn't see as muted —
- *  which leaves it frozen on the first frame. Set it ourselves and call play(). */
-function LoopVideo({ src, onError }: { src: string; onError: React.ReactEventHandler<HTMLVideoElement> }) {
+/**
+ * A playing video with the inspector's playback settings (it really autoplays everywhere: React never writes
+ * the `muted` attribute and WKWebView won't autoplay a video it doesn't see as muted, so it's set here): start / end points, speed, what happens at the
+ * end (loop, hold the last frame, clear, next slide) and fades. Only the main window (`main`) is heard
+ * (volume) and acts on "clear" / "next slide" — the other windows just show it.
+ */
+function PlayVideo({ item, src, main, onError }: { item: MediaItem; src: string; main?: boolean; onError: React.ReactEventHandler<HTMLVideoElement> }) {
+  const st = mediaSettings(item);
   const ref = useRef<HTMLVideoElement>(null);
+  const loop = st.end === "loop";
+  const audible = !!main && st.volume > 0;
   useEffect(() => {
     const v = ref.current;
     if (!v) return;
-    v.muted = true;
-    v.defaultMuted = true;
-    v.setAttribute("muted", "");
+    v.muted = !audible;
+    v.defaultMuted = !audible;
+    if (audible) v.removeAttribute("muted");
+    else v.setAttribute("muted", "");
     v.setAttribute("playsinline", "");
-    const go = () => void v.play().catch(() => {});
-    go();
+    v.volume = Math.min(1, Math.max(0, st.volume));
+    v.playbackRate = st.rate > 0 ? st.rate : 1;
+    let ended = false;
+    let fadedIn = st.fade_in_ms <= 0;
+    const endAt = () => {
+      const d = Number.isFinite(v.duration) ? v.duration : Infinity;
+      return st.end_s != null && st.end_s > st.start_s ? Math.min(st.end_s, d) : d;
+    };
+    const onMeta = () => {
+      if (st.start_s > 0 && v.currentTime < st.start_s) v.currentTime = st.start_s;
+      v.playbackRate = st.rate > 0 ? st.rate : 1;
+    };
+    const finish = () => {
+      if (ended) return;
+      ended = true;
+      v.pause(); // "hold": stays on this frame
+      if (main && st.end === "clear") void send({ type: "set_media", media: null });
+      if (main && st.end === "next_slide") void send({ type: "next_slide" });
+    };
+    let raf = 0;
+    const tick = () => {
+      const t = v.currentTime;
+      const end = endAt();
+      if (loop) {
+        if (end !== Infinity && st.end_s != null && t >= end - 0.04) v.currentTime = st.start_s;
+      } else if (end !== Infinity && t >= end - 0.04) finish();
+      let o = 1;
+      if (!fadedIn) {
+        o = Math.min(1, Math.max(0, ((t - st.start_s) * 1000) / st.fade_in_ms));
+        if (o >= 1) fadedIn = true;
+      }
+      if (!loop && st.fade_out_ms > 0 && end !== Infinity) o = Math.min(o, Math.max(0, ((end - t) * 1000) / st.fade_out_ms));
+      const op = String(Math.round(o * 1000) / 1000);
+      if (v.style.opacity !== op) v.style.opacity = op;
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    const go = () => {
+      if (ended) return;
+      void v.play().catch(() => {
+        // Sound isn't allowed to start on its own here: play silently rather than not at all.
+        if (!v.muted) {
+          v.muted = true;
+          void v.play().catch(() => {});
+        }
+      });
+    };
+    v.addEventListener("loadedmetadata", onMeta);
     v.addEventListener("canplay", go);
-    return () => v.removeEventListener("canplay", go);
-  }, [src]);
-  return <video ref={ref} className="media-fill" src={src} autoPlay loop muted playsInline preload="auto" onError={onError} />;
+    v.addEventListener("ended", finish);
+    if (v.readyState >= 1) onMeta();
+    go();
+    return () => {
+      cancelAnimationFrame(raf);
+      v.removeEventListener("loadedmetadata", onMeta);
+      v.removeEventListener("canplay", go);
+      v.removeEventListener("ended", finish);
+    };
+  }, [src, main, audible, loop, st.start_s, st.end_s, st.end, st.rate, st.volume, st.fade_in_ms, st.fade_out_ms]);
+  return (
+    <video
+      ref={ref}
+      className="media-fill"
+      src={src}
+      autoPlay
+      loop={loop && st.end_s == null}
+      muted={!audible}
+      playsInline
+      preload="auto"
+      onError={onError}
+    />
+  );
 }
 
-export function MediaFill({ item, play, onDuration }: { item: MediaItem; play: boolean; onDuration?: (seconds: number) => void }) {
-  if (item.kind === "input") return play ? <InputFill item={item} /> : <div className="media-fill media-input-thumb">● {item.name}</div>;
-  const src = mediaUrl(item.path);
-  if (item.kind === "image") return <img className="media-fill" src={src} alt="" draggable={false} onError={(e) => reportBroken(item, e)} />;
-  if (item.kind === "video")
-    return play ? (
-      <LoopVideo src={src} onError={(e) => reportBroken(item, e)} />
-    ) : (
-      // #t=0.5: a frame from just after the start, as a still.
-      <video
-        className="media-fill"
-        src={`${src}#t=0.5`}
-        preload="metadata"
-        muted
-        playsInline
-        onLoadedMetadata={(e) => onDuration?.(e.currentTarget.duration)}
-        onError={(e) => reportBroken(item, e)}
-      />
-    );
-  return null;
+/** The inspector's look: colour effects, tint, vignette, scaling and flips around a picture. */
+export function MediaLook({ s, children }: { s: MediaSettings; children: React.ReactNode }) {
+  if (plainLook(s)) return <>{children}</>;
+  const filter = mediaFilter(s);
+  return (
+    <div className={`media-look scale-${s.scale}`} style={{ transform: mediaFlip(s) || undefined }}>
+      <div className="media-look-pic" style={{ filter: filter || undefined }}>
+        {children}
+      </div>
+      {s.tint && s.tint_amount > 0 && <div className="media-tint" style={{ background: s.tint, opacity: s.tint_amount }} />}
+      {s.vignette > 0 && <div className="media-vignette" style={{ opacity: s.vignette }} />}
+    </div>
+  );
+}
+
+export function MediaFill({
+  item,
+  play,
+  onDuration,
+  main,
+  plain,
+}: {
+  item: MediaItem;
+  play: boolean;
+  onDuration?: (seconds: number) => void;
+  /** The main window's Live preview: the one that is heard and acts on "clear" / "next slide" at the end. */
+  main?: boolean;
+  /** Without the inspector's look (bin tiles). */
+  plain?: boolean;
+}) {
+  const inner = (() => {
+    if (item.kind === "input") return play ? <InputFill item={item} /> : <div className="media-fill media-input-thumb">● {item.name}</div>;
+    const src = mediaUrl(item.path);
+    if (item.kind === "image") return <img className="media-fill" src={src} alt="" draggable={false} onError={(e) => reportBroken(item, e)} />;
+    if (item.kind === "video") {
+      if (play) return <PlayVideo item={item} src={src} main={main} onError={(e) => reportBroken(item, e)} />;
+      // A saved still (no video player at all), else a frame from just after the start.
+      if (item.thumb && !onDuration) return <img className="media-fill" src={item.thumb} alt="" draggable={false} />;
+      return (
+        <video
+          className="media-fill"
+          src={`${src}#t=0.5`}
+          preload="metadata"
+          muted
+          playsInline
+          onLoadedMetadata={(e) => onDuration?.(e.currentTarget.duration)}
+          onError={(e) => reportBroken(item, e)}
+        />
+      );
+    }
+    return null;
+  })();
+  if (plain || !inner) return inner;
+  return <MediaLook s={mediaSettings(item)}>{inner}</MediaLook>;
+}
+
+interface MediaLayerEntry {
+  key: number;
+  item: MediaItem;
+  /** "in" = coming on, "out" = going off, "still" = already there. */
+  phase: "in" | "out" | "still";
+  transition: MediaSettings["transition"];
+  ms: number;
+  /** Going off with nothing coming on (fades out itself). */
+  alone?: boolean;
+}
+
+/** The background media with the inspector's transition when it changes (outputs and Live preview). */
+function TransitionMedia({ item, main }: { item: MediaItem | null; main?: boolean }) {
+  const next = useRef(1);
+  const [layers, setLayers] = useState<MediaLayerEntry[]>(() => (item ? [{ key: 0, item, phase: "still", transition: "cut", ms: 0 }] : []));
+  const shownId = useRef<number | null>(item?.id ?? null);
+  useEffect(() => {
+    const id = item?.id ?? null;
+    if (id === shownId.current) {
+      // Same media (its settings may have changed): just refresh it.
+      if (item) setLayers((ls) => ls.map((l) => (l.phase !== "out" && l.item.id === id ? { ...l, item } : l)));
+      return;
+    }
+    shownId.current = id;
+    setLayers((ls) => {
+      const outgoing = ls.find((l) => l.phase !== "out");
+      const st = mediaSettings(item ?? outgoing?.item);
+      const ms = st.transition === "cut" ? 0 : Math.max(0, st.transition_ms);
+      const key = next.current++;
+      const keep = ms > 0 ? ls.filter((l) => l.phase !== "out").map((l) => ({ ...l, phase: "out" as const, transition: st.transition, ms, alone: !item })) : [];
+      const add: MediaLayerEntry[] = item ? [{ key, item, phase: ms > 0 ? "in" : "still", transition: st.transition, ms }] : [];
+      if (ms > 0) window.setTimeout(() => setLayers((now) => now.filter((l) => !(l.phase === "out" && l.key < key))), ms + 80);
+      return [...keep, ...add];
+    });
+  }, [item]);
+  return (
+    <>
+      {layers.map((l) => (
+        <div
+          key={l.key}
+          className={`media-layer tr-${l.transition} ${l.phase}${l.alone ? " alone" : ""}`}
+          style={{ ["--ms" as string]: `${l.ms}ms` }}
+        >
+          <MediaFill item={l.item} play main={main && l.phase !== "out"} />
+        </div>
+      ))}
+    </>
+  );
 }
 
 export function SlideRender({
@@ -183,8 +341,11 @@ export function SlideRender({
   style,
   elements,
   footer,
+  main,
 }: {
   text: string;
+  /** The main window's Live preview (media sound and end actions happen here only). */
+  main?: boolean;
   theme?: Theme;
   /** This slide's own formatting (font, colour…) over the theme. */
   style?: TextStyle | null;
@@ -213,7 +374,7 @@ export function SlideRender({
       className={`render pos-${position} align-${look.align} ${stream ? "render-stream" : ""} ${transparent && !bg ? "render-transparent" : ""}`}
       style={{ background: stream || (transparent && !bg) ? undefined : theme.background_color }}
     >
-      {!stream && bg && <MediaFill item={bg} play={play} />}
+      {!stream && (play ? <TransitionMedia item={bg} main={main} /> : bg && <MediaFill item={bg} play={false} />)}
       {!stream && theme.dim > 0 && bg && <div className="render-dim" style={{ opacity: theme.dim }} />}
       {!stream && elements?.map(({ el, media }) => <ElementView key={el.id} el={el} media={media} play={play} />)}
       {text && (

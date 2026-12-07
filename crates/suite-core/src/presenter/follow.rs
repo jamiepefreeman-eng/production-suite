@@ -94,12 +94,16 @@ const PACE_SMOOTH: f32 = 0.3;
 /// Stop running ahead when nothing new was heard for this many words' worth of time (a pause).
 const LEAD_STALE_WORDS: f32 = 4.0;
 
-/// A jump needs at least this many words matched in the other slide…
-const JUMP_MIN_MATCHED: usize = 4;
+/// A jump needs at least this many words, heard since the slide went live, matched in the other slide…
+const JUMP_MIN_MATCHED: usize = 6;
 /// …at least this sure…
-const JUMP_MIN_CONF: f32 = 0.75;
+const JUMP_MIN_CONF: f32 = 0.8;
+/// …that many more matching words than the live slide explains (songs repeat lines across sections)…
+const JUMP_MARGIN: f32 = 2.0;
 /// …and the same slide found on this many hearings in a row.
-const JUMP_CONFIRM: u32 = 2;
+const JUMP_CONFIRM: u32 = 3;
+/// On a blank slide (no words), this many words of the next slide are enough to move on.
+const BLANK_NEXT_WORDS: usize = 2;
 
 /// One heard word and when it ended (same clock as `now_ms`).
 #[derive(Debug, Clone, PartialEq)]
@@ -194,6 +198,9 @@ pub struct Advance {
     pub allowed: bool,
     pub blocked: Option<String>,
     pub reason: String,
+    /// Auto mode may take it. False on a blank slide until the next slide's words are heard
+    /// (Assist still shows Next as ready).
+    pub auto: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -270,6 +277,8 @@ pub struct LyricFollower {
     jump_seen: Option<((u32, u32), u32, usize)>,
     /// After a jump, where to put the cursor when that slide goes live.
     landing: Option<((u32, u32), usize)>,
+    /// The slide that was live before this one (never jumped back to: its words linger in the transcript).
+    left: Option<(u32, u32)>,
 }
 
 fn raw_words(text: &str) -> Vec<String> {
@@ -296,6 +305,7 @@ impl LyricFollower {
             song: vec![],
             jump_seen: None,
             landing: None,
+            left: None,
         }
     }
 
@@ -358,6 +368,9 @@ impl LyricFollower {
             SyncKind::Manual => None,
         };
 
+        if self.live != Some((live.presentation, live.slide)) {
+            self.left = self.live;
+        }
         let raw_live = raw_words(live.text);
         let raw_next = next.as_ref().map(|n| raw_words(n.text)).unwrap_or_default();
         self.prev_len = raw_prev.len();
@@ -423,9 +436,12 @@ impl LyricFollower {
         let h: Vec<String> = hw.iter().map(|w| w.word.clone()).collect();
         let mut explained = false;
         let mut local_score = 0.0f32;
-        if h.len() >= MIN_MATCHED && !self.ctx.is_empty() {
-            if let Some(a) = align(&self.ctx, &h, self.cursor) {
-                explained = a.conf >= self.settings.min_confidence && a.end + 1 >= self.cursor;
+        // On a blank slide the next slide's first couple of words are enough.
+        let min = if self.live_len == 0 { BLANK_NEXT_WORDS } else { MIN_MATCHED };
+        if h.len() >= min && !self.ctx.is_empty() {
+            if let Some(a) = align(&self.ctx, &h, self.cursor, min) {
+                // Anywhere in the live context — a line sung again inside this slide isn't a jump.
+                explained = a.conf >= self.settings.min_confidence;
                 local_score = a.score;
                 up.confidence = a.conf;
                 up.matched = a.matched;
@@ -452,8 +468,11 @@ impl LyricFollower {
             }
         }
         let mut up = self.report(self.cursor, false, up, now_ms);
-        if !explained && self.settings.jump && h.len() >= JUMP_MIN_MATCHED {
-            up.jump = self.find_jump(&h, local_score, now_ms);
+        // Only words sung since this slide went live can say "they're somewhere else"; older ones are
+        // the previous slide still in the transcript.
+        let fresh: Vec<String> = hw.iter().filter(|w| w.end_ms >= self.live_since_ms).map(|w| w.word.clone()).collect();
+        if !explained && self.settings.jump && fresh.len() >= JUMP_MIN_MATCHED {
+            up.jump = self.find_jump(&fresh, local_score, now_ms);
             if up.jump.is_some() {
                 up.advance = None; // they're not where "next" assumes
             }
@@ -468,10 +487,10 @@ impl LyricFollower {
         let live = self.live?;
         let mut best: Option<(&SongSlide, Align)> = None;
         for (slide, words) in &self.song {
-            if (slide.presentation, slide.slide) == live {
+            if (slide.presentation, slide.slide) == live || Some((slide.presentation, slide.slide)) == self.left {
                 continue;
             }
-            let Some(a) = align(words, h, 0) else { continue };
+            let Some(a) = align(words, h, 0, JUMP_MIN_MATCHED) else { continue };
             if a.matched < JUMP_MIN_MATCHED || a.conf < JUMP_MIN_CONF.max(self.settings.min_confidence) {
                 continue;
             }
@@ -484,7 +503,7 @@ impl LyricFollower {
             self.jump_seen = None;
             return None;
         };
-        if a.score <= local_score + 0.5 {
+        if a.score <= local_score + JUMP_MARGIN {
             self.jump_seen = None;
             return None; // the live context explains it about as well
         }
@@ -555,8 +574,11 @@ impl LyricFollower {
         }
 
         let Some((np, ns)) = self.next else { return up };
+        let blank = self.live_len == 0;
         let reason = if cursor > live_end {
-            Some("already singing the next slide".to_string())
+            Some(if blank { "next slide's words heard".to_string() } else { "already singing the next slide".to_string() })
+        } else if blank {
+            Some("blank slide — next is ready".to_string())
         } else {
             match (up.sung_word, up.trigger_word) {
                 (Some(w), Some(t)) if w >= t && cursor > self.prev_len => Some(if self.settings.words_early == 0 {
@@ -575,7 +597,9 @@ impl LyricFollower {
             } else {
                 None
             };
-            up.advance = Some(Advance { presentation: np, slide: ns, allowed: blocked.is_none(), blocked, reason });
+            // On a blank slide, Auto waits for the next slide's words; Assist shows Next as ready now.
+            let auto = !blank || cursor > live_end;
+            up.advance = Some(Advance { presentation: np, slide: ns, allowed: blocked.is_none(), blocked, reason, auto });
         }
         up
     }
@@ -584,7 +608,7 @@ impl LyricFollower {
 
 /// Local alignment (Smith-Waterman) of the newest heard words against `ctx`, ending at (or within
 /// LAST_ROW_SLACK of) the newest word. Ties (repeated phrases) go to the nearest place at/after `cursor`.
-fn align(ctx: &[String], h: &[String], cursor: usize) -> Option<Align> {
+fn align(ctx: &[String], h: &[String], cursor: usize, min_matched: usize) -> Option<Align> {
     {
         #[derive(Clone, Copy, Default)]
         struct Cell {
@@ -615,10 +639,10 @@ fn align(ctx: &[String], h: &[String], cursor: usize) -> Option<Align> {
                     }
                 }
                 cur[j] = best;
-                if i + LAST_ROW_SLACK >= m && best.matched as usize >= MIN_MATCHED {
+                if i + LAST_ROW_SLACK >= m && best.matched as usize >= min_matched {
                     let adjusted = best.score - 0.5 * (m - i) as f32;
                     let span = i - best.start as usize;
-                    let conf = (adjusted / span.max(4) as f32).clamp(0.0, 1.0);
+                    let conf = (adjusted / span.max(min_matched + 1) as f32).clamp(0.0, 1.0);
                     cands.push(Align { end: j, row: i, start: best.start as usize, score: adjusted, matched: best.matched as usize, conf });
                 }
             }
@@ -852,7 +876,8 @@ mod tests {
         // The leader goes to the bridge instead.
         let heard = words("My chains are gone I've been set");
         let first = f.hear(&heard, 2000);
-        assert!(first.jump.is_none() && first.advance.is_none(), "needs a second hearing to be sure");
+        assert!(first.jump.is_none() && first.advance.is_none(), "needs three hearings to be sure");
+        assert!(f.hear(&heard, 2200).jump.is_none());
         let j = f.hear(&words("My chains are gone I've been set free"), 2400).jump.expect("jump to the bridge");
         assert_eq!((j.slide, j.word, j.allowed), (3, 8, true));
         assert!(j.reason.contains("Bridge"));
@@ -881,9 +906,44 @@ mod tests {
         let mut f = LyricFollower::new(FollowSettings { jump: false, ..settings(3) });
         f.set_song(song(&[(3, "Bridge", BRIDGE)]));
         f.set_slides(None, s(1, A), Some(s(2, B)), 0, SyncKind::Auto);
-        for t in [1000, 1400, 1800] {
+        for t in [1000, 1400, 1800, 2200] {
             assert!(f.hear(&words("My chains are gone I've been set free"), t).jump.is_none());
         }
+    }
+
+    #[test]
+    fn no_jump_back_to_the_slide_just_left_or_on_a_shared_line() {
+        let mut f = LyricFollower::new(settings(3));
+        f.set_song(song(&[(1, "Verse 1", A), (2, "Verse 2", B), (3, "Bridge", BRIDGE)]));
+        f.set_slides(None, s(1, A), Some(s(2, B)), 0, SyncKind::Auto);
+        // The operator moves on by hand while the transcript still holds the old slide's words.
+        f.set_slides(None, s(2, B), Some(s(3, BRIDGE)), 5000, SyncKind::Manual);
+        let old: Vec<HeardWord> = words("grace how sweet the sound That saved a wretch like me")
+            .into_iter()
+            .enumerate()
+            .map(|(k, w)| HeardWord { word: w, end_ms: 3000 + 150 * k as u64 })
+            .collect();
+        for t in [5200, 5600, 6000, 6400] {
+            assert!(f.hear_timed(&old, t).jump.is_none(), "old words never pull it back");
+        }
+        // A line the live slide also has (sung again) isn't a jump even if another slide shares it.
+        let mut f = LyricFollower::new(settings(3));
+        f.set_song(song(&[(3, "Tag", "I once was lost but now am found was blind but now I see")]));
+        f.set_slides(None, s(2, B), Some(s(4, C)), 0, SyncKind::Auto);
+        for t in [1000, 1400, 1800, 2200] {
+            assert!(f.hear(&words("I once was lost but now am found Was blind but now"), t).jump.is_none());
+        }
+    }
+
+    #[test]
+    fn blank_slide_is_ready_and_moves_on_the_first_words() {
+        let mut f = LyricFollower::new(settings(3));
+        f.set_slides(Some(s(1, A)), s(9, ""), Some(s(2, B)), 0, SyncKind::Auto);
+        let up = f.hear(&[], 500);
+        let a = up.advance.expect("Next is ready on a blank");
+        assert!(a.allowed && !a.auto, "Assist shows it; Auto waits for words");
+        let up = f.hear(&words("I once"), 1500);
+        assert!(up.advance.unwrap().auto, "two words of the next slide are enough");
     }
 
     #[test]
@@ -893,6 +953,7 @@ mod tests {
         f.set_song(song(&[(5, "Chorus", BRIDGE), (3, "Chorus", BRIDGE)]));
         f.set_slides(None, s(1, A), Some(s(2, B)), 0, SyncKind::Manual);
         f.hear(&words("My chains are gone I've been set free"), 5000);
+        f.hear(&words("My chains are gone I've been set free"), 5200);
         let j = f.hear(&words("My chains are gone I've been set free"), 5400).jump.unwrap();
         assert_eq!(j.slide, 5);
         assert!(!j.allowed, "manual hold still applies");

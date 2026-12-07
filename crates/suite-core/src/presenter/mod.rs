@@ -25,6 +25,124 @@ pub struct MediaItem {
     /// whether from the bin or a slide's media cue.
     #[cfg_attr(feature = "serde", serde(default))]
     pub triggers: Vec<SlideTrigger>,
+    /// Look, transition and playback (the media inspector).
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub settings: MediaSettings,
+    /// Small JPEG of a video's first moments (data: URL) so bin tiles don't each need a video player.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub thumb: Option<String>,
+}
+
+/// How a media item looks and plays (Presenter › media bin › inspector). Applied wherever it is shown
+/// playing (outputs, Live preview, Visualizer screens); the engine only uses `end` = next slide.
+#[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(default))]
+pub struct MediaSettings {
+    /// 1 = as is (0..2).
+    pub brightness: f32,
+    pub contrast: f32,
+    /// 0 = black and white.
+    pub saturation: f32,
+    /// Colour shift in degrees (-180..180).
+    pub hue: f32,
+    /// Softness, % of the picture height (0..5).
+    pub blur: f32,
+    /// 0..1
+    pub sepia: f32,
+    pub invert: bool,
+    /// Colour wash over the picture ("#rrggbb").
+    pub tint: Option<String>,
+    /// 0..1
+    pub tint_amount: f32,
+    /// Darker edges, 0..1.
+    pub vignette: f32,
+    pub scale: MediaScale,
+    pub flip_h: bool,
+    pub flip_v: bool,
+    /// How it comes on (and goes off) screen.
+    pub transition: MediaTransition,
+    pub transition_ms: u32,
+    /// What a video does at its end (or `end_s`).
+    pub end: MediaEnd,
+    /// Start / end points in seconds (trim).
+    pub start_s: f32,
+    pub end_s: Option<f32>,
+    /// Playback speed (0.25..2).
+    pub rate: f32,
+    /// Sound, 0 = muted (heard from the main window only, like the audio layer).
+    pub volume: f32,
+    /// Fade up from black when it starts / down before it ends (not while looping), ms.
+    pub fade_in_ms: u32,
+    pub fade_out_ms: u32,
+}
+
+impl Default for MediaSettings {
+    fn default() -> Self {
+        Self {
+            brightness: 1.0,
+            contrast: 1.0,
+            saturation: 1.0,
+            hue: 0.0,
+            blur: 0.0,
+            sepia: 0.0,
+            invert: false,
+            tint: None,
+            tint_amount: 0.0,
+            vignette: 0.0,
+            scale: MediaScale::Fill,
+            flip_h: false,
+            flip_v: false,
+            transition: MediaTransition::Dissolve,
+            transition_ms: 500,
+            end: MediaEnd::Loop,
+            start_s: 0.0,
+            end_s: None,
+            rate: 1.0,
+            volume: 0.0,
+            fade_in_ms: 0,
+            fade_out_ms: 0,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
+pub enum MediaScale {
+    /// Cover the screen (may crop the edges).
+    #[default]
+    Fill,
+    /// Whole picture visible (may leave bars).
+    Fit,
+    Stretch,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
+pub enum MediaTransition {
+    Cut,
+    #[default]
+    Dissolve,
+    /// Through black.
+    Dip,
+    /// Dissolve with a gentle push in.
+    Zoom,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
+pub enum MediaEnd {
+    #[default]
+    Loop,
+    /// Stop on the last frame.
+    Hold,
+    /// Take it off screen.
+    Clear,
+    /// Go to the next slide in the running order.
+    NextSlide,
 }
 
 /// Colours, brightness and motion of an image / video, measured from a few frames.

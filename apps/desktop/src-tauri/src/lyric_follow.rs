@@ -448,7 +448,8 @@ fn apply_update(state: &AppState, rt: &mut FollowRuntime, up: FollowUpdate, now:
         }
         return take_jump(rt, (j.presentation, j.slide), j.word, now);
     }
-    let a = up.advance.filter(|a| a.allowed)?;
+    // `auto` is false on a blank slide until the next slide's words are heard (Assist shows Next as ready).
+    let a = up.advance.filter(|a| a.allowed && a.auto)?;
     if rt.pending_auto.is_some() {
         return None;
     }

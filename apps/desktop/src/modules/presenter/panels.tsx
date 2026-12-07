@@ -11,6 +11,8 @@ import { listVideoInputs, type VideoInput } from "../../shared/inputs";
 import { pushLog, send, updateShow, useEngine } from "../../shared/store";
 import type { ClearLayer, Macro, MediaItem, MediaKind, Prop, Show, SlideTrigger } from "../../shared/types";
 import { CountdownText, MediaFill, SlideRender, mediaById } from "./render";
+import MediaInspector from "./MediaInspector";
+import { useVideoThumbs } from "./mediaThumbs";
 import type { SlideRef } from "./PresenterApp";
 
 export type Folder = { kind: "all" | "visual" | "audio" | "input" } | { kind: "playlist"; index: number };
@@ -225,7 +227,11 @@ export function MediaBin({ show, height, onResize, onClose }: { show: Show; heig
   const [lightsFor, setLightsFor] = useState<number | null>(null);
   const [naming, setNaming] = useState(false);
   const [preview, setPreview] = useState<number | null>(null);
+  /** The pointer is over the previewed tile or the preview itself: only then does a video preview play. */
+  const [hovering, setHovering] = useState(false);
+  const [inspect, setInspect] = useState<number | null>(null);
   const grid = useRef<HTMLDivElement>(null);
+  useVideoThumbs(show);
 
   const setFolder = (f: Folder) => {
     flushScroll();
@@ -258,7 +264,7 @@ export function MediaBin({ show, height, onResize, onClose }: { show: Show; heig
   useEffect(() => flushScroll, []);
 
   // Esc closes the bin — but first closes its own pop-ups, and never cancels a drag in progress.
-  const popup = finding || lightsFor != null || inputs != null || naming;
+  const popup = finding || lightsFor != null || inputs != null || naming || inspect != null;
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || document.body.classList.contains("dragging")) return;
@@ -269,6 +275,7 @@ export function MediaBin({ show, height, onResize, onClose }: { show: Show; heig
         setFinding(false);
         setLightsFor(null);
         setInputs(null);
+        setInspect(null);
         return;
       }
       onClose();
@@ -296,6 +303,8 @@ export function MediaBin({ show, height, onResize, onClose }: { show: Show; heig
   const title =
     folder.kind === "playlist" ? (show.media_playlists[folder.index]?.name ?? "Playlist") : { all: "All media", visual: "Images & video", audio: "Audio", input: "Video inputs" }[folder.kind];
   const shown = show.media.find((m) => m.id === preview) ?? show.media.find((m) => m.id === layers.media) ?? items[0] ?? null;
+  const inspected = inspect != null ? (show.media.find((m) => m.id === inspect) ?? null) : null;
+  const videoOnScreen = show.media.find((m) => m.id === layers.media)?.kind === "video";
 
   const startResize = (e: React.PointerEvent) => {
     const y0 = e.clientY;
@@ -394,7 +403,7 @@ export function MediaBin({ show, height, onResize, onClose }: { show: Show; heig
           </button>
         </div>
       )}
-      <div className="pp-mb-body">
+      <div className={`pp-mb-body ${inspected ? "inspecting" : ""}`}>
         <aside className="pp-mb-folders">
           <div className="pp-mb-folders-head">
             <small className="muted">FOLDERS</small>
@@ -414,11 +423,16 @@ export function MediaBin({ show, height, onResize, onClose }: { show: Show; heig
                 if ((e.target as HTMLElement).closest("button")) return;
                 startDrag(e, { kind: "media", data: m.id, label: `${m.kind === "audio" ? "♪" : "▣"} ${m.name}` });
               }}
-              onMouseEnter={() => setPreview(m.id)}
+              onMouseEnter={() => (setPreview(m.id), setHovering(true))}
+              onMouseLeave={() => setHovering(false)}
               onClick={() => !wasDragging() && activate(m)}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                setInspect(m.id);
+              }}
               title={`${m.name} — click to put on screen (or play), drag onto a slide or a playlist`}
             >
-              <BinThumb m={m} />
+              <BinThumb m={m} quiet={videoOnScreen} />
               {!!m.triggers?.length && (
                 <div className="pp-media-cues" title={m.triggers.map((t) => triggerLabel(t, show)).join(" · ")}>
                   {triggerLabel(m.triggers[0], show)}
@@ -427,6 +441,18 @@ export function MediaBin({ show, height, onResize, onClose }: { show: Show; heig
               )}
               <div className="pp-media-name">
                 <span className="ellipsis grow">{m.name}</span>
+                {m.kind !== "audio" && (
+                  <button
+                    className={`icon pp-media-gear ${inspect === m.id ? "on" : ""}`}
+                    title="Inspector: effects, transition, playback (or right-click the tile)"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setInspect(inspect === m.id ? null : m.id);
+                    }}
+                  >
+                    ⚙
+                  </button>
+                )}
                 {m.kind !== "audio" && (
                   <button
                     className={`icon pp-media-light ${m.triggers?.length ? "on" : ""}`}
@@ -464,11 +490,26 @@ export function MediaBin({ show, height, onResize, onClose }: { show: Show; heig
             </div>
           )}
         </div>
-        <aside className="pp-mb-preview">
-          {shown ? (
+        <aside className={`pp-mb-preview ${inspected ? "inspecting" : ""}`}>
+          {inspected ? (
+            <MediaInspector item={inspected} isLive={isLive(inspected)} onClose={() => setInspect(null)} />
+          ) : shown ? (
             <>
-              <div className={`pp-mb-preview-pic ${isLive(shown) ? "live" : ""}`}>
-                {shown.kind === "audio" ? <div className="media-fill pp-audio-thumb">♪</div> : <MediaFill item={shown} play={shown.kind !== "image"} />}
+              <div
+                className={`pp-mb-preview-pic ${isLive(shown) ? "live" : ""}`}
+                onMouseEnter={() => setHovering(true)}
+                onMouseLeave={() => setHovering(false)}
+              >
+                {shown.kind === "audio" ? (
+                  <div className="media-fill pp-audio-thumb">♪</div>
+                ) : (
+                  // Plays only while pointed at — a second copy of the video that's on screen made the bin stall on macOS.
+                  shown.kind === "video" && !shown.thumb && videoOnScreen && !hovering ? (
+                    <div className="media-fill pp-audio-thumb">▶</div>
+                  ) : (
+                    <MediaFill item={shown} play={shown.kind === "input" || (shown.kind === "video" && hovering)} />
+                  )
+                )}
               </div>
               <b className="ellipsis" title={shown.name}>
                 {shown.name}
@@ -491,6 +532,11 @@ export function MediaBin({ show, height, onResize, onClose }: { show: Show; heig
                     💡 Cues
                   </button>
                 )}
+                {shown.kind !== "audio" && (
+                  <button onClick={() => setInspect(shown.id)} title="Effects, transition and playback">
+                    ⚙ Inspector
+                  </button>
+                )}
               </div>
             </>
           ) : (
@@ -503,7 +549,7 @@ export function MediaBin({ show, height, onResize, onClose }: { show: Show; heig
 }
 
 /** Bin thumbnail: still frame with its length; motion backgrounds play while you hover. */
-function BinThumb({ m }: { m: MediaItem }) {
+function BinThumb({ m, quiet }: { m: MediaItem; quiet: boolean }) {
   const [hover, setHover] = useState(false);
   const [dur, setDur] = useState<number | null>(null);
   const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
@@ -511,8 +557,13 @@ function BinThumb({ m }: { m: MediaItem }) {
     <div className="pp-media-thumb" onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
       {m.kind === "audio" ? (
         <div className="media-fill pp-audio-thumb">♪</div>
+      ) : m.kind === "video" && !m.thumb && quiet && !hover ? (
+        // No still yet and a video is on screen: no extra video player (its still is made once the screen is clear).
+        <div className="media-fill pp-audio-thumb">▶</div>
       ) : (
-        <MediaFill item={m} play={m.kind === "input" || (m.kind === "video" && hover)} onDuration={setDur} />
+        // Tiles stay plain (the inspector's look shows in the preview and on screen); videos use their saved
+        // still, so the bin doesn't start a video player per tile.
+        <MediaFill item={m} plain play={m.kind === "input" || (m.kind === "video" && hover)} onDuration={m.thumb ? undefined : setDur} />
       )}
       {m.kind === "video" && (
         <span className="pp-media-dur">

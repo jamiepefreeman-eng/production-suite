@@ -10,7 +10,7 @@ export interface ScreenContent {
   text: string;
   theme: Theme | null;
   /** Media to fill the frame (layer, or the theme's background). */
-  background: { kind: "image" | "video"; url: string } | null;
+  background: { kind: "image" | "video"; url: string; filter?: string; flipH?: boolean; flipV?: boolean } | null;
   countdown: { label: string; endsAt: number } | null;
   /** Live camera / capture input (Stage 3). */
   stream?: MediaStream | null;
@@ -39,6 +39,7 @@ export class ScreenPainter {
 
   set(c: ScreenContent) {
     const bgChanged = c.background?.url !== this.content.background?.url || c.stream !== this.content.stream;
+    if (!bgChanged && JSON.stringify(c.background) !== JSON.stringify(this.content.background)) this.dirty = true;
     this.content = c;
     if (bgChanged) {
       this.video?.pause();
@@ -101,7 +102,16 @@ export class ScreenPainter {
       const sw = src instanceof HTMLVideoElement ? src.videoWidth : src.naturalWidth;
       const sh = src instanceof HTMLVideoElement ? src.videoHeight : src.naturalHeight;
       const k = Math.max(W / sw, H / sh); // cover
+      const bg = c.background;
+      ctx.save();
+      // The media inspector's colour effects (canvas filters: Chromium / WebView2, Safari 18+; ignored elsewhere).
+      if (bg?.filter && "filter" in ctx) ctx.filter = bg.filter;
+      if (bg?.flipH || bg?.flipV) {
+        ctx.translate(bg.flipH ? W : 0, bg.flipV ? H : 0);
+        ctx.scale(bg.flipH ? -1 : 1, bg.flipV ? -1 : 1);
+      }
       ctx.drawImage(src, (W - sw * k) / 2, (H - sh * k) / 2, sw * k, sh * k);
+      ctx.restore();
     }
     if (t && t.dim > 0) {
       ctx.fillStyle = `rgba(0,0,0,${t.dim})`;
