@@ -51,6 +51,25 @@ pub fn effect_presets() -> Vec<suite_core::lighting::effects::EffectPreset> {
     suite_core::lighting::effects::presets()
 }
 
+/// Patch › Import…: read a CSV / TSV export and match each row against the library (sent by the UI as a
+/// flat candidate list — the engine never reads the library) and the show's own profiles. Nothing changes
+/// until the UI commits the preview through `updateShow`.
+#[tauri::command]
+pub async fn patch_import_preview(
+    state: S<'_>,
+    path: std::path::PathBuf,
+    library: Vec<suite_core::lighting::patch_import::Candidate>,
+) -> Result<suite_core::lighting::patch_import::ImportPreview, String> {
+    use suite_core::lighting::patch_import::{decode_text, preview};
+    let show = state.show();
+    tauri::async_runtime::spawn_blocking(move || {
+        let bytes = std::fs::read(&path).map_err(|e| format!("Couldn't read {}: {e}", path.display()))?;
+        preview(&decode_text(&bytes), &library, &show)
+    })
+        .await
+        .map_err(|e| e.to_string())?
+}
+
 #[tauri::command]
 pub fn engine_status(state: S<'_>) -> EngineStatus {
     let mut e = state.engine.lock().unwrap();

@@ -40,7 +40,8 @@ export const show: T.Show = {
       "pan_range": 0.0,
       "tilt_range": 0.0,
       "beam_angle": 40.0,
-      "needs_verification": false
+      "needs_verification": false,
+      "needs_profile": false
     },
     {
       "id": "mdac-curtain-8ch",
@@ -87,7 +88,8 @@ export const show: T.Show = {
       "pan_range": 0.0,
       "tilt_range": 0.0,
       "beam_angle": 40.0,
-      "needs_verification": false
+      "needs_verification": false,
+      "needs_profile": false
     },
     {
       "id": "mdac-sidewall-3ch",
@@ -114,7 +116,8 @@ export const show: T.Show = {
       "pan_range": 0.0,
       "tilt_range": 0.0,
       "beam_angle": 40.0,
-      "needs_verification": false
+      "needs_verification": false,
+      "needs_profile": false
     },
     {
       "id": "chauvet-intimidator-spot-led-250-advanced",
@@ -272,7 +275,8 @@ export const show: T.Show = {
       "pan_range": 540.0,
       "tilt_range": 270.0,
       "beam_angle": 17.0,
-      "needs_verification": false
+      "needs_verification": false,
+      "needs_profile": false
     },
     {
       "id": "mdac-backlight-8ch",
@@ -319,7 +323,8 @@ export const show: T.Show = {
       "pan_range": 0.0,
       "tilt_range": 0.0,
       "beam_angle": 30.0,
-      "needs_verification": true
+      "needs_verification": true,
+      "needs_profile": false
     }
   ],
   "fixtures": [
@@ -4596,7 +4601,8 @@ export const commands: T.Command[] = [
           "pan_range": 0.0,
           "tilt_range": 0.0,
           "beam_angle": 40.0,
-          "needs_verification": false
+          "needs_verification": false,
+          "needs_profile": false
         },
         {
           "id": "mdac-curtain-8ch",
@@ -4643,7 +4649,8 @@ export const commands: T.Command[] = [
           "pan_range": 0.0,
           "tilt_range": 0.0,
           "beam_angle": 40.0,
-          "needs_verification": false
+          "needs_verification": false,
+          "needs_profile": false
         },
         {
           "id": "mdac-sidewall-3ch",
@@ -4670,7 +4677,8 @@ export const commands: T.Command[] = [
           "pan_range": 0.0,
           "tilt_range": 0.0,
           "beam_angle": 40.0,
-          "needs_verification": false
+          "needs_verification": false,
+          "needs_profile": false
         },
         {
           "id": "chauvet-intimidator-spot-led-250-advanced",
@@ -4828,7 +4836,8 @@ export const commands: T.Command[] = [
           "pan_range": 540.0,
           "tilt_range": 270.0,
           "beam_angle": 17.0,
-          "needs_verification": false
+          "needs_verification": false,
+          "needs_profile": false
         },
         {
           "id": "mdac-backlight-8ch",
@@ -4875,7 +4884,8 @@ export const commands: T.Command[] = [
           "pan_range": 0.0,
           "tilt_range": 0.0,
           "beam_angle": 30.0,
-          "needs_verification": true
+          "needs_verification": true,
+          "needs_profile": false
         }
       ],
       "fixtures": [
@@ -8820,7 +8830,8 @@ export const commands: T.Command[] = [
           "pan_range": 0.0,
           "tilt_range": 0.0,
           "beam_angle": 40.0,
-          "needs_verification": false
+          "needs_verification": false,
+          "needs_profile": false
         },
         {
           "id": "mdac-curtain-8ch",
@@ -8867,7 +8878,8 @@ export const commands: T.Command[] = [
           "pan_range": 0.0,
           "tilt_range": 0.0,
           "beam_angle": 40.0,
-          "needs_verification": false
+          "needs_verification": false,
+          "needs_profile": false
         },
         {
           "id": "mdac-sidewall-3ch",
@@ -8894,7 +8906,8 @@ export const commands: T.Command[] = [
           "pan_range": 0.0,
           "tilt_range": 0.0,
           "beam_angle": 40.0,
-          "needs_verification": false
+          "needs_verification": false,
+          "needs_profile": false
         },
         {
           "id": "chauvet-intimidator-spot-led-250-advanced",
@@ -9052,7 +9065,8 @@ export const commands: T.Command[] = [
           "pan_range": 540.0,
           "tilt_range": 270.0,
           "beam_angle": 17.0,
-          "needs_verification": false
+          "needs_verification": false,
+          "needs_profile": false
         },
         {
           "id": "mdac-backlight-8ch",
@@ -9099,7 +9113,8 @@ export const commands: T.Command[] = [
           "pan_range": 0.0,
           "tilt_range": 0.0,
           "beam_angle": 30.0,
-          "needs_verification": true
+          "needs_verification": true,
+          "needs_profile": false
         }
       ],
       "fixtures": [
@@ -14737,6 +14752,179 @@ export const effectPresets: T.EffectPreset[] = [
     }
   }
 ];
+
+export const patchImportPreview: T.ImportPreview = {
+  "parsed": {
+    "delimiter": "comma",
+    "header_line": 1,
+    "columns": [
+      {
+        "header": "Name",
+        "field": "name"
+      },
+      {
+        "header": "Manufacturer",
+        "field": "manufacturer"
+      },
+      {
+        "header": "Fixture",
+        "field": "model"
+      },
+      {
+        "header": "Mode",
+        "field": "mode"
+      },
+      {
+        "header": "Universe",
+        "field": "universe"
+      },
+      {
+        "header": "Address",
+        "field": "address"
+      },
+      {
+        "header": "Channels",
+        "field": "channels"
+      },
+      {
+        "header": "Group",
+        "field": "group"
+      }
+    ],
+    "rows": [
+      {
+        "line": 2,
+        "name": "Back 1",
+        "manufacturer": "ADJ",
+        "model": "COB Cannon Wash",
+        "mode": "Mode 2",
+        "universe": 1,
+        "address": 1,
+        "channels": 4,
+        "group": "Back"
+      },
+      {
+        "line": 3,
+        "name": "Spot",
+        "manufacturer": "Chauvet",
+        "model": "Intimidator Spot LED250",
+        "mode": "",
+        "universe": 1,
+        "address": null,
+        "channels": 13,
+        "group": ""
+      },
+      {
+        "line": 4,
+        "name": "Mystery",
+        "manufacturer": "Acme",
+        "model": "Blinker",
+        "mode": "Mode 1",
+        "universe": 2,
+        "address": 1,
+        "channels": 6,
+        "group": ""
+      }
+    ],
+    "skipped": [
+      [
+        5,
+        "no fixture type"
+      ]
+    ],
+    "notes": []
+  },
+  "rows": [
+    {
+      "row": {
+        "line": 2,
+        "name": "Back 1",
+        "manufacturer": "ADJ",
+        "model": "COB Cannon Wash",
+        "mode": "Mode 2",
+        "universe": 1,
+        "address": 1,
+        "channels": 4,
+        "group": "Back"
+      },
+      "matched": {
+        "kind": "exact",
+        "source": "show",
+        "key": "adj-cob-cannon-wash-4ch",
+        "label": "American DJ COB Cannon Wash · Mode 2 (4ch)",
+        "score": 1.0,
+        "footprint": 4,
+        "note": ""
+      },
+      "universe": 1,
+      "address": 1,
+      "address_assigned": false,
+      "overlaps_file": [],
+      "overlaps_patch": [
+        "Front 1"
+      ],
+      "past_end": false
+    },
+    {
+      "row": {
+        "line": 3,
+        "name": "Spot",
+        "manufacturer": "Chauvet",
+        "model": "Intimidator Spot LED250",
+        "mode": "",
+        "universe": 1,
+        "address": null,
+        "channels": 13,
+        "group": ""
+      },
+      "matched": {
+        "kind": "exact",
+        "source": "show",
+        "key": "chauvet-intimidator-spot-led-250-advanced",
+        "label": "Chauvet Intimidator Spot LED 250 · Advanced (13ch)",
+        "score": 1.0,
+        "footprint": 13,
+        "note": ""
+      },
+      "universe": 1,
+      "address": 5,
+      "address_assigned": true,
+      "overlaps_file": [],
+      "overlaps_patch": [
+        "Front 2"
+      ],
+      "past_end": false
+    },
+    {
+      "row": {
+        "line": 4,
+        "name": "Mystery",
+        "manufacturer": "Acme",
+        "model": "Blinker",
+        "mode": "Mode 1",
+        "universe": 2,
+        "address": 1,
+        "channels": 6,
+        "group": ""
+      },
+      "matched": {
+        "kind": "needs_profile",
+        "source": null,
+        "key": null,
+        "label": "",
+        "score": 0.0,
+        "footprint": 6,
+        "note": ""
+      },
+      "universe": 2,
+      "address": 1,
+      "address_assigned": false,
+      "overlaps_file": [],
+      "overlaps_patch": [],
+      "past_end": false
+    }
+  ]
+};
 
 export const parseOutput: T.ParseOutput = {
   "intents": [

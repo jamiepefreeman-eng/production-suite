@@ -86,6 +86,7 @@ pub fn run() {
             commands::engine_command,
             commands::engine_status,
             commands::effect_presets,
+            commands::patch_import_preview,
             midi_link::midi_status,
             lyric_follow::follow_start,
             lyric_follow::follow_stop,

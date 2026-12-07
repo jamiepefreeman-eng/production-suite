@@ -7,6 +7,7 @@ pub mod effects;
 pub mod fixture;
 pub mod look;
 pub mod matching;
+pub mod patch_import;
 pub mod render;
 pub mod tempo;
 

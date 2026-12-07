@@ -24,6 +24,8 @@ export interface FixtureProfile {
   tilt_range: number;
   beam_angle: number;
   needs_verification: boolean;
+  /** placeholder from a patch import (no profile matched): generic channels, edit or replace it */
+  needs_profile: boolean;
 }
 
 export interface Fixture {
@@ -626,3 +628,41 @@ export interface CueListEntry { id: number; name: string; scenes: number[]; effe
 export type ScreenKind = "audience" | "stage" | "stream";
 /** A Presenter output; `theme` "" = each presentation's own theme. Display is chosen per computer. */
 export interface ScreenOutput { id: number; name: string; kind: ScreenKind; theme: string }
+
+// ── Patch import (suite_core::lighting::patch_import)
+export type ImportField = "name" | "manufacturer" | "model" | "mode" | "universe" | "address" | "channels" | "group";
+export interface ImportColumn { header: string; field: ImportField | null }
+export interface ImportRow {
+  line: number;
+  name: string;
+  manufacturer: string;
+  model: string;
+  mode: string;
+  universe: number | null;
+  address: number | null;
+  channels: number | null;
+  group: string;
+}
+export interface ParsedPatch {
+  delimiter: "comma" | "tab" | "semicolon" | string;
+  header_line: number;
+  columns: ImportColumn[];
+  rows: ImportRow[];
+  skipped: [number, string][];
+  notes: string[];
+}
+export interface Candidate { key: string; manufacturer: string; model: string; mode: string; channels: number }
+export type MatchKind = "exact" | "fuzzy" | "needs_profile";
+export type MatchSource = "library" | "show";
+export interface RowMatch { kind: MatchKind; source: MatchSource | null; key: string | null; label: string; score: number; footprint: number; note: string }
+export interface PreviewRow {
+  row: ImportRow;
+  matched: RowMatch;
+  universe: number;
+  address: number;
+  address_assigned: boolean;
+  overlaps_file: string[];
+  overlaps_patch: string[];
+  past_end: boolean;
+}
+export interface ImportPreview { parsed: ParsedPatch; rows: PreviewRow[] }

@@ -240,6 +240,7 @@ mod cmy_tests {
             tilt_range: 0.0,
             beam_angle: 20.0,
             needs_verification: false,
+            needs_profile: false,
         });
         show.fixtures.push(Fixture { id: 1, name: "A".into(), profile_id: "cmy".into(), universe: 1, address: 10, position: [0.0; 3], rotation: [0.0; 3] });
         let mut look = Look::default();

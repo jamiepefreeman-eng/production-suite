@@ -98,6 +98,10 @@ pub struct FixtureProfile {
     /// True when the profile was entered from memory/guesswork and must be
     /// checked against the fixture manual before a show.
     pub needs_verification: bool,
+    /// Placeholder made by a patch import when no profile matched: generic channels of the file's
+    /// footprint so the addresses stay reserved. Shown as "needs profile" until edited or replaced.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub needs_profile: bool,
 }
 
 impl FixtureProfile {

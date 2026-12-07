@@ -34,6 +34,7 @@ pub fn profiles() -> Vec<FixtureProfile> {
             tilt_range: 0.0,
             beam_angle: 40.0,
             needs_verification: false,
+            needs_profile: false,
         },
         FixtureProfile {
             id: "mdac-curtain-8ch".into(),
@@ -59,6 +60,7 @@ pub fn profiles() -> Vec<FixtureProfile> {
             tilt_range: 0.0,
             beam_angle: 40.0,
             needs_verification: false,
+            needs_profile: false,
         },
         FixtureProfile {
             id: "mdac-sidewall-3ch".into(),
@@ -73,6 +75,7 @@ pub fn profiles() -> Vec<FixtureProfile> {
             tilt_range: 0.0,
             beam_angle: 40.0,
             needs_verification: false,
+            needs_profile: false,
         },
         FixtureProfile {
             id: "chauvet-intimidator-spot-led-250-advanced".into(),
@@ -112,6 +115,7 @@ pub fn profiles() -> Vec<FixtureProfile> {
             tilt_range: 270.0,
             beam_angle: 17.0,
             needs_verification: false,
+            needs_profile: false,
         },
         FixtureProfile {
             id: "mdac-backlight-8ch".into(),
@@ -136,6 +140,7 @@ pub fn profiles() -> Vec<FixtureProfile> {
             tilt_range: 0.0,
             beam_angle: 30.0,
             needs_verification: true,
+            needs_profile: false,
         },
     ]
 }

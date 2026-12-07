@@ -19,6 +19,7 @@ function call<R>(cmd: string, args?: Record<string, unknown>): Promise<R> {
 // Tauri converts snake_case Rust argument names to camelCase on the JS side.
 export const api = {
   effectPresets: () => call<T.EffectPreset[]>("effect_presets"),
+  patchImportPreview: (path: string, library: T.Candidate[]) => call<T.ImportPreview>("patch_import_preview", { path, library }),
   getShow: () => call<T.Show>("get_show"),
   send: (command: T.Command) => call<T.EngineEvent[]>("engine_command", { command }),
   status: () => call<T.EngineStatus>("engine_status"),
@@ -98,6 +99,12 @@ export async function pickMediaFiles(): Promise<string[]> {
   });
   if (!r) return [];
   return Array.isArray(r) ? r : [r];
+}
+
+/** Pick a patch export (Lightkey, spreadsheet). */
+export async function pickPatchFile(): Promise<string | null> {
+  const r = await openDialog({ multiple: false, filters: [{ name: "Patch (CSV, TSV, text)", extensions: ["csv", "tsv", "txt"] }] });
+  return Array.isArray(r) ? (r[0] ?? null) : r;
 }
 
 export const SONG_FILE_EXTENSIONS = ["txt", "cho", "chordpro", "chopro", "crd", "pro"];

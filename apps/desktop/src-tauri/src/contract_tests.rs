@@ -362,6 +362,16 @@ fn write_typescript_contract() {
         &channel_params.iter().map(|p| MixerCommand::Channel { channel: 1, param: p.clone() }).collect::<Vec<_>>(),
     );
     o.add("effectPresets", "T.EffectPreset[]", &suite_core::lighting::effects::presets());
+    {
+        use suite_core::lighting::patch_import::{preview, Candidate};
+        let lib = vec![
+            Candidate { key: "American DJ|0|1".into(), manufacturer: "American DJ".into(), model: "COB Cannon Wash".into(), mode: "4-channel".into(), channels: 4 },
+            Candidate { key: "Chauvet|3|0".into(), manufacturer: "Chauvet".into(), model: "Intimidator Spot LED 250".into(), mode: "Advanced".into(), channels: 13 },
+        ];
+        let text = "Name,Manufacturer,Fixture,Mode,Universe,Address,Channels,Group\nBack 1,ADJ,COB Cannon Wash,Mode 2,1,1,4,Back\nSpot,Chauvet,Intimidator Spot LED250,,1,,13,\nMystery,Acme,Blinker,Mode 1,2,1,6,\n,,,,,,,\n";
+        let pv = preview(text, &lib, &suite_core::demo::demo_show()).expect("preview");
+        o.add("patchImportPreview", "T.ImportPreview", &pv);
+    }
     o.add("parseOutput", "T.ParseOutput", &ParseOutput { intents, unknown: vec![] });
     o.add(
         "engineStatus",

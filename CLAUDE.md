@@ -252,6 +252,24 @@ dark rounded square (`npx tauri icon <1024px png>`); `public/brand/mark.png` is 
   background), sends `match_frame {look, fade_ms}`; the first frame of each new background carries the fade (engine `start_fade`
   from the last output, later frames just move the target). The engine ignores frames while off and keeps only matched lights.
 
+## Patch import (v0.21.0)
+
+* `suite_core::lighting::patch_import` (tested): `decode_text` (UTF-8 ± BOM, UTF-16 LE/BE BOM = Excel "Unicode text", else
+  Latin-1), `parse_patch` (delimiter tab/comma/semicolon chosen by the row with most heading aliases in the first 30 lines;
+  `field_for` aliases; `parse_address` 1.001 / 1/1 / 2:17 / U3:100 / absolute 529 = 2.17; universe 0 in the file → +1 with a note;
+  channels from a column or "13ch" in the mode), `match_row` (exact manufacturer family + model — show profiles before library —
+  then mode by name, else by channel count; then fuzzy bigram Dice ≥ 0.62 with a usable mode; else `needs_profile`), `preview`
+  (rows without an address get the first free gap; overlaps inside the file and with the current patch; past 512).
+  `manufacturer_family` drops DJ/Professional/Lighting… and maps ADJ → American DJ.
+* The engine never reads the library: `lighting/library.ts` (`libraryCandidates`, key = "manufacturer␁fixture idx␁mode idx",
+  `profileForKey`) sends a flat candidate list to the async Tauri command `patch_import_preview {path, library}`.
+* UI: Patch › ⇪ Import… (`lighting/PatchImport.tsx`): preview table (✓ matched / ≈ check, untick to refuse / ⚠ needs profile,
+  overlaps; existing-patch overlaps only when merging), Replace (confirm; removes old fixtures from groups/cues/positions/match
+  list) or Merge, groups per fixture type or from the Group column, lay out each type on its own line. Unmatched rows get
+  `FixtureProfile.needs_profile` placeholders (`needs-profile-<slug>-<n>ch`, generic `other` channels) — hatched orange in the grid,
+  banner + `ProfileTools.tsx` `ProfileEditor` (channel list editor, clears the flag) / `FindProfile` (library search, highlights
+  modes with the same footprint, swaps every fixture using the profile, drops the placeholder).
+
 ## Must verify on real gear (tell the owner before relying on it)
 
 - [x] COB Cannon Wash 4ch (= R G B A, Open Fixture Library) and Intimidator Spot LED 250 Advanced 13ch (QLC+ library)
@@ -313,6 +331,8 @@ dark rounded square (`npx tauri icon <1024px png>`); `public/brand/mark.png` is 
 - [ ] Match background fade on a background change looks smooth on real fixtures (1.5 s default) and the role guesses fit the
       owner's group names. Owner (Dec 2026): no house lights yet; front wash is its own group ("Front Wash" → guessed
       front_wash, stays out). The Intimidator Spots sit in "Movers" (role effects → they follow)
+- [ ] Patch import against a REAL Lightkey CSV export (asked the owner Dec 2026; only tested with a hand-made Lightkey-style
+      file and the generic formats in the tests) — column names, address format, mode text
 - [ ] "Match background" reads pixels through the asset protocol (needs its CORS header = app origin; works in
       Chromium tests) — confirm on macOS/Windows that a video background drives the lights
 
@@ -336,7 +356,8 @@ dark rounded square (`npx tauri icon <1024px png>`); `public/brand/mark.png` is 
    profile; Lighting plan draws scenery.
 2. **Fixture library** — *v0.4.0:* 2,279 fixtures / 6,921 modes bundled (OFL + QLC+), Lightkey-style
    patch grid (universes, drag to add/move, overlap warnings, fixture details, groups), real COR patch.
-   Still to do: profile editor UI, pixel/matrix modes, import Lightkey patch export.
+   *v0.21.0:* patch import (CSV/TSV, Lightkey first) with auto-matching + basic profile editor.
+   Still to do: colour-wheel slots in the profile editor, pixel/matrix modes.
 3. **Lighting engine** — *v0.7.0:* group editor (create/rename/aliases/add-remove selection), delete fixtures in
    Patch (button + Delete key), drag lights on the 2D plan (moves them in the Visualizer too), Plan/3D toggle
    (`lighting/Stage3D.tsx` reuses `shared/stage3d/scene.ts`), "match background" (`shared/bgmatch.ts`:

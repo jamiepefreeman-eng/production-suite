@@ -11,98 +11,13 @@ import {
   type Point,
 } from "../../shared/drag";
 import { pushLog, updateShow } from "../../shared/store";
-import type {
-  Attr,
-  Fixture,
-  FixtureKind,
-  FixtureProfile,
-  Show,
-} from "../../shared/types";
-
-// ─────────────────────────────────────────────── Library data
-
-interface LibMode {
-  name: string;
-  ch: [Attr, number, string][];
-}
-interface LibFixture {
-  model: string;
-  kind: FixtureKind;
-  type: string;
-  src: "ofl" | "qlc";
-  pan: number;
-  tilt: number;
-  beam: number;
-  colors: [string, number, string][];
-  gobos: number[];
-  modes: LibMode[];
-}
-interface Library {
-  version: number;
-  count: number;
-  manufacturers: Record<string, LibFixture[]>;
-}
-
-let libraryPromise: Promise<Library> | null = null;
-function loadLibrary(): Promise<Library> {
-  libraryPromise ??= fetch("fixture-library.json").then((r) => {
-    if (!r.ok) throw new Error(`fixture library: HTTP ${r.status}`);
-    return r.json() as Promise<Library>;
-  });
-  return libraryPromise;
-}
-
-const slug = (s: string) =>
-  s
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-const hexToRgb = (h: string) => ({
-  r: parseInt(h.slice(1, 3), 16) / 255,
-  g: parseInt(h.slice(3, 5), 16) / 255,
-  b: parseInt(h.slice(5, 7), 16) / 255,
-});
-
-/** Library mode -> a profile the engine understands. */
-export function profileFromLibrary(
-  manufacturer: string,
-  f: LibFixture,
-  m: LibMode,
-): FixtureProfile {
-  const attrs = new Set(m.ch.map((c) => c[0]));
-  return {
-    id: slug(`${manufacturer} ${f.model} ${m.name}`),
-    manufacturer,
-    model: f.model,
-    mode: m.name,
-    kind: f.kind,
-    channels: m.ch.map(([attr, def, name]) => ({ attr, default: def, name })),
-    gobo_slots: attrs.has("gobo") ? f.gobos : [],
-    color_wheel: attrs.has("color_wheel")
-      ? f.colors.map(([name, dmx, hex]) => ({ name, dmx, rgb: hexToRgb(hex) }))
-      : [],
-    pan_range: attrs.has("pan") ? f.pan : 0,
-    tilt_range: attrs.has("tilt") ? f.tilt : 0,
-    beam_angle: f.beam,
-    needs_verification: false,
-  };
-}
+import type { Fixture, FixtureProfile, Show } from "../../shared/types";
+import PatchImport from "./PatchImport";
+import { FindProfile, ProfileEditor } from "./ProfileTools";
+import { defaultPlacement, loadLibrary, profileFromLibrary, type LibFixture, type Library } from "./library";
 
 type ProfileDrag = { profile: FixtureProfile; count: number };
 type FixtureDrag = { id: number; grab: number };
-
-/** Where a new fixture appears in the Visualizer, by type (adjust there). */
-function defaultPlacement(
-  kind: FixtureKind,
-  n: number,
-): { position: [number, number, number]; rotation: [number, number, number] } {
-  const x = -4 + (n % 9) * 1;
-  if (kind === "moving_spot" || kind === "moving_wash")
-    return { position: [x, 6, 0], rotation: [180, 0, 0] };
-  if (kind === "puck" || kind === "strip")
-    return { position: [x, 0.05, -3.5], rotation: [-12, 0, 0] };
-  return { position: [x, 5, 5], rotation: [-135, 0, 0] };
-}
 
 /** Add `count` fixtures of a profile starting at `address` (packed one after another). */
 async function addFixtures(
@@ -158,6 +73,10 @@ export default function PatchView({ show }: { show: Show }) {
   const [universe, setUniverse] = useState(1);
   const [extraUniverses, setExtra] = useState<number[]>([]);
   const [selected, setSelected] = useState<number | null>(null);
+  const [importing, setImporting] = useState(false);
+  const [tool, setTool] = useState<{ kind: "edit" | "find"; profile: string } | null>(null);
+  const toolProfile = tool ? show.profiles.find((p) => p.id === tool.profile) : undefined;
+  const needs = show.profiles.filter((p) => p.needs_profile && show.fixtures.some((f) => f.profile_id === p.id));
 
   const universes = useMemo(
     () =>
@@ -220,7 +139,36 @@ export default function PatchView({ show }: { show: Show }) {
           >
             +
           </button>
+          <span className="grow" />
+          <button className="pv-import" onClick={() => setImporting(true)} title="Import a patch from Lightkey or a spreadsheet (CSV / TSV)">
+            ⇪ Import…
+          </button>
         </div>
+        {needs.length > 0 && (
+          <div className="pv-needs">
+            <b>⚠ Needs profile</b>
+            <span className="muted">These imported fixtures have placeholder channels — their addresses are reserved but they won't light properly yet.</span>
+            {needs.map((p) => {
+              const fx = show.fixtures.filter((f) => f.profile_id === p.id);
+              return (
+                <div key={p.id} className="row">
+                  <span className="grow ellipsis">
+                    {p.manufacturer} {p.model} · {p.mode} · {p.channels.length} ch —{" "}
+                    <span className="muted">
+                      {fx
+                        .slice(0, 4)
+                        .map((f) => f.name)
+                        .join(", ")}
+                      {fx.length > 4 ? ` +${fx.length - 4}` : ""}
+                    </span>
+                  </span>
+                  <button onClick={() => setTool({ kind: "find", profile: p.id })}>Find profile</button>
+                  <button onClick={() => setTool({ kind: "edit", profile: p.id })}>Edit profile</button>
+                </div>
+              );
+            })}
+          </div>
+        )}
         {sel ? (
           <FixtureDetails
             key={sel.id}
@@ -228,6 +176,7 @@ export default function PatchView({ show }: { show: Show }) {
             fixture={sel}
             universes={universes}
             onClose={() => setSelected(null)}
+            onTool={(kind, profile) => setTool({ kind, profile })}
           />
         ) : (
           <div className="pv-hintbar muted">
@@ -243,6 +192,9 @@ export default function PatchView({ show }: { show: Show }) {
         />
         <GroupsEditor show={show} />
       </section>
+      {importing && <PatchImport show={show} onClose={() => setImporting(false)} />}
+      {tool?.kind === "edit" && toolProfile && <ProfileEditor show={show} profile={toolProfile} onClose={() => setTool(null)} />}
+      {tool?.kind === "find" && toolProfile && <FindProfile show={show} profile={toolProfile} onClose={() => setTool(null)} />}
     </div>
   );
 }
@@ -382,7 +334,7 @@ function UniverseGrid({
           return (
             <div
               key={`${s.f.id}-${s.start}`}
-              className={`pv-fix ${clash.has(s.f.id) ? "clash" : ""} ${selected === s.f.id ? "sel" : ""} ${s.first ? "first" : ""}`}
+              className={`pv-fix ${p?.needs_profile ? "needs" : ""} ${clash.has(s.f.id) ? "clash" : ""} ${selected === s.f.id ? "sel" : ""} ${s.first ? "first" : ""}`}
               style={{
                 gridRow: Math.floor((s.start - 1) / COLS) + 1,
                 gridColumn: `${((s.start - 1) % COLS) + 1} / span ${s.len}`,
@@ -453,11 +405,13 @@ function FixtureDetails({
   fixture,
   universes,
   onClose,
+  onTool,
 }: {
   show: Show;
   fixture: Fixture;
   universes: number[];
   onClose: () => void;
+  onTool: (kind: "edit" | "find", profile: string) => void;
 }) {
   const p = show.profiles.find((x) => x.id === fixture.profile_id);
   const set = (patch: Partial<Fixture>) =>
@@ -564,6 +518,18 @@ function FixtureDetails({
           </label>
         ))}
       </div>
+      {p && (
+        <div className={`row wrap ${p.needs_profile ? "pv-needs-row" : ""}`}>
+          {p.needs_profile && <b>⚠ Needs profile — placeholder channels from the import.</b>}
+          <span className="grow" />
+          <button onClick={() => onTool("find", p.id)} title="Pick this fixture's mode from the library">
+            Find profile
+          </button>
+          <button onClick={() => onTool("edit", p.id)} title="Edit the channel list">
+            Edit profile
+          </button>
+        </div>
+      )}
       {p?.needs_verification && (
         <div className="warn">
           ⚠ This profile was entered by hand — check the channel map against the
