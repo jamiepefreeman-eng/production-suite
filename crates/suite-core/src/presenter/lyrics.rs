@@ -92,10 +92,19 @@ pub fn parse_lyrics(id: u32, title: &str, text: &str, max_lines: usize) -> Prese
         buf.clear();
     };
 
+    // A "[Blank]" (or "[Blank 2]"…) section with no words is one empty slide.
+    let end_section = |label: &str, started_at: usize, slides: &mut Vec<Slide>| {
+        if slides.len() == started_at && label.to_lowercase().starts_with("blank") {
+            slides.push(Slide { id: slides.len() as u32 + 1, label: label.to_string(), ..Default::default() });
+        }
+    };
+    let mut section_start = 0;
     for line in text.lines() {
         if let Some(l) = section_label(line) {
             flush(&label, &mut buf, &mut slides);
+            end_section(&label, section_start, &mut slides);
             label = l;
+            section_start = slides.len();
         } else if line.trim().is_empty() {
             flush(&label, &mut buf, &mut slides);
         } else {
@@ -103,6 +112,7 @@ pub fn parse_lyrics(id: u32, title: &str, text: &str, max_lines: usize) -> Prese
         }
     }
     flush(&label, &mut buf, &mut slides);
+    end_section(&label, section_start, &mut slides);
 
     Presentation {
         id,
@@ -165,5 +175,12 @@ mod tests {
         for l in ["Chorus line", "Verse of praise", "Tag you're it", "Bridge over troubled water"] {
             assert!(section_label(l).is_none(), "{l} should be a lyric");
         }
+    }
+
+    #[test]
+    fn empty_blank_sections_become_blank_slides() {
+        let p = parse_lyrics(1, "T", "[Verse 1]\na\nb\n\n[Blank]\n\n[Chorus]\nc\n[Bridge]\n[Blank 2]", 4);
+        let got: Vec<_> = p.slides.iter().map(|s| (s.label.as_str(), s.text.as_str(), s.id)).collect();
+        assert_eq!(got, vec![("Verse 1", "a\nb", 1), ("Blank", "", 2), ("Chorus", "c", 3), ("Blank 2", "", 4)], "an empty Bridge is still dropped");
     }
 }

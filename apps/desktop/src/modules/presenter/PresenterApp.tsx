@@ -1112,14 +1112,7 @@ function PresentationSection({
   const follow = useFollowStatus();
   const theme = themeFor(show, p.id);
   const seq = sequence(p);
-  const [typing, setTyping] = useState<number | null>(null);
-  const add = async (after: number | null, entry: number | null, blank: boolean) => {
-    let id = 0;
-    await editPres(p.id, (x) => void (id = insertSlide(x, { after, entry, blank }, (i, label) => newSlide(i, label))));
-    if (!blank) setTyping(id);
-    pushLog("info", blank ? `Added a blank slide to “${p.title}”` : `Added a slide to “${p.title}”`);
-  };
-  const typingSlide = typing != null ? p.slides.find((s) => s.id === typing) : undefined;
+
   // If we know which repeat is live, light only that one.
   const cursorHere =
     cursor?.p === p.id &&
@@ -1154,7 +1147,7 @@ function PresentationSection({
         </button>
       </header>
       <div className="pp-grid">
-        {seq.map(({ slide, pos, entry }) => (
+        {seq.map(({ slide, pos }) => (
           <SlideTile
             key={`${slide.id}-${pos}`}
             p={p}
@@ -1169,8 +1162,6 @@ function PresentationSection({
             selected={selected?.p === p.id && selected.s === slide.id}
             onPick={() => onPick({ p: p.id, s: slide.id })}
             onGo={() => onGo({ p: p.id, pos })}
-            onInsert={(blank) => void add(slide.id, p.arrangement ? entry : null, blank)}
-            onEditText={() => setTyping(slide.id)}
             follow={
               follow?.running && follow.jump?.[0] === p.id && follow.jump?.[1] === slide.id
                 ? "jump"
@@ -1185,18 +1176,12 @@ function PresentationSection({
             }
           />
         ))}
-        {p.kind !== "header" && (
-          <div className="pp-add-tile">
-            <button title="Add a slide at the end and type its words" onClick={() => void add(null, null, false)}>
-              + Slide
-            </button>
-            <button title="Add an empty slide at the end (shows just the background)" onClick={() => void add(null, null, true)}>
-              + Blank
-            </button>
+        {p.slides.length === 0 && (
+          <div className="muted pp-empty-pres">
+            No slides — press ✎ to add some.
           </div>
         )}
       </div>
-      {typingSlide && <QuickSlideEdit p={p} slide={typingSlide} onClose={() => setTyping(null)} />}
     </section>
   );
 }
@@ -1213,8 +1198,6 @@ function SlideTile({
   selected,
   onPick,
   onGo,
-  onInsert,
-  onEditText,
   follow,
 }: {
   p: Presentation;
@@ -1227,14 +1210,11 @@ function SlideTile({
   selected: boolean;
   onPick: () => void;
   onGo: () => void;
-  onInsert: (blank: boolean) => void;
-  onEditText: () => void;
   /** Lyric Follow: this is the slide it will go to next ("ready" = it would advance now). */
   follow?: "next" | "ready" | "jump" | null;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [over, setOver] = useState(false);
-  const [menu, setMenu] = useState(false);
   useDropTarget(ref, ["media", "prop", "macro"], {
     onOver: () => setOver(true),
     onLeave: () => setOver(false),
@@ -1301,18 +1281,6 @@ function SlideTile({
       >
         <span className="num">{num}</span>
         <span className="grow ellipsis">{slide.label}</span>
-        <span className="pp-insert-wrap" onClick={(e) => e.stopPropagation()}>
-          <button className="icon light pp-insert-btn" title="Add a slide after this one" onClick={() => setMenu(!menu)}>
-            ＋
-          </button>
-          {menu && (
-            <div className="pp-insert-menu" onMouseLeave={() => setMenu(false)}>
-              <button onClick={() => (setMenu(false), onInsert(false))}>New slide after</button>
-              <button onClick={() => (setMenu(false), onInsert(true))}>Blank slide after</button>
-              <button onClick={() => (setMenu(false), onEditText())}>Edit words…</button>
-            </div>
-          )}
-        </span>
         <button
           className="icon light"
           title="Slide actions — or right-click"
@@ -1328,51 +1296,6 @@ function SlideTile({
   );
 }
 
-/** Small box to type a slide's words without leaving Show mode (new slides open in it). */
-function QuickSlideEdit({ p, slide, onClose }: { p: Presentation; slide: Slide; onClose: () => void }) {
-  const set = (patch: Partial<Slide>) => editPres(p.id, (x) => void Object.assign(x.slides.find((y) => y.id === slide.id) ?? {}, patch));
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        e.stopPropagation();
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", k, true);
-    return () => window.removeEventListener("keydown", k, true);
-  }, [onClose]);
-  return (
-    <div className="modal-back" onMouseDown={onClose}>
-      <div className="modal quick-slide" onMouseDown={(e) => e.stopPropagation()}>
-        <header className="row">
-          <h3 className="grow">{p.title}</h3>
-          <button className="icon" title="Close" onClick={onClose}>
-            ✕
-          </button>
-        </header>
-        <label className="inline">
-          Group{" "}
-          <input list="quick-slide-labels" value={slide.label} onChange={(e) => void set({ label: e.target.value })} />
-        </label>
-        <datalist id="quick-slide-labels">
-          {[...new Set([...groupNames(p), "Verse 1", "Verse 2", "Chorus", "Bridge", "Tag", "Blank"])].map((l) => (
-            <option key={l} value={l} />
-          ))}
-        </datalist>
-        <textarea autoFocus value={slide.text} placeholder="Type the words for this slide (leave empty for a blank slide)" onChange={(e) => void set({ text: e.target.value })} />
-        <div className="row end">
-          <small className="muted grow">Saved as you type. Changing the group moves the slide to that section.</small>
-          <button className="primary" onClick={onClose}>
-            Done
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ─────────────────────────────────────────────── Edit mode
 
 const editSlides = (pid: number, fn: (slides: Slide[]) => Slide[]) =>
   editPres(pid, (p) => void (p.slides = fn(p.slides)));
@@ -1502,6 +1425,8 @@ function EditPresentation({ p, show }: { p: Presentation; show: Show }) {
     </section>
   );
 }
+
+// ─────────────────────────────────────────────── Edit mode
 
 function SlideEditCard({
   p,
@@ -1638,6 +1563,44 @@ function SlideEditCard({
 
 // ─────────────────────────────────────────────── Reflow (all words, with groups)
 
+/**
+ * Reflow text → slides + order. Each run of slides with the same group is a block; the order of blocks is the
+ * arrangement. A block that repeats an earlier one word for word is a repeat (one copy kept, it plays twice).
+ * A later block with the same name but different words is kept as "Name (2)" — never dropped.
+ */
+export function reflowBlocks(slides: Slide[]): { order: string[]; kept: Slide[] } {
+  const blocks: { label: string; slides: Slide[] }[] = [];
+  for (const sl of slides) {
+    const last = blocks[blocks.length - 1];
+    if (last && last.label === sl.label) last.slides.push(sl);
+    else blocks.push({ label: sl.label, slides: [sl] });
+  }
+  const order: string[] = [];
+  const kept: Slide[] = [];
+  const firstText = new Map<string, string>();
+  const used = new Set(blocks.map((b) => b.label));
+  for (const b of blocks) {
+    const words = b.slides.map((x) => x.text).join("\n\n");
+    const seen = firstText.get(b.label);
+    if (seen === undefined) {
+      firstText.set(b.label, words);
+      kept.push(...b.slides);
+      order.push(b.label);
+    } else if (seen === words) {
+      order.push(b.label);
+    } else {
+      let n = 2;
+      while (used.has(`${b.label} (${n})`)) n++;
+      const label = `${b.label} (${n})`;
+      used.add(label);
+      firstText.set(label, words);
+      kept.push(...b.slides.map((x) => ({ ...x, label })));
+      order.push(label);
+    }
+  }
+  return { order, kept };
+}
+
 function Reflow({ p, onDone }: { p: Presentation; onDone: () => void }) {
   const [text, setText] = useState(() =>
     p.slides.map((s) => `[${s.label}]\n${s.text}`).join("\n\n"),
@@ -1714,27 +1677,44 @@ function Reflow({ p, onDone }: { p: Presentation; onDone: () => void }) {
     });
   };
 
+  /** "+ Slide": a blank line at the cursor starts a new slide in the same group. */
+  const insertBreak = () => {
+    const el = ta.current;
+    if (!el) return;
+    const at = el.selectionStart;
+    const before = text.slice(0, at);
+    const ins = before.endsWith("\n\n") || !before ? "" : before.endsWith("\n") ? "\n" : "\n\n";
+    setText(before + ins + text.slice(at));
+    requestAnimationFrame(() => {
+      el.focus();
+      el.selectionStart = el.selectionEnd = at + ins.length;
+    });
+  };
+  /**
+   * "+ Blank slide": an empty [Blank] section at the end of the section the cursor is in (never in the
+   * middle: the rest of the section would come back as a second "[Verse 1]", which Apply reads as a repeat).
+   */
+  const insertBlank = () => {
+    const el = ta.current;
+    if (!el) return;
+    const from = el.selectionStart;
+    const next = /^\[[^\]]+\]\s*$/m.exec(text.slice(from));
+    const at = next ? from + next.index : text.length;
+    const before = text.slice(0, at).replace(/\s+$/, "");
+    const after = text.slice(at);
+    const ins = `${before ? "\n\n" : ""}[Blank]\n${after ? "\n" : ""}`;
+    setText(before + ins + after);
+    requestAnimationFrame(() => {
+      el.focus();
+      el.selectionStart = el.selectionEnd = before.length + ins.length;
+    });
+  };
+
   const apply = async () => {
     try {
       const parsed = await api.parseLyrics(p.title, text, lines || 99);
-      // The order groups appear in the text = this version's arrangement.
-      const order: string[] = [];
-      let prev = "";
-      for (const s of parsed.slides)
-        if (s.label !== prev) (order.push(s.label), (prev = s.label));
-      // Repeated sections keep one copy of their slides; the repeat lives in the arrangement.
-      const seen = new Set<string>();
-      const firstOrder: string[] = [];
-      for (const g of order)
-        if (!seen.has(g)) (seen.add(g), firstOrder.push(g));
-      const repeats = order.length !== firstOrder.length;
-      const kept = parsed.slides.filter((s, i, all) => {
-        const firstIdx = all.findIndex((x) => x.label === s.label);
-        const blockEnd = all.findIndex(
-          (x, j) => j > firstIdx && x.label !== s.label,
-        );
-        return i >= firstIdx && (blockEnd < 0 || i < blockEnd);
-      });
+      const { order, kept } = reflowBlocks(parsed.slides);
+      const repeats = order.length !== new Set(order).size;
       await editPres(p.id, (x) => {
         // Media cues, formatting and elements stay with the slide in the same place.
         x.slides = kept.map((s, i) => ({
@@ -1763,6 +1743,12 @@ function Reflow({ p, onDone }: { p: Presentation; onDone: () => void }) {
   return (
     <section className="pp-reflow">
       <div className="pp-reflow-groups">
+        <button className="small" title="Start a new slide at the cursor (same section)" onClick={insertBreak}>
+          + Slide
+        </button>
+        <button className="small" title="Add an empty slide (shows just the background) after the section the cursor is in" onClick={insertBlank}>
+          + Blank slide
+        </button>
         <span className="pp-row-label">Insert group</span>
         {[
           ...new Set([

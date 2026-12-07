@@ -365,10 +365,21 @@ dark rounded square (`npx tauri icon <1024px png>`); `public/brand/mark.png` is 
   watcher); other files (chord-chart PDFs) open with the system viewer. Event `ccli-download {file, outcome: song|opened|failed,
   error}` → main-window log. Add song › "Open SongSelect" uses it ("Use my web browser instead" keeps `open_ccli_site`); the CCLI
   panel's reporting link opens in it too.
+  v0.26.1 (owner: Download did nothing): SongSelect starts downloads from page script, which `on_download` never sees. The window
+  now gets `ccli_window.js` as `initialization_script`: it records blobs from `URL.createObjectURL`, catches `<a download>` /
+  blob: / data: clicks (capture listener + `HTMLAnchorElement.prototype.click`), `window.open` of download-looking URLs, and a
+  lyrics file shown as text/plain; song text (song extension or lyrics-like, not HTML/JSON, ≤ 300 KB) is handed over by navigating
+  to `https://production-suite.invalid/import?name=…&text=…`, which `on_navigation` cancels and imports (`bridge_song`,
+  `save_and_import` → `finished`). Other files (PDF charts) are shown in the window. `on_new_window` opens target=_blank links in the
+  same window; the script adds a small "◀ Back" button. Tested in Chromium against a fake SongSelect page (all four styles).
 * Adding slides: `presenter/groups.ts insertSlide(p, {after, entry, blank}, make)` — a normal slide joins the group of the slide
   before it; a blank slide gets its own group "Blank", "Blank 2"… and, if an arrangement is selected, is put into it after the
   clicked entry. Show mode: ＋ on each tile (New slide after / Blank slide after / Edit words…), "+ Slide / + Blank" tile at the end
-  of each presentation, `QuickSlideEdit` box (opens for new slides; Esc / Done). Edit mode: ＋ / ▢ on each card, + Blank slide.
+  of each presentation — REMOVED in v0.26.1 (owner wants adding slides only in Edit / Reflow). Edit mode: ＋ / ▢ on each card,
+  + Add slide / + Blank slide. Reflow: "+ Slide" (blank line at the cursor) and "+ Blank slide" (an empty `[Blank]` section at the
+  END of the cursor's section — never splitting it). `parse_lyrics` turns an empty `[Blank…]` section into one empty slide (tested).
+  Reflow Apply = `reflowBlocks`: a later block with the same name is a repeat only if its words match; otherwise it becomes
+  "Name (2)" (it used to be dropped — lost lyrics).
 * Lyric Follow timing (owner: it moved in 2–3 word jumps): `transcribe.rs` asks whisper for token timestamps and returns
   `Transcript {text, words: [(word, end ms)]}` (`words_from_tokens`, tested: joins sub-word tokens, drops [..]/(..) annotations);
   the follow thread transcribes every 0.4 s (was 0.9) and maps word ends onto the follower clock (`captured_ms` − chunk length);
@@ -450,7 +461,8 @@ dark rounded square (`npx tauri icon <1024px png>`); `public/brand/mark.png` is 
       OpenLyrics only from hand-made samples. Downloads watcher on macOS (FSEvents) / Windows: browsers' temporary names
       (.crdownload / .download) and the move into "Imported"; opening URLs / the report with `open` / `explorer` on Windows.
       SongSelect .txt is checked against three of the owner's real downloads (newer footer layout).
-- [ ] SongSelect window (v0.25.0): signing in to CCLI inside WKWebView / WebView2, downloads reaching `on_download` on macOS
+- [ ] SongSelect window (v0.25.0/v0.26.1): which way SongSelect really downloads (the page script covers blob / download links /
+      window.open / text shown in the window — tested only on a fake page); signing in to CCLI inside WKWebView / WebView2, downloads reaching `on_download` on macOS
       (needs macOS 11.3+) and Windows, the lyrics download's file name, chord-chart PDFs opening. Not testable in the cloud.
 - [ ] Word-by-word Lyric Follow (v0.25.0): whisper token timestamps (`set_token_timestamps`) on the owner's Mac; 0.4 s passes on the
       Windows PCs (CPU only — check `latency_ms` stays under ~0.4 s with the tiny/base model); look-ahead feel with a real singer

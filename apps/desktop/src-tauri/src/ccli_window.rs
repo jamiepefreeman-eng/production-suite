@@ -15,10 +15,43 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use tauri::webview::DownloadEvent;
+use tauri::webview::{DownloadEvent, NewWindowResponse};
 use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
 
 pub const LABEL: &str = "ccli";
+
+/// Runs in every page of the window: hands song downloads to the app (see the file's header).
+const PAGE_SCRIPT: &str = include_str!("ccli_window.js");
+/// The page script "navigates" here with the song; the app cancels the navigation and imports it.
+const BRIDGE_HOST: &str = "production-suite.invalid";
+
+/// A song handed over by the page script: `?name=…&text=…`.
+fn bridge_song(url: &tauri::Url) -> Option<(String, String)> {
+    if url.host_str() != Some(BRIDGE_HOST) {
+        return None;
+    }
+    let (mut name, mut text) = (String::new(), None);
+    for (k, v) in url.query_pairs() {
+        match k.as_ref() {
+            "name" => name = v.into_owned(),
+            "text" => text = Some(v.into_owned()),
+            _ => {}
+        }
+    }
+    Some((name, text?))
+}
+
+/// Save a song the page handed over and import it like any download.
+fn save_and_import(app: &AppHandle, name: &str, text: &str) {
+    let Some(dir) = downloads_dir(app) else { return };
+    let path = unique_path(&dir, &file_name_for(Path::new(name), ""));
+    match std::fs::write(&path, text) {
+        Ok(()) => finished(app, path),
+        Err(e) => {
+            let _ = app.emit("ccli-download", CcliDownload { file: path.display().to_string(), outcome: "failed".into(), error: Some(e.to_string()) });
+        }
+    }
+}
 
 /// `ccli-download` event: what happened to a file downloaded in the SongSelect window.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -105,7 +138,25 @@ pub async fn open_ccli_window(app: AppHandle, url: String) -> Result<(), String>
         return Ok(());
     }
     let dl_app = app.clone();
+    let nav_app = app.clone();
+    let popup_app = app.clone();
     WebviewWindowBuilder::new(&app, LABEL, WebviewUrl::External(parsed))
+        .initialization_script(PAGE_SCRIPT)
+        .on_navigation(move |url| {
+            let Some((name, text)) = bridge_song(url) else { return true };
+            let app = nav_app.clone();
+            std::thread::spawn(move || save_and_import(&app, &name, &text));
+            false // never actually go there
+        })
+        // Links that would open a new window (target=_blank) open in this window instead.
+        .on_new_window(move |url, _features| {
+            if matches!(url.scheme(), "http" | "https") {
+                if let Some(w) = popup_app.get_webview_window(LABEL) {
+                    let _ = w.navigate(url);
+                }
+            }
+            NewWindowResponse::Deny
+        })
         .title("SongSelect — downloads go straight into your Library")
         .inner_size(1180.0, 860.0)
         .min_inner_size(640.0, 480.0)
@@ -145,6 +196,16 @@ pub async fn open_ccli_window(app: AppHandle, url: String) -> Result<(), String>
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn songs_handed_over_by_the_page() {
+        let u: tauri::Url = "https://production-suite.invalid/import?name=Song-lyrics.txt&text=Title%0A%0AVerse%201%0ALine%20%26%20more%2B".parse().unwrap();
+        assert_eq!(bridge_song(&u), Some(("Song-lyrics.txt".into(), "Title\n\nVerse 1\nLine & more+".into())));
+        assert_eq!(bridge_song(&"https://songselect.ccli.com/import?text=x".parse().unwrap()), None);
+        assert_eq!(bridge_song(&"https://production-suite.invalid/import?name=a".parse().unwrap()), None);
+        assert_eq!(file_name_for(Path::new("song.txt"), ""), "song.txt");
+        assert_eq!(file_name_for(Path::new(""), ""), "download.txt");
+    }
 
     #[test]
     fn download_names_are_safe_and_unique() {

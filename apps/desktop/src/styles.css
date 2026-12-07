@@ -1168,16 +1168,7 @@ input.mid { width: 110px; }
 .pp-lib-add > button.primary { grid-column: 1 / -1; background: var(--accent); color: #111; font-weight: 600; border-right: none; border-bottom: 1px solid var(--line); }
 /* Adding slides (v0.25.0) */
 .pp-add-slide { display: flex; flex-direction: column; gap: 6px; padding: 8px; justify-content: center; }
-.pp-add-slide button, .pp-add-tile button { background: transparent; border: 1px dashed var(--line-2); color: var(--muted); }
-.pp-add-slide button:hover, .pp-add-tile button:hover { color: var(--text); border-color: var(--accent); }
-.pp-add-tile { display: flex; flex-direction: column; gap: 6px; justify-content: center; border: 2px dashed var(--line); border-radius: 4px; padding: 8px; min-height: 60px; }
-.pp-insert-wrap { position: relative; display: inline-flex; }
-.pp-slide:not(:hover) .pp-insert-btn:not(:focus) { opacity: 0; }
-.pp-insert-menu { position: absolute; right: 0; bottom: 100%; z-index: 6; display: flex; flex-direction: column; min-width: 150px; background: var(--panel-2); border: 1px solid var(--line-2); border-radius: 6px; padding: 4px; box-shadow: 0 6px 20px #0009; }
-.pp-insert-menu button { text-align: left; background: transparent; border: none; padding: 5px 8px; font-weight: 500; color: var(--text); white-space: nowrap; }
-.pp-insert-menu button:hover { background: var(--panel-3); }
-.quick-slide { width: min(560px, 92vw); display: flex; flex-direction: column; gap: 8px; }
-.quick-slide h3 { margin: 0; }
-.quick-slide textarea { width: 100%; box-sizing: border-box; min-height: 160px; font-size: 15px; line-height: 1.4; resize: vertical; }
+.pp-add-slide button { background: transparent; border: 1px dashed var(--line-2); color: var(--muted); }
+.pp-add-slide button:hover { color: var(--text); border-color: var(--accent); }
 .pp-slide.follow-jump { outline: 2px solid #22d3ee; outline-offset: 1px; animation: follow-pulse 0.8s ease-in-out infinite alternate; }
 .follow-jump-note { display: flex; flex-direction: column; gap: 6px; padding: 6px 8px; border: 1px solid #22d3ee; border-radius: 6px; color: #a5f3fc; }
