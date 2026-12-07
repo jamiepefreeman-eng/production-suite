@@ -630,7 +630,7 @@ export type ScreenKind = "audience" | "stage" | "stream";
 export interface ScreenOutput { id: number; name: string; kind: ScreenKind; theme: string }
 
 // ── Patch import (suite_core::lighting::patch_import)
-export type ImportField = "name" | "manufacturer" | "model" | "mode" | "universe" | "address" | "channels" | "group";
+export type ImportField = "name" | "manufacturer" | "model" | "mode" | "universe" | "address" | "channels" | "group" | "count" | "pos_x" | "pos_y";
 export interface ImportColumn { header: string; field: ImportField | null }
 export interface ImportRow {
   line: number;
@@ -642,6 +642,9 @@ export interface ImportRow {
   address: number | null;
   channels: number | null;
   group: string;
+  /** stage-plan position from the file (any units) */
+  x: number | null;
+  y: number | null;
 }
 export interface ParsedPatch {
   delimiter: "comma" | "tab" | "semicolon" | string;

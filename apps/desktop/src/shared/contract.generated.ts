@@ -14801,7 +14801,9 @@ export const patchImportPreview: T.ImportPreview = {
         "universe": 1,
         "address": 1,
         "channels": 4,
-        "group": "Back"
+        "group": "Back",
+        "x": null,
+        "y": null
       },
       {
         "line": 3,
@@ -14812,7 +14814,9 @@ export const patchImportPreview: T.ImportPreview = {
         "universe": 1,
         "address": null,
         "channels": 13,
-        "group": ""
+        "group": "",
+        "x": null,
+        "y": null
       },
       {
         "line": 4,
@@ -14823,7 +14827,9 @@ export const patchImportPreview: T.ImportPreview = {
         "universe": 2,
         "address": 1,
         "channels": 6,
-        "group": ""
+        "group": "",
+        "x": null,
+        "y": null
       }
     ],
     "skipped": [
@@ -14845,7 +14851,9 @@ export const patchImportPreview: T.ImportPreview = {
         "universe": 1,
         "address": 1,
         "channels": 4,
-        "group": "Back"
+        "group": "Back",
+        "x": null,
+        "y": null
       },
       "matched": {
         "kind": "exact",
@@ -14875,7 +14883,9 @@ export const patchImportPreview: T.ImportPreview = {
         "universe": 1,
         "address": null,
         "channels": 13,
-        "group": ""
+        "group": "",
+        "x": null,
+        "y": null
       },
       "matched": {
         "kind": "exact",
@@ -14905,7 +14915,9 @@ export const patchImportPreview: T.ImportPreview = {
         "universe": 2,
         "address": 1,
         "channels": 6,
-        "group": ""
+        "group": "",
+        "x": null,
+        "y": null
       },
       "matched": {
         "kind": "needs_profile",

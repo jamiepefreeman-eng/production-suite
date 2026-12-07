@@ -65,6 +65,21 @@ function layOut(list: { kind: FixtureKind; type: string }[]): Pick<Fixture, "pos
   });
 }
 
+/** Place fixtures from the file's own stage plan (Lightkey "Position X / Y"): fitted into 12 m × 8 m,
+ *  centred; a bigger Y is taken as further downstage (towards the audience). VERIFY against a real Lightkey plan.
+ *  Height and aim come from the fixture kind. */
+function fromPlan(list: { kind: FixtureKind; x: number; y: number }[]): Pick<Fixture, "position" | "rotation">[] {
+  const xs = list.map((p) => p.x);
+  const ys = list.map((p) => p.y);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const s = Math.min(12 / Math.max(1e-6, x1 - x0), 8 / Math.max(1e-6, y1 - y0), 0.1);
+  const r = (v: number) => Math.round(v * 100) / 100;
+  return list.map(({ kind, x, y }) => {
+    const base = defaultPlacement(kind, 0);
+    return { position: [r((x - (x0 + x1) / 2) * s), base.position[1], r((y - (y0 + y1) / 2) * s)], rotation: base.rotation };
+  });
+}
+
 export default function PatchImport({ show, onClose }: { show: Show; onClose: () => void }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -103,6 +118,8 @@ export default function PatchImport({ show, onClose }: { show: Show; onClose: ()
     return c;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pv, rejected]);
+  /** The file has its own stage plan (positions on every fixture, not all the same). */
+  const usePlan = !!pv && pv.rows.every((r) => r.row.x != null && r.row.y != null) && new Set(pv.rows.map((r) => `${r.row.x},${r.row.y}`)).size > 1;
   const overlapsOf = (r: PreviewRow) => [...r.overlaps_file, ...(replace ? [] : r.overlaps_patch)];
   const problems = pv ? pv.rows.filter((r) => overlapsOf(r).length || r.past_end).length : 0;
 
@@ -135,7 +152,11 @@ export default function PatchImport({ show, onClose }: { show: Show; onClose: ()
                 .map((g) => g.trim())
                 .filter(Boolean)
             : [];
-      const places = layout ? layOut(profiles.map((p) => ({ kind: p.kind, type: `${p.manufacturer} ${p.model}` }))) : null;
+      const places = !layout
+        ? null
+        : usePlan
+          ? fromPlan(profiles.map((p, i) => ({ kind: p.kind, x: pv.rows[i].row.x ?? 0, y: pv.rows[i].row.y ?? 0 })))
+          : layOut(profiles.map((p) => ({ kind: p.kind, type: `${p.manufacturer} ${p.model}` })));
 
       await updateShow((d) => {
         if (replace) dropFixtures(d, new Set(d.fixtures.map((f) => f.id)));
@@ -309,7 +330,8 @@ export default function PatchImport({ show, onClose }: { show: Show; onClose: ()
                 </select>
               </label>
               <label className="inline" title="Each fixture type on its own line across the stage (move them in the Visualizer after)">
-                <input type="checkbox" checked={layout} onChange={(e) => setLayout(e.target.checked)} /> Lay fixtures out in the Visualizer
+                <input type="checkbox" checked={layout} onChange={(e) => setLayout(e.target.checked)} />{" "}
+                {usePlan ? "Place fixtures in the Visualizer from the file's stage plan" : "Lay fixtures out in the Visualizer"}
               </label>
             </div>
             {!replace && pv.rows.some((r) => r.overlaps_patch.length) && (

@@ -261,6 +261,11 @@ dark rounded square (`npx tauri icon <1024px png>`); `public/brand/mark.png` is 
   then mode by name, else by channel count; then fuzzy bigram Dice ≥ 0.62 with a usable mode; else `needs_profile`), `preview`
   (rows without an address get the first free gap; overlaps inside the file and with the current patch; past 512).
   `manufacturer_family` drops DJ/Professional/Lighting… and maps ADJ → American DJ.
+* REAL Lightkey export (owner's Demo_Project.tsv, Dec 2026; test `real_lightkey_export`): tab-separated, columns Universe,
+  Address (`001`), Count, Manufacturer, Model, Manufacturer & model, Mode (`Mode 1`), Channels, Short name (= name), External
+  reference, Comments, Position X, Position Y. Count > 1 expands to N fixtures packed by footprint ("Name 1…N").
+  `ImportRow.x/y` → `PatchImport.tsx fromPlan` places fixtures from Lightkey's plan (fit 12 × 8 m, centred, bigger Y = downstage —
+  VERIFY orientation against Lightkey's stage view; height/aim from the fixture kind).
 * The engine never reads the library: `lighting/library.ts` (`libraryCandidates`, key = "manufacturer␁fixture idx␁mode idx",
   `profileForKey`) sends a flat candidate list to the async Tauri command `patch_import_preview {path, library}`.
 * UI: Patch › ⇪ Import… (`lighting/PatchImport.tsx`): preview table (✓ matched / ≈ check, untick to refuse / ⚠ needs profile,
@@ -331,8 +336,8 @@ dark rounded square (`npx tauri icon <1024px png>`); `public/brand/mark.png` is 
 - [ ] Match background fade on a background change looks smooth on real fixtures (1.5 s default) and the role guesses fit the
       owner's group names. Owner (Dec 2026): no house lights yet; front wash is its own group ("Front Wash" → guessed
       front_wash, stays out). The Intimidator Spots sit in "Movers" (role effects → they follow)
-- [ ] Patch import against a REAL Lightkey CSV export (asked the owner Dec 2026; only tested with a hand-made Lightkey-style
-      file and the generic formats in the tests) — column names, address format, mode text
+- [x] Patch import against a REAL Lightkey export (owner's Demo_Project.tsv, v0.21.1). Still to check: a patch with the
+      owner's real fixtures (COB / MDAC / Intimidator names as Lightkey writes them) and the plan's Y direction
 - [ ] "Match background" reads pixels through the asset protocol (needs its CORS header = app origin; works in
       Chromium tests) — confirm on macOS/Windows that a video background drives the lights
 

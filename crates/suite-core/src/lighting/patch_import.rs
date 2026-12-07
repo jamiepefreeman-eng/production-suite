@@ -23,6 +23,11 @@ pub enum ImportField {
     Address,
     Channels,
     Group,
+    /// How many identical fixtures the line stands for (Lightkey "Count"), packed one after another.
+    Count,
+    /// Position on the other program's stage plan (Lightkey "Position X / Y").
+    PosX,
+    PosY,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -46,6 +51,9 @@ pub struct ImportRow {
     /// Footprint from the file (a channels column, or "13ch" in the mode).
     pub channels: Option<u16>,
     pub group: String,
+    /// Stage-plan position from the file (any units; the UI scales them onto the stage).
+    pub x: Option<f32>,
+    pub y: Option<f32>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -291,7 +299,7 @@ pub fn field_for(header: &str) -> Option<ImportField> {
     let h = norm(header);
     let h = h.trim_start_matches("fixture ").trim();
     let is = |list: &[&str]| list.contains(&h);
-    if is(&["name", "label", "fixture name", "user name", "description", "display name", "nickname"]) {
+    if is(&["name", "label", "fixture name", "short name", "user name", "description", "display name", "nickname"]) {
         Some(Name)
     } else if is(&["manufacturer", "brand", "make", "vendor", "mfr", "mfg", "maker"]) {
         Some(Manufacturer)
@@ -307,6 +315,12 @@ pub fn field_for(header: &str) -> Option<ImportField> {
         Some(Channels)
     } else if is(&["group", "groups", "zone", "category", "layer"]) {
         Some(Group)
+    } else if is(&["count", "quantity", "qty", "amount"]) {
+        Some(Count)
+    } else if is(&["position x", "pos x", "x", "x position", "plan x"]) {
+        Some(PosX)
+    } else if is(&["position y", "pos y", "y", "y position", "plan y"]) {
+        Some(PosY)
     } else {
         None
     }
@@ -409,7 +423,27 @@ pub fn parse_patch(text: &str) -> Result<ParsedPatch, String> {
             None => {}
         }
         r.channels = get(ImportField::Channels).trim().parse().ok().filter(|v| (1..=512).contains(v)).or_else(|| channels_in(&r.mode));
-        rows.push(r);
+        let num = |f: ImportField| get(f).trim().replace(',', ".").parse::<f32>().ok().filter(|v| v.is_finite());
+        r.x = num(ImportField::PosX);
+        r.y = num(ImportField::PosY);
+        // "Count" > 1: that many fixtures one after another (named "MH 1", "MH 2"… when the line has a name).
+        let count: u16 = get(ImportField::Count).trim().parse().ok().filter(|n| (1..=512).contains(n)).unwrap_or(1);
+        if count == 1 {
+            rows.push(r);
+        } else {
+            for k in 0..count {
+                let mut c = r.clone();
+                if !r.name.is_empty() {
+                    c.name = format!("{} {}", r.name, k + 1);
+                }
+                if let (Some(a), Some(fp)) = (r.address, r.channels) {
+                    c.address = Some(a + k * fp);
+                } else if k > 0 {
+                    c.address = None; // no footprint known: let the preview find room
+                }
+                rows.push(c);
+            }
+        }
     }
     // Universe 0 in the file (Art-Net style) → shift everything up by one.
     if rows.iter().any(|r| r.universe == Some(0)) {
@@ -619,6 +653,25 @@ mod tests {
         assert_eq!(decode_text(&le), "Name\tModel");
         assert_eq!(decode_text(b"\xEF\xBB\xBFName"), "Name");
         assert_eq!(decode_text(b"Caf\xe9"), "Café");
+    }
+
+    #[test]
+    fn real_lightkey_export() {
+        // Lightkey "Export patch" (tab-separated), from the owner's Demo Project, plus a Count = 3 line.
+        let text = "Universe\tAddress\tCount\tManufacturer\tModel\tManufacturer & model\tMode\tChannels\tShort name\tExternal reference\tComments\tPosition X\tPosition Y\n\
+            1\t001\t1\tGeneric\tSampleMove\tGeneric SampleMove\tMode 1\t20\tMH1\t\t\t0.0\t1.0\n\
+            1\t161\t1\tGeneric\tSampleMove Wash LED\tGeneric SampleMove Wash LED\tMode 1\t39\tW1\t\t\t27.0\t0.0\n\
+            1\t403\t1\tGeneric\tPAR Spot\tGeneric PAR Spot\tMode 1\t1\tFS1\t\t\t28.0\t73.0\n\
+            2\t001\t3\tADJ\tCOB Cannon Wash\tADJ COB Cannon Wash\tMode 2\t4\tBack\t\t\t10.0\t5.0\n";
+        let p = parse_patch(text).unwrap();
+        assert_eq!(p.delimiter, "tab");
+        assert_eq!(p.rows.len(), 6);
+        assert_eq!((p.rows[0].name.as_str(), p.rows[0].universe, p.rows[0].address, p.rows[0].channels), ("MH1", Some(1), Some(1), Some(20)));
+        assert_eq!((p.rows[2].x, p.rows[2].y), (Some(28.0), Some(73.0)));
+        let names: Vec<(&str, Option<u16>)> = p.rows[3..].iter().map(|r| (r.name.as_str(), r.address)).collect();
+        assert_eq!(names, vec![("Back 1", Some(1)), ("Back 2", Some(5)), ("Back 3", Some(9))]);
+        assert_eq!(match_row(&p.rows[3], &lib(), &[]).key.as_deref(), Some("cob4"));
+        assert_eq!(match_row(&p.rows[0], &lib(), &[]).kind, MatchKind::NeedsProfile, "Lightkey's demo fixtures aren't real");
     }
 
     #[test]
