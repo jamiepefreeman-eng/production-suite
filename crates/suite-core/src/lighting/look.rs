@@ -137,4 +137,7 @@ pub struct Cue {
     /// Effects the cue starts (and stops again when another cue takes over).
     #[cfg_attr(feature = "serde", serde(default))]
     pub effects: Vec<u32>,
+    /// Firing the cue switches "match background" on or off.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub match_background: Option<super::matching::MatchAction>,
 }

@@ -196,11 +196,11 @@ pub fn demo_show() -> Show {
 
     let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
     let groups = vec![
-        Group { name: "Back Wall".into(), aliases: s(&["curtains", "curtain", "backdrop", "upstage wall", "back"]), fixtures: curtains.clone() },
-        Group { name: "Front Wash".into(), aliases: s(&["front spots", "front lights", "fronts", "front", "cannons"]), fixtures: fronts.clone() },
-        Group { name: "Side Walls".into(), aliases: s(&["sidewalls", "sides", "side wall", "side lights"]), fixtures: sides.clone() },
-        Group { name: "Movers".into(), aliases: s(&["moving heads", "moving lights", "spots", "intimidators", "heads"]), fixtures: movers.clone() },
-        Group { name: "Backlights".into(), aliases: s(&["backlight", "back lights", "backlighting", "rear lights"]), fixtures: backs.clone() },
+        Group { role: None, name: "Back Wall".into(), aliases: s(&["curtains", "curtain", "backdrop", "upstage wall", "back"]), fixtures: curtains.clone() },
+        Group { role: None, name: "Front Wash".into(), aliases: s(&["front spots", "front lights", "fronts", "front", "cannons"]), fixtures: fronts.clone() },
+        Group { role: None, name: "Side Walls".into(), aliases: s(&["sidewalls", "sides", "side wall", "side lights"]), fixtures: sides.clone() },
+        Group { role: None, name: "Movers".into(), aliases: s(&["moving heads", "moving lights", "spots", "intimidators", "heads"]), fixtures: movers.clone() },
+        Group { role: None, name: "Backlights".into(), aliases: s(&["backlight", "back lights", "backlighting", "rear lights"]), fixtures: backs.clone() },
     ];
 
     // Rough focus points — re-record them during a focus session.
@@ -239,9 +239,9 @@ pub fn demo_show() -> Show {
         st.tilt = Some(v.tilt);
     }
     let cues = vec![
-        Cue { id: 1, name: "Walk-in".into(), look: look(&[(&curtains, 0.6, blue), (&sides, 0.5, blue), (&fronts, 0.4, warm)]), fade_ms: 3000, source_text: None, bpm: None, effects: vec![] },
-        Cue { id: 2, name: "Worship — Full".into(), look: worship, fade_ms: 2000, source_text: None, bpm: None, effects: vec![] },
-        Cue { id: 3, name: "Sermon".into(), look: look(&[(&fronts, 0.9, warm), (&curtains, 0.2, blue), (&sides, 0.2, blue)]), fade_ms: 4000, source_text: None, bpm: None, effects: vec![] },
+        Cue { id: 1, name: "Walk-in".into(), look: look(&[(&curtains, 0.6, blue), (&sides, 0.5, blue), (&fronts, 0.4, warm)]), fade_ms: 3000, source_text: None, bpm: None, effects: vec![], match_background: None },
+        Cue { id: 2, name: "Worship — Full".into(), look: worship, fade_ms: 2000, source_text: None, bpm: None, effects: vec![], match_background: None },
+        Cue { id: 3, name: "Sermon".into(), look: look(&[(&fronts, 0.9, warm), (&curtains, 0.2, blue), (&sides, 0.2, blue)]), fade_ms: 4000, source_text: None, bpm: None, effects: vec![], match_background: None },
     ];
 
     // Presenter content (public-domain text only).
@@ -447,6 +447,7 @@ pub fn demo_show() -> Show {
         mixer: None,
         effects: vec![],
         effect_presets: Vec::new(),
+        match_background: Default::default(),
         show_page: Default::default(),
         lyric_follow: Default::default(),
         libraries: vec![],

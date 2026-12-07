@@ -24,6 +24,8 @@ pub enum Action {
     Effect(EffectRequest),
     /// Stop the effects running on the target ("all" = every effect).
     StopEffects,
+    /// Lights follow the background on screen (true) or stop (false). A group target = only that group.
+    MatchBackground(bool),
 }
 
 #[derive(Debug, Clone, PartialEq, Default)]

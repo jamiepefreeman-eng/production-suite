@@ -20,6 +20,8 @@ pub struct Resolution {
     pub stop_all: bool,
     /// Stop running effects that play on any of these lights.
     pub stop_fixtures: Vec<u32>,
+    /// Switch "match background" (groups empty = the show's choice of lights).
+    pub match_background: Option<crate::lighting::matching::MatchAction>,
 }
 
 fn eq(a: &str, b: &str) -> bool {
@@ -112,6 +114,20 @@ pub fn resolve(show: &Show, intents: &[Intent], base: &Look) -> Resolution {
                     } else {
                         done.push(format!("gobo {n}"));
                     }
+                }
+                Action::MatchBackground(on) => {
+                    let all = eq(&intent.target, "all") || eq(&intent.target, "everything");
+                    let mut groups = res.match_background.take().filter(|m| m.on == *on).map(|m| m.groups).unwrap_or_default();
+                    if !all {
+                        if show.groups.iter().any(|g| g.name == label) {
+                            groups.push(label.clone());
+                        } else {
+                            res.issues.push(format!("Match background works on groups — '{label}' isn't one"));
+                            continue;
+                        }
+                    }
+                    res.match_background = Some(crate::lighting::matching::MatchAction { on: *on, fade_ms: None, groups: if all { vec![] } else { groups } });
+                    done.push(if *on { "match background".into() } else { "stop matching".into() });
                 }
                 Action::StopEffects => {
                     if eq(&intent.target, "all") || eq(&intent.target, "everything") {

@@ -36,7 +36,17 @@ export interface Fixture {
   rotation: [number, number, number];
 }
 
-export interface Group { name: string; aliases: string[]; fixtures: number[] }
+export type GroupRole = "stage" | "back_wall" | "side" | "house" | "front_wash" | "spot" | "effects";
+/** role null = guessed from the name (suite_core GroupRole::guess) */
+export interface Group { name: string; role: GroupRole | null; aliases: string[]; fixtures: number[] }
+/** "Match background" as an action: fade_ms null = the show's; groups [] = the show's choice of lights */
+export interface MatchAction { on: boolean; fade_ms: number | null; groups: string[] }
+export interface MatchSettings {
+  fade_ms: number;
+  groups: { group: string; follow: boolean }[];
+  fixtures: { fixture: number; follow: boolean }[];
+}
+export interface MatchState { fixtures: number[]; fade_ms: number }
 export interface PositionPreset { name: string; aliases: string[]; values: { fixture: number; pan: number; tilt: number }[] }
 
 export interface FixtureState {
@@ -47,7 +57,7 @@ export interface FixtureState {
   tilt: number | null;
 }
 export interface Look { fixtures: Record<string, FixtureState> }
-export interface Cue { id: number; name: string; look: Look; fade_ms: number; source_text: string | null; /** firing it sets the master tempo */ bpm: number | null; /** effects it starts */ effects: number[] }
+export interface Cue { id: number; name: string; look: Look; fade_ms: number; source_text: string | null; /** firing it sets the master tempo */ bpm: number | null; /** effects it starts */ effects: number[]; /** switches match background on / off */ match_background: MatchAction | null }
 
 export type DmxOutputConfig =
   | { type: "art_net"; ip: string; universe: number; artnet_universe: number }
@@ -149,7 +159,8 @@ export type SlideTrigger =
   | { type: "macro"; id: number }
   | { type: "clear"; layer: ClearLayer }
   | { type: "effect"; effect: number; on: boolean }
-  | { type: "tempo"; bpm: number };
+  | { type: "tempo"; bpm: number }
+  | { type: "match_background"; on: boolean; fade_ms: number | null; groups: string[] };
 
 export type ClearLayer = "all" | "slide" | "media" | "audio" | "props" | "timer" | "lights";
 export interface SlideGroup { name: string; color: string }
@@ -312,6 +323,7 @@ export interface Show {
   effects: Effect[];
   /** effect presets the owner saved */
   effect_presets: Effect[];
+  match_background: MatchSettings;
   show_page: ShowPage;
   lyric_follow: FollowSettings;
   /** Libraries the operator made; "Default", "Songs", "Scripture" always exist. */
@@ -330,7 +342,8 @@ export type Action =
   | { type: "position"; value: string }
   | { type: "off" }
   | { type: "effect"; value: EffectRequest }
-  | { type: "stop_effects" };
+  | { type: "stop_effects" }
+  | { type: "match_background"; value: boolean };
 export interface EffectRequest { preset: string; multiplier: number | null; colours: string[] }
 export interface Intent { target: string; actions: Action[] }
 export interface ParseOutput { intents: Intent[]; unknown: string[] }
@@ -357,6 +370,8 @@ export type Command =
   | { type: "merge_programmer"; look: Look }
   | { type: "set_effect"; effect: number; on: boolean }
   | { type: "set_effect_size"; effect: number; size: number }
+  | { type: "match_background"; on: boolean; fade_ms: number | null; groups: string[] }
+  | { type: "match_frame"; look: Look; fade_ms: number | null }
   | { type: "cue_list_go" }
   | { type: "cue_list_back" }
   | { type: "cue_list_jump"; entry: number }
@@ -390,7 +405,7 @@ export type EngineEvent =
   | { type: "cue_list_changed"; entry: number | null }
   | { type: "masters_changed"; grand_master: number; groups: GroupLevel[] }
   | { type: "midi_received"; message: MidiMessage }
-  | { type: "toggle_match_background" }
+  | { type: "match_background_changed"; state: MatchState | null }
   | { type: "mixer_out"; command: MixerCommand }
   | { type: "log"; level: "info" | "warn"; message: string };
 
@@ -410,6 +425,7 @@ export interface EngineStatus {
   /** 0..1 into the current beat, when this was read */
   beat_phase: number;
   tempo_source: TempoSource;
+  match_background: MatchState | null;
 }
 export interface GroupLevel { group: string; level: number }
 

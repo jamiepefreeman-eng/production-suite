@@ -570,15 +570,23 @@ export function CueEffects({ show, cue }: { show: Show; cue: number }) {
   // Where to open (fixed position: the cue strip scrolls and would clip it).
   const [open, setOpen] = useState<{ left: number; bottom: number } | null>(null);
   const c = show.cues.find((x) => x.id === cue);
-  if (!c || show.effects.length === 0) return null;
+  if (!c) return null;
   const list = c.effects ?? [];
+  const mb = c.match_background ?? null;
+  const setMatch = (v: string) =>
+    updateShow((d) =>
+      d.cues
+        .filter((x) => x.id === cue)
+        .forEach((x) => (x.match_background = v === "" ? null : { on: v === "on", fade_ms: x.match_background?.fade_ms ?? null, groups: [] })),
+    );
   return (
     <span className="cue-fx-wrap" onClick={(ev) => ev.stopPropagation()}>
-      <span className={`cue-bpm ${list.length ? "set" : ""}`} title="Effects this cue starts — click to choose" onClick={(ev) => {
+      <span className={`cue-bpm ${list.length || mb ? "set" : ""}`} title="Effects this cue starts, and match background — click to choose" onClick={(ev) => {
           const r = ev.currentTarget.getBoundingClientRect();
           setOpen(open ? null : { left: Math.max(8, Math.min(window.innerWidth - 236, r.right - 220)), bottom: window.innerHeight - r.top + 6 });
         }}>
         ✦{list.length ? ` ${list.length}` : ""}
+        {mb ? (mb.on ? " 🎨" : " 🎨✕") : ""}
       </span>
       {open && (
         <div className="popover cue-fx-pop" style={{ left: open.left, bottom: open.bottom }} onPointerLeave={() => setOpen(null)}>
@@ -597,6 +605,15 @@ export function CueEffects({ show, cue }: { show: Show; cue: number }) {
               </label>
             );
           })}
+          {show.effects.length === 0 && <small className="muted">No effects yet.</small>}
+          <label className="inline" title="Lights follow the colours of the background on screen (Lighting › Match background ⚙ chooses which)">
+            🎨 Match background
+            <select value={mb ? (mb.on ? "on" : "off") : ""} onChange={(e) => void setMatch(e.target.value)}>
+              <option value="">unchanged</option>
+              <option value="on">on</option>
+              <option value="off">off</option>
+            </select>
+          </label>
         </div>
       )}
     </span>

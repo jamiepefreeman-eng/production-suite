@@ -701,6 +701,7 @@ export const show: T.Show = {
   "groups": [
     {
       "name": "Back Wall",
+      "role": "stage",
       "aliases": [
         "curtains",
         "curtain",
@@ -725,6 +726,7 @@ export const show: T.Show = {
     },
     {
       "name": "Front Wash",
+      "role": "back_wall",
       "aliases": [
         "front spots",
         "front lights",
@@ -739,6 +741,7 @@ export const show: T.Show = {
     },
     {
       "name": "Side Walls",
+      "role": "side",
       "aliases": [
         "sidewalls",
         "sides",
@@ -752,6 +755,7 @@ export const show: T.Show = {
     },
     {
       "name": "Movers",
+      "role": "house",
       "aliases": [
         "moving heads",
         "moving lights",
@@ -768,6 +772,7 @@ export const show: T.Show = {
     },
     {
       "name": "Backlights",
+      "role": "front_wash",
       "aliases": [
         "backlight",
         "back lights",
@@ -1092,7 +1097,8 @@ export const show: T.Show = {
       "bpm": 140.0,
       "effects": [
         1
-      ]
+      ],
+      "match_background": null
     },
     {
       "id": 2,
@@ -1346,7 +1352,14 @@ export const show: T.Show = {
       "fade_ms": 2000,
       "source_text": null,
       "bpm": null,
-      "effects": []
+      "effects": [],
+      "match_background": {
+        "on": true,
+        "fade_ms": 2000,
+        "groups": [
+          "Back Wall"
+        ]
+      }
     },
     {
       "id": 3,
@@ -1534,7 +1547,12 @@ export const show: T.Show = {
       "fade_ms": 4000,
       "source_text": null,
       "bpm": null,
-      "effects": []
+      "effects": [],
+      "match_background": {
+        "on": false,
+        "fade_ms": null,
+        "groups": []
+      }
     }
   ],
   "dmx_outputs": [
@@ -1622,6 +1640,20 @@ export const show: T.Show = {
             {
               "type": "tempo",
               "bpm": 96.0
+            },
+            {
+              "type": "match_background",
+              "on": true,
+              "fade_ms": 1500,
+              "groups": [
+                "Back Wall"
+              ]
+            },
+            {
+              "type": "match_background",
+              "on": false,
+              "fade_ms": null,
+              "groups": []
             },
             {
               "type": "clear",
@@ -3803,6 +3835,21 @@ export const show: T.Show = {
       "fade_out_ms": 0
     }
   ],
+  "match_background": {
+    "fade_ms": 2500,
+    "groups": [
+      {
+        "group": "Front Wash",
+        "follow": true
+      }
+    ],
+    "fixtures": [
+      {
+        "fixture": 1,
+        "follow": false
+      }
+    ]
+  },
   "show_page": {
     "items": [
       {
@@ -4291,6 +4338,14 @@ export const commands: T.Command[] = [
           },
           {
             "type": "stop_effects"
+          },
+          {
+            "type": "match_background",
+            "value": true
+          },
+          {
+            "type": "match_background",
+            "value": false
           }
         ]
       }
@@ -4345,6 +4400,58 @@ export const commands: T.Command[] = [
     "type": "set_effect_size",
     "effect": 1,
     "size": 0.5
+  },
+  {
+    "type": "match_background",
+    "on": true,
+    "fade_ms": 1000,
+    "groups": [
+      "Back Wall"
+    ]
+  },
+  {
+    "type": "match_background",
+    "on": false,
+    "fade_ms": null,
+    "groups": []
+  },
+  {
+    "type": "match_frame",
+    "look": {
+      "fixtures": {
+        "1": {
+          "intensity": 0.8,
+          "color": {
+            "r": 1.0,
+            "g": 0.5,
+            "b": 0.0
+          },
+          "gobo": 2,
+          "pan": 0.5,
+          "tilt": 0.25
+        }
+      }
+    },
+    "fade_ms": 1500
+  },
+  {
+    "type": "match_frame",
+    "look": {
+      "fixtures": {
+        "1": {
+          "intensity": 0.8,
+          "color": {
+            "r": 1.0,
+            "g": 0.5,
+            "b": 0.0
+          },
+          "gobo": 2,
+          "pan": 0.5,
+          "tilt": 0.25
+        }
+      }
+    },
+    "fade_ms": null
   },
   {
     "type": "cue_list_go"
@@ -5150,6 +5257,7 @@ export const commands: T.Command[] = [
       "groups": [
         {
           "name": "Back Wall",
+          "role": "stage",
           "aliases": [
             "curtains",
             "curtain",
@@ -5174,6 +5282,7 @@ export const commands: T.Command[] = [
         },
         {
           "name": "Front Wash",
+          "role": "back_wall",
           "aliases": [
             "front spots",
             "front lights",
@@ -5188,6 +5297,7 @@ export const commands: T.Command[] = [
         },
         {
           "name": "Side Walls",
+          "role": "side",
           "aliases": [
             "sidewalls",
             "sides",
@@ -5201,6 +5311,7 @@ export const commands: T.Command[] = [
         },
         {
           "name": "Movers",
+          "role": "house",
           "aliases": [
             "moving heads",
             "moving lights",
@@ -5217,6 +5328,7 @@ export const commands: T.Command[] = [
         },
         {
           "name": "Backlights",
+          "role": "front_wash",
           "aliases": [
             "backlight",
             "back lights",
@@ -5541,7 +5653,8 @@ export const commands: T.Command[] = [
           "bpm": 140.0,
           "effects": [
             1
-          ]
+          ],
+          "match_background": null
         },
         {
           "id": 2,
@@ -5795,7 +5908,14 @@ export const commands: T.Command[] = [
           "fade_ms": 2000,
           "source_text": null,
           "bpm": null,
-          "effects": []
+          "effects": [],
+          "match_background": {
+            "on": true,
+            "fade_ms": 2000,
+            "groups": [
+              "Back Wall"
+            ]
+          }
         },
         {
           "id": 3,
@@ -5983,7 +6103,12 @@ export const commands: T.Command[] = [
           "fade_ms": 4000,
           "source_text": null,
           "bpm": null,
-          "effects": []
+          "effects": [],
+          "match_background": {
+            "on": false,
+            "fade_ms": null,
+            "groups": []
+          }
         }
       ],
       "dmx_outputs": [
@@ -6071,6 +6196,20 @@ export const commands: T.Command[] = [
                 {
                   "type": "tempo",
                   "bpm": 96.0
+                },
+                {
+                  "type": "match_background",
+                  "on": true,
+                  "fade_ms": 1500,
+                  "groups": [
+                    "Back Wall"
+                  ]
+                },
+                {
+                  "type": "match_background",
+                  "on": false,
+                  "fade_ms": null,
+                  "groups": []
                 },
                 {
                   "type": "clear",
@@ -8252,6 +8391,21 @@ export const commands: T.Command[] = [
           "fade_out_ms": 0
         }
       ],
+      "match_background": {
+        "fade_ms": 2500,
+        "groups": [
+          {
+            "group": "Front Wash",
+            "follow": true
+          }
+        ],
+        "fixtures": [
+          {
+            "fixture": 1,
+            "follow": false
+          }
+        ]
+      },
       "show_page": {
         "items": [
           {
@@ -9327,6 +9481,7 @@ export const commands: T.Command[] = [
       "groups": [
         {
           "name": "Back Wall",
+          "role": "stage",
           "aliases": [
             "curtains",
             "curtain",
@@ -9351,6 +9506,7 @@ export const commands: T.Command[] = [
         },
         {
           "name": "Front Wash",
+          "role": "back_wall",
           "aliases": [
             "front spots",
             "front lights",
@@ -9365,6 +9521,7 @@ export const commands: T.Command[] = [
         },
         {
           "name": "Side Walls",
+          "role": "side",
           "aliases": [
             "sidewalls",
             "sides",
@@ -9378,6 +9535,7 @@ export const commands: T.Command[] = [
         },
         {
           "name": "Movers",
+          "role": "house",
           "aliases": [
             "moving heads",
             "moving lights",
@@ -9394,6 +9552,7 @@ export const commands: T.Command[] = [
         },
         {
           "name": "Backlights",
+          "role": "front_wash",
           "aliases": [
             "backlight",
             "back lights",
@@ -9718,7 +9877,8 @@ export const commands: T.Command[] = [
           "bpm": 140.0,
           "effects": [
             1
-          ]
+          ],
+          "match_background": null
         },
         {
           "id": 2,
@@ -9972,7 +10132,14 @@ export const commands: T.Command[] = [
           "fade_ms": 2000,
           "source_text": null,
           "bpm": null,
-          "effects": []
+          "effects": [],
+          "match_background": {
+            "on": true,
+            "fade_ms": 2000,
+            "groups": [
+              "Back Wall"
+            ]
+          }
         },
         {
           "id": 3,
@@ -10160,7 +10327,12 @@ export const commands: T.Command[] = [
           "fade_ms": 4000,
           "source_text": null,
           "bpm": null,
-          "effects": []
+          "effects": [],
+          "match_background": {
+            "on": false,
+            "fade_ms": null,
+            "groups": []
+          }
         }
       ],
       "dmx_outputs": [
@@ -10248,6 +10420,20 @@ export const commands: T.Command[] = [
                 {
                   "type": "tempo",
                   "bpm": 96.0
+                },
+                {
+                  "type": "match_background",
+                  "on": true,
+                  "fade_ms": 1500,
+                  "groups": [
+                    "Back Wall"
+                  ]
+                },
+                {
+                  "type": "match_background",
+                  "on": false,
+                  "fade_ms": null,
+                  "groups": []
                 },
                 {
                   "type": "clear",
@@ -12429,6 +12615,21 @@ export const commands: T.Command[] = [
           "fade_out_ms": 0
         }
       ],
+      "match_background": {
+        "fade_ms": 2500,
+        "groups": [
+          {
+            "group": "Front Wash",
+            "follow": true
+          }
+        ],
+        "fixtures": [
+          {
+            "fixture": 1,
+            "follow": false
+          }
+        ]
+      },
       "show_page": {
         "items": [
           {
@@ -12974,7 +13175,18 @@ export const events: T.EngineEvent[] = [
     }
   },
   {
-    "type": "toggle_match_background"
+    "type": "match_background_changed",
+    "state": {
+      "fixtures": [
+        1,
+        2
+      ],
+      "fade_ms": 1500
+    }
+  },
+  {
+    "type": "match_background_changed",
+    "state": null
   },
   {
     "type": "mixer_out",
@@ -14570,6 +14782,14 @@ export const parseOutput: T.ParseOutput = {
         },
         {
           "type": "stop_effects"
+        },
+        {
+          "type": "match_background",
+          "value": true
+        },
+        {
+          "type": "match_background",
+          "value": false
         }
       ]
     }
@@ -14633,7 +14853,13 @@ export const engineStatus: T.EngineStatus = {
   "cue_list_entry": 10,
   "bpm": 120.0,
   "beat_phase": 0.5,
-  "tempo_source": "manual"
+  "tempo_source": "manual",
+  "match_background": {
+    "fixtures": [
+      1
+    ],
+    "fade_ms": 1500
+  }
 };
 
 export const followStatus: T.FollowStatus = {

@@ -8,10 +8,10 @@
 // Results go to the programmer as one `merge_programmer` command per tick; the AI
 // itself never writes DMX (CLAUDE.md rule 5) — this is plain arithmetic.
 
-import { mediaUrl, on } from "./bridge";
+import { mediaUrl } from "./bridge";
 import { getInputStream } from "./inputs";
-import { getEngine, pushLog, send } from "./store";
-import type { FixtureState, Look, MediaItem, Rgb, Show } from "./types";
+import { getEngine, pushLog, send, subscribeEngine } from "./store";
+import type { FixtureState, Look, MatchState, MediaItem, Rgb, Show } from "./types";
 
 const W = 48;
 const H = 27;
@@ -21,8 +21,9 @@ export interface MatchStatus {
   running: boolean;
   media: string | null;
   fixtures: number;
-  /** "loading": opening the background (spinner); "matching": lights are following it. */
-  phase: "idle" | "loading" | "matching";
+  /** "loading": opening the background (spinner); "matching": lights are following it;
+   *  "waiting": on, but nothing is on screen yet. */
+  phase: "idle" | "loading" | "matching" | "waiting";
   /** Colours being sent to the lights right now, left to right (for the progress wheel). */
   colors: string[];
   /** Frames matched so far. */
@@ -170,40 +171,51 @@ export function frameMotion(a: Uint8ClampedArray, b: Uint8ClampedArray): number 
 }
 
 // ─────────────────────────────────────────── the runner
+//
+// The ENGINE decides whether matching is on and for which lights (`match_background` command:
+// buttons, slide actions, macros, cues, MIDI, the scene builder). The main window watches that state
+// and runs the sampler; every other window just shows it.
+
+/** Ask the engine to start / stop matching (any window). Groups = only those (else the show's choice). */
+export function requestMatching(on: boolean, groups: string[] = [], fadeMs: number | null = null) {
+  void send({ type: "match_background", on, fade_ms: fadeMs, groups });
+}
+
+/** Main window only: run the sampler whenever the engine says matching is on. */
+export function runMatchingFromEngine(): () => void {
+  let key = "";
+  const sync = () => {
+    const m = getEngine().matchBackground;
+    const k = m ? JSON.stringify(m) : "";
+    if (k === key) return;
+    key = k;
+    if (m) runSampler(m);
+    else stopSampler();
+  };
+  const unsub = subscribeEngine(sync);
+  sync();
+  return () => {
+    unsub();
+    stopSampler();
+  };
+}
 
 let stopFn: (() => void) | null = null;
 
-export function stopMatching() {
+function stopSampler() {
   stopFn?.();
   stopFn = null;
   if (status.running) setStatus(IDLE);
 }
 
-/** Main window only: a MIDI / show-page "match background" press arrives as an engine event. */
-export function listenForRemoteToggle(): () => void {
-  return on("engine-event", (ev) => {
-    if (ev.type !== "toggle_match_background") return;
-    if (status.running) stopMatching();
-    else {
-      const msg = startMatching([]);
-      if (!status.running) pushLog("warn", msg);
-    }
-  });
-}
-
 const toHex = (c: { r: number; g: number; b: number } | null) =>
   c ? "#" + [c.r, c.g, c.b].map((v) => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, "0")).join("") : "#000000";
 
-/** Start following the background with these lights (all lights when empty). */
-export function startMatching(fixtureIds: number[]): string {
-  stopMatching();
-  const eng = getEngine();
-  const show = eng.show;
-  if (!show) return "No show loaded";
-  const ids = fixtureIds.length ? fixtureIds : show.fixtures.map((f) => f.id);
-  const lights = placeFixtures(show, ids);
-  let media = currentBackground(show, eng.layers, eng.live?.presentation ?? null);
-  if (!media) return "No background is on screen — put a background (media cue or theme background) up in Presenter first";
+function runSampler(m: MatchState) {
+  stopSampler();
+  const show = getEngine().show;
+  if (!show) return;
+  const lights = placeFixtures(show, m.fixtures);
 
   const canvas = document.createElement("canvas");
   canvas.width = W;
@@ -214,17 +226,19 @@ export function startMatching(fixtureIds: number[]): string {
   holder.style.cssText = "position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.01;pointer-events:none;overflow:hidden;z-index:-1";
   document.body.appendChild(holder);
   let source: HTMLVideoElement | HTMLImageElement | null = null;
-  let stream: MediaStream | null = null;
+  let media: MediaItem | null = null;
   let alive = true;
   let warned = false;
+  /** The next matched frame is the first of a new background: fade into it. */
+  let fadeNext = true;
 
-  const load = (m: MediaItem) => {
+  const load = (item: MediaItem) => {
     holder.innerHTML = "";
     source = null;
-    if (m.kind === "image") {
+    if (item.kind === "image") {
       const img = new Image();
       img.crossOrigin = "anonymous"; // the asset protocol allows the app's origin; needed to read pixels
-      img.src = mediaUrl(m.path);
+      img.src = mediaUrl(item.path);
       holder.appendChild(img);
       source = img;
     } else {
@@ -235,37 +249,44 @@ export function startMatching(fixtureIds: number[]): string {
       v.playsInline = true;
       v.loop = true;
       v.autoplay = true;
-      if (m.kind === "input")
-        getInputStream(m.path)
+      if (item.kind === "input")
+        getInputStream(item.path)
           .then((s) => {
             if (!alive) return;
-            stream = s;
             v.srcObject = s;
             void v.play().catch(() => {});
           })
           .catch((e) => pushLog("warn", String(e?.message ?? e)));
       else {
-        v.src = mediaUrl(m.path);
+        v.src = mediaUrl(item.path);
         void v.play().catch(() => {});
       }
       holder.appendChild(v);
       source = v;
     }
   };
-  load(media);
 
   let prevPx: Uint8ClampedArray | null = null;
   let prevLook: Look = { fixtures: {} };
   const timer = setInterval(() => {
-    // Follow the background if it changes (next song's media cue).
+    // Follow the background as it changes (next song's media cue); wait while there's none.
     const e = getEngine();
-    if (e.show) {
-      const now = currentBackground(e.show, e.layers, e.live?.presentation ?? null);
-      if (now && now.id !== media!.id) {
-        media = now;
-        load(now);
-        setStatus({ ...status, running: true, media: now.name, phase: "loading" });
+    const now = e.show ? currentBackground(e.show, e.layers, e.live?.presentation ?? null) : null;
+    if (!now) {
+      if (media || status.phase !== "waiting") {
+        media = null;
+        holder.innerHTML = "";
+        source = null;
+        setStatus({ ...status, running: true, media: null, phase: "waiting", colors: [] });
       }
+      return;
+    }
+    if (!media || now.id !== media.id) {
+      media = now;
+      load(now);
+      fadeNext = true;
+      prevPx = null;
+      setStatus({ ...status, running: true, media: now.name, phase: "loading" });
     }
     const s: HTMLVideoElement | HTMLImageElement | null = source;
     if (!s) return;
@@ -275,9 +296,12 @@ export function startMatching(fixtureIds: number[]): string {
       ctx.drawImage(s, 0, 0, W, H);
       const px = ctx.getImageData(0, 0, W, H).data;
       const motion = prevPx ? frameMotion(prevPx, px) : 0;
+      // A new background starts fresh (no smoothing from the old one): the engine fades instead.
+      if (fadeNext) prevLook = { fixtures: {} };
       prevPx = new Uint8ClampedArray(px);
       prevLook = matchFrame(px, W, H, lights, prevLook, motion);
-      void send({ type: "merge_programmer", look: prevLook });
+      void send({ type: "match_frame", look: prevLook, fade_ms: fadeNext ? m.fade_ms : null });
+      fadeNext = false;
       const sorted = [...lights].sort((a, b) => a.u - b.u);
       const step = Math.max(1, Math.floor(sorted.length / 12));
       setStatus({
@@ -301,9 +325,7 @@ export function startMatching(fixtureIds: number[]): string {
     alive = false;
     clearInterval(timer);
     // Camera streams are shared with the Presenter (shared/inputs.ts): don't stop them.
-    void stream;
     holder.remove();
   };
-  setStatus({ running: true, media: media.name, fixtures: lights.length, phase: "loading", colors: [], frames: 0 });
-  return `Matching “${media.name}” with ${lights.length} light${lights.length === 1 ? "" : "s"}`;
+  setStatus({ running: true, media: null, fixtures: lights.length, phase: "loading", colors: [], frames: 0 });
 }

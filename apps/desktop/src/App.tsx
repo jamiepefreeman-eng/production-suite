@@ -3,7 +3,7 @@ import { api, inTauri, showFiles, type ModuleId } from "./shared/bridge";
 import { pushLog, send, useEngine } from "./shared/store";
 import { MODULES } from "./modules/registry";
 import AudioLayer from "./shared/AudioLayer";
-import { listenForRemoteToggle } from "./shared/bgmatch";
+import { runMatchingFromEngine } from "./shared/bgmatch";
 import Settings from "./shell/Settings";
 import { TempoChip, isTapKey } from "./shared/Tempo";
 
@@ -13,7 +13,7 @@ export default function App() {
   const eng = useEngine();
 
   // MIDI / show-page "match background" (the sampler runs in this window).
-  useEffect(listenForRemoteToggle, []);
+  useEffect(runMatchingFromEngine, []);
 
   // Cmd/Ctrl+1–4 switch modules; Esc = clear slide.
   useEffect(() => {

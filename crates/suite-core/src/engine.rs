@@ -10,6 +10,7 @@
 
 use crate::ai::{self, Intent};
 use crate::dmx::DmxFrame;
+use crate::lighting::matching::{MatchAction, MatchState};
 use crate::lighting::tempo::TempoClock;
 use crate::lighting::{render_look, Cue, FixtureState, Look, PanTilt, PositionPreset};
 use crate::mixer::MixerCommand;
@@ -103,6 +104,21 @@ pub enum Command {
     TriggerShowItem { item: u32, value: f32 },
     /// A message from a MIDI controller; mapped to the show page by `ShowItem.midi`.
     MidiInput { message: MidiMessage },
+    /// Start / stop "match background" (lights follow the picture on the screens).
+    MatchBackground {
+        on: bool,
+        #[cfg_attr(feature = "serde", serde(default))]
+        fade_ms: Option<u32>,
+        #[cfg_attr(feature = "serde", serde(default))]
+        groups: Vec<String>,
+    },
+    /// One sampled frame from the main window while matching (ignored when matching is off, so a
+    /// late frame can't refill the programmer). `fade_ms` = fade into it (first frame of a new background).
+    MatchFrame {
+        look: Look,
+        #[cfg_attr(feature = "serde", serde(default))]
+        fade_ms: Option<u32>,
+    },
     RecordCue { name: String, fade_ms: u32 },
     DeleteCue { cue: u32 },
     /// Store the programmer's current pan/tilt as a named focus position.
@@ -145,8 +161,9 @@ pub enum Event {
     MastersChanged { grand_master: f32, groups: Vec<GroupLevel> },
     /// Every MIDI message, for "MIDI learn".
     MidiReceived { message: MidiMessage },
-    /// A MIDI control asked the app to start / stop "match background" (that runs in the window).
-    ToggleMatchBackground,
+    /// "Match background" switched on (with its lights and fade) or off (`None`). The main window
+    /// samples the picture and sends `MatchFrame`s.
+    MatchBackgroundChanged { state: Option<MatchState> },
     /// The app layer forwards this to the connected desk.
     MixerOut { command: MixerCommand },
     Log { level: LogLevel, message: String },
@@ -225,6 +242,8 @@ pub struct Engine {
     /// Effects fading out: (id, when it was stopped, how much was showing then).
     effect_stopping: Vec<(u32, f64, f32)>,
     effect_sizes: BTreeMap<u32, f32>,
+    /// "Match background" is on for these lights.
+    matching: Option<MatchState>,
     group_levels: BTreeMap<String, f32>,
     /// Effects run on time since the engine started.
     epoch: Option<Instant>,
@@ -256,6 +275,7 @@ impl Engine {
             effect_started: BTreeMap::new(),
             effect_stopping: Vec::new(),
             effect_sizes: BTreeMap::new(),
+            matching: None,
             group_levels: BTreeMap::new(),
             epoch: None,
             midi_last: BTreeMap::new(),
@@ -392,6 +412,48 @@ impl Engine {
         }
     }
 
+    pub fn matching(&self) -> Option<&MatchState> {
+        self.matching.as_ref()
+    }
+
+    /// Switch "match background" on (for the action's groups, else the show's choice) or off.
+    /// Off takes the matched lights out of the programmer and fades back to the cue underneath.
+    fn set_matching(&mut self, a: &MatchAction, now: Instant, ev: &mut Vec<Event>) {
+        let fade = a.fade_ms.unwrap_or(self.show.match_background.fade_ms);
+        if a.on {
+            let (fixtures, unknown) = crate::lighting::matching::match_fixtures(&self.show, &a.groups);
+            for u in unknown {
+                ev.push(warn(format!("Match background: no group called '{u}'")));
+            }
+            if fixtures.is_empty() {
+                ev.push(warn("Match background: no lights are set to follow the background"));
+                return;
+            }
+            // Lights that were matching but aren't now go back to the cue.
+            if let Some(old) = &self.matching {
+                let dropped: Vec<u32> = old.fixtures.iter().copied().filter(|f| !fixtures.contains(f)).collect();
+                self.release_from_programmer(&dropped, now, fade, ev);
+            }
+            let state = MatchState { fixtures, fade_ms: fade };
+            if self.matching.as_ref() != Some(&state) {
+                self.matching = Some(state.clone());
+                ev.push(Event::MatchBackgroundChanged { state: Some(state) });
+            }
+        } else if let Some(old) = self.matching.take() {
+            self.release_from_programmer(&old.fixtures, now, fade, ev);
+            ev.push(Event::MatchBackgroundChanged { state: None });
+        }
+    }
+
+    fn release_from_programmer(&mut self, fixtures: &[u32], now: Instant, fade_ms: u32, ev: &mut Vec<Event>) {
+        let before = self.programmer.fixtures.len();
+        self.programmer.fixtures.retain(|id, _| !fixtures.contains(id));
+        if self.programmer.fixtures.len() != before {
+            self.start_fade(now, fade_ms);
+            ev.push(Event::ProgrammerChanged { look: self.programmer.clone() });
+        }
+    }
+
     fn effects_event(&self) -> Event {
         Event::EffectsChanged {
             active: self.active_effects.clone(),
@@ -445,7 +507,10 @@ impl Engine {
                 let all = self.active_effects.clone();
                 self.change_effects(&[], &all, now, ev);
             }
-            ShowItemKind::MatchBackground => ev.push(Event::ToggleMatchBackground),
+            ShowItemKind::MatchBackground => {
+                let a = MatchAction { on: self.matching.is_none(), ..Default::default() };
+                self.set_matching(&a, now, ev);
+            }
             ShowItemKind::CueListGo => self.handle(Command::CueListGo, now).into_iter().for_each(|e| ev.push(e)),
             ShowItemKind::CueListBack => self.handle(Command::CueListBack, now).into_iter().for_each(|e| ev.push(e)),
             ShowItemKind::TapTempo => self.handle(Command::TapTempo, now).into_iter().for_each(|e| ev.push(e)),
@@ -721,6 +786,17 @@ impl Engine {
                 }
                 ev.push(Event::ProgrammerChanged { look: self.programmer.clone() });
             }
+            Command::MatchBackground { on, fade_ms, groups } => self.set_matching(&MatchAction { on, fade_ms, groups }, now, &mut ev),
+            Command::MatchFrame { mut look, fade_ms } => {
+                if let Some(m) = &self.matching {
+                    look.fixtures.retain(|id, _| m.fixtures.contains(id));
+                    if let Some(ms) = fade_ms {
+                        self.start_fade(now, ms);
+                    }
+                    self.programmer = self.programmer.merged(&look);
+                    ev.push(Event::ProgrammerChanged { look: self.programmer.clone() });
+                }
+            }
             Command::MergeProgrammer { look } => {
                 self.programmer = self.programmer.merged(&look);
                 ev.push(Event::ProgrammerChanged { look: self.programmer.clone() });
@@ -733,7 +809,7 @@ impl Engine {
                     let id = self.show.next_cue_id();
                     // A cue is the look plus the effects that are running.
                     let effects = self.active_effects.clone();
-                    self.show.cues.push(Cue { id, name: name.clone(), look: look.clone(), fade_ms, source_text: None, bpm: None, effects: effects.clone() });
+                    self.show.cues.push(Cue { id, name: name.clone(), look: look.clone(), fade_ms, source_text: None, bpm: None, effects: effects.clone(), match_background: None });
                     self.cue_effects = effects;
                     self.programmer.clear();
                     self.playback = look;
@@ -872,6 +948,7 @@ impl Engine {
                 }
             }
             SlideTrigger::Effect { effect, on } => self.set_effect(effect, on, now, ev),
+            SlideTrigger::MatchBackground { on, fade_ms, groups } => self.set_matching(&MatchAction { on, fade_ms, groups }, now, ev),
             SlideTrigger::Tempo { bpm } => self.set_tempo(bpm, TempoSource::Action, now, ev),
             SlideTrigger::Audio { audio, looped } => {
                 if self.media_ok(audio, ev) {
@@ -945,6 +1022,9 @@ impl Engine {
         }
         let stop = std::mem::replace(&mut self.cue_effects, c.effects.clone());
         self.change_effects(&c.effects, &stop, now, ev);
+        if let Some(m) = &c.match_background {
+            self.set_matching(m, now, ev);
+        }
         if !self.programmer.is_empty() {
             self.programmer.clear();
             ev.push(Event::ProgrammerChanged { look: self.programmer.clone() });
@@ -997,6 +1077,9 @@ impl Engine {
         }
         if !res.effects.is_empty() {
             ev.push(Event::ShowChanged);
+        }
+        if let Some(m) = &res.match_background {
+            self.set_matching(m, now, ev);
         }
         unknown.dedup();
         ev.push(Event::SceneBuilt { applied: res.applied, issues: res.issues, unknown });
@@ -1517,5 +1600,57 @@ mod tests {
         assert_eq!(e.show.effects.iter().filter(|x| x.name == "Back Wall · Rainbow chase").count(), 1, "same name = replaced");
         e.handle(super::Command::ApplyText { text: "stop effects".into() }, at(12_000));
         assert!(e.active_effects().is_empty());
+    }
+
+    #[test]
+    fn match_background_on_off_from_everywhere() {
+        use crate::lighting::matching::MatchAction;
+        use crate::lighting::FixtureState;
+        use crate::presenter::SlideTrigger;
+        let mut show = crate::demo::demo_show();
+        let wall = show.groups.iter().find(|g| g.name == "Back Wall").unwrap().fixtures.clone();
+        let front = show.groups.iter().find(|g| g.name == "Front Wash").unwrap().fixtures.clone();
+        show.cues[1].match_background = Some(MatchAction { on: true, fade_ms: Some(500), groups: vec!["Back Wall".into()] });
+        let mut e = super::Engine::new(show);
+        let now = std::time::Instant::now();
+        let state = |ev: &[super::Event]| {
+            ev.iter().find_map(|x| match x {
+                super::Event::MatchBackgroundChanged { state } => Some(state.clone()),
+                _ => None,
+            })
+        };
+        // A frame while off does nothing (a late frame can't refill the programmer).
+        let mut look = Look::default();
+        for id in wall.iter().chain(&front) {
+            look.fixtures.insert(*id, FixtureState { intensity: Some(1.0), ..Default::default() });
+        }
+        assert!(e.handle(super::Command::MatchFrame { look: look.clone(), fade_ms: None }, now).is_empty());
+        // On (show's choice): the front wash isn't included, and its frame values are dropped.
+        let ev = e.handle(super::Command::MatchBackground { on: true, fade_ms: None, groups: vec![] }, now);
+        let st = state(&ev).unwrap().unwrap();
+        assert_eq!(st.fade_ms, 1500);
+        assert!(wall.iter().all(|f| st.fixtures.contains(f)) && !front.iter().any(|f| st.fixtures.contains(f)));
+        e.handle(super::Command::MatchFrame { look: look.clone(), fade_ms: Some(1500) }, now);
+        assert!(e.programmer.fixtures.contains_key(&wall[0]) && !e.programmer.fixtures.contains_key(&front[0]));
+        // Off: matched lights leave the programmer (and fade back to the cue).
+        let ev = e.handle(super::Command::MatchBackground { on: false, fade_ms: Some(0), groups: vec![] }, now);
+        assert_eq!(state(&ev), Some(None));
+        assert!(e.programmer.is_empty());
+        assert!(e.matching().is_none());
+        // A slide action with a target override.
+        e.run_trigger(SlideTrigger::MatchBackground { on: true, fade_ms: Some(3000), groups: vec!["Front Wash".into()] }, now, &mut vec![], 0);
+        assert_eq!(e.matching().unwrap().fixtures, front);
+        assert_eq!(e.matching().unwrap().fade_ms, 3000);
+        // A cue option switches to just the back wall.
+        e.handle(super::Command::GoCue { cue: e.show.cues[1].id }, now);
+        assert_eq!(e.matching().unwrap().fixtures, wall);
+        // Show page button toggles; the scene builder can switch it too.
+        let item = e.show.show_page.items.iter().find(|i| matches!(i.kind, ShowItemKind::MatchBackground)).unwrap().id;
+        e.handle(super::Command::TriggerShowItem { item, value: 1.0 }, now);
+        assert!(e.matching().is_none());
+        e.handle(super::Command::ApplyText { text: "back wall match background".into() }, now);
+        assert_eq!(e.matching().unwrap().fixtures, wall);
+        e.handle(super::Command::ApplyText { text: "stop matching".into() }, now);
+        assert!(e.matching().is_none());
     }
 }

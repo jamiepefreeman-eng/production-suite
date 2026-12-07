@@ -6,6 +6,7 @@ pub mod color;
 pub mod effects;
 pub mod fixture;
 pub mod look;
+pub mod matching;
 pub mod render;
 pub mod tempo;
 

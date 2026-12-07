@@ -66,7 +66,8 @@ pub fn system_prompt(show: &Show) -> String {
     s.push_str(
         "\nEffects follow the master tempo: \"slow\" / \"half tempo\" = multiplier 0.5, \"fast\" / \"double time\" = 2, \
          \"very slow\" = 0.25. Colours named with an effect (\"red and blue chase\") go in its colours list. \
-         \"stop effects\" = stop_effects on \"all\" (or on a group).\n\n",
+         \"stop effects\" = stop_effects on \"all\" (or on a group). \"match background\" (lights follow the picture on \
+         the screens) = match_background true on \"all\" or a group; \"stop matching\" = match_background false.\n\n",
     );
     s.push_str(
         "Reply with ONLY this JSON, no prose:\n\
@@ -74,7 +75,7 @@ pub fn system_prompt(show: &Show) -> String {
            {\"type\":\"intensity\",\"value\":<0-100>} | {\"type\":\"color\",\"value\":\"<color>\"} |\n\
            {\"type\":\"gobo\",\"value\":<n>} | {\"type\":\"position\",\"value\":\"<preset>\"} | {\"type\":\"off\"} |\n\
            {\"type\":\"effect\",\"value\":{\"preset\":\"<effect preset>\",\"multiplier\":<0.125-8 or null>,\"colours\":[\"<color>\"]}} |\n\
-           {\"type\":\"stop_effects\"}\n\
+           {\"type\":\"stop_effects\"} | {\"type\":\"match_background\",\"value\":<true|false>}\n\
          ]}],\"unknown\":[\"<phrases you couldn't map>\"]}\n",
     );
     s

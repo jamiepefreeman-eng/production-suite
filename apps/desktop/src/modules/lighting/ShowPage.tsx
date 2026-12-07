@@ -2,8 +2,7 @@
 // blackout, release, match background, grand master and group faders. "Arrange" lets you drag them
 // into your own order, rename and colour them, and teach each one a MIDI pad / fader ("Learn").
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { matchStatus, startMatching, stopMatching } from "../../shared/bgmatch";
+import { useEffect, useRef, useState } from "react";
 import { startDrag, useDropTarget, wasDragging } from "../../shared/drag";
 import MatchWheel from "../../shared/MatchWheel";
 import { BeatLight } from "../../shared/Tempo";
@@ -81,7 +80,6 @@ function autoLabel(show: Show, k: ShowItemKind): string {
 
 export default function ShowPage({ show }: { show: Show }) {
   const eng = useEngine();
-  const match = useSyncExternalStore(matchStatus.subscribe, matchStatus.get);
   const [arrange, setArrange] = useState(false);
   const [learning, setLearning] = useState<number | null>(null);
   const [adding, setAdding] = useState(false);
@@ -116,14 +114,6 @@ export default function ShowPage({ show }: { show: Show }) {
 
   const press = (it: ShowItem) => {
     if (arrange || wasDragging()) return;
-    if (it.kind.type === "match_background") {
-      if (match.running) stopMatching();
-      else {
-        const msg = startMatching([]);
-        if (!matchStatus.get().running) pushLog("warn", msg);
-      }
-      return;
-    }
     void send({ type: "trigger_show_item", item: it.id, value: 1 });
   };
 
@@ -131,7 +121,7 @@ export default function ShowPage({ show }: { show: Show }) {
     (k.type === "cue" && eng.activeCue === k.cue) ||
     (k.type === "effect" && eng.activeEffects.includes(k.effect)) ||
     (k.type === "blackout" && eng.blackout) ||
-    (k.type === "match_background" && match.running);
+    (k.type === "match_background" && !!eng.matchBackground);
   const level = (k: ShowItemKind) =>
     k.type === "grand_master"
       ? eng.grandMaster

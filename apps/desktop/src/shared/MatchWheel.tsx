@@ -15,7 +15,13 @@ export default function MatchWheel({ size = 22 }: { size?: number }) {
     <span
       className={`match-wheel ${s.phase}`}
       style={{ width: size, height: size, background: ring }}
-      title={s.phase === "loading" ? `Opening “${s.media}”…` : `Matching “${s.media}” · ${s.fixtures} lights · ${s.frames} frames`}
+      title={
+        s.phase === "waiting"
+          ? "Waiting for a background on screen…"
+          : s.phase === "loading"
+            ? `Opening “${s.media}”…`
+            : `Matching “${s.media}” · ${s.fixtures} lights · ${s.frames} frames`
+      }
     />
   );
 }
@@ -27,7 +33,13 @@ export function MatchProgress() {
   return (
     <span className="match-progress">
       <MatchWheel />
-      <span>{s.phase === "loading" ? `Opening “${s.media}”…` : `Matching “${s.media}” · ${s.fixtures} lights`}</span>
+      <span>
+        {s.phase === "waiting"
+          ? "Match background · waiting for a background on screen"
+          : s.phase === "loading"
+            ? `Opening “${s.media}”…`
+            : `Matching “${s.media}” · ${s.fixtures} lights`}
+      </span>
     </span>
   );
 }

@@ -148,6 +148,10 @@ pub struct Fixture {
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Group {
     pub name: String,
+    /// What the group is for (decides e.g. whether it follows "match background").
+    /// `None` = guessed from the name ([`GroupRole::guess`]).
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub role: Option<GroupRole>,
     /// Other ways people say it: "front spots", "fronts", "front wash" …
     pub aliases: Vec<String>,
     pub fixtures: Vec<u32>,
@@ -169,4 +173,62 @@ pub struct PositionPreset {
     pub name: String,
     pub aliases: Vec<String>,
     pub values: Vec<PanTilt>,
+}
+
+/// What a group of lights is for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
+pub enum GroupRole {
+    /// Stage colour (the default).
+    #[default]
+    Stage,
+    BackWall,
+    Side,
+    /// Room / audience lighting.
+    House,
+    /// Lights the people on stage (faces must stay lit and white).
+    FrontWash,
+    /// Followspots / specials on a person.
+    Spot,
+    /// Moving heads, strobes, lasers…
+    Effects,
+}
+
+impl GroupRole {
+    pub const ALL: [GroupRole; 7] =
+        [GroupRole::Stage, GroupRole::BackWall, GroupRole::Side, GroupRole::House, GroupRole::FrontWash, GroupRole::Spot, GroupRole::Effects];
+
+    /// A sensible role from a group's name ("Front Wash" → front wash, "House Lights" → house).
+    pub fn guess(name: &str) -> GroupRole {
+        let n = name.to_lowercase();
+        let has = |w: &[&str]| w.iter().any(|x| n.contains(x));
+        if has(&["house", "audience", "room", "congregation"]) {
+            GroupRole::House
+        } else if has(&["front", "face", "key light", "keylight", "podium", "pulpit"]) {
+            GroupRole::FrontWash
+        } else if has(&["follow", "spot", "special"]) {
+            GroupRole::Spot
+        } else if has(&["back wall", "backwall", "curtain", "cyc", "backdrop", "upstage"]) {
+            GroupRole::BackWall
+        } else if has(&["side"]) {
+            GroupRole::Side
+        } else if has(&["mover", "moving", "effect", "strobe", "laser", "beam"]) {
+            GroupRole::Effects
+        } else {
+            GroupRole::Stage
+        }
+    }
+
+    /// Does a group with this role follow "match background" unless told otherwise?
+    /// House lights, the front wash and spots light people, so they stay as they are.
+    pub fn follows_background(self) -> bool {
+        !matches!(self, GroupRole::House | GroupRole::FrontWash | GroupRole::Spot)
+    }
+}
+
+impl Group {
+    pub fn role(&self) -> GroupRole {
+        self.role.unwrap_or_else(|| GroupRole::guess(&self.name))
+    }
 }

@@ -188,6 +188,15 @@ pub fn parse(show: &Show, text: &str) -> ParseOutput {
             out.intents.push(Intent { target: "all".into(), actions: vec![Action::Off] });
             continue;
         }
+        // "match background", "back wall follow the video", "stop matching", "match background off".
+        let bg_word = tokens.iter().any(|t| ["background", "backgrounds", "bg", "screen", "screens", "video", "picture"].contains(&t.as_str()));
+        let match_word = tokens.iter().any(|t| ["match", "matching", "follow", "following"].contains(&t.as_str()));
+        if match_word && (bg_word || tokens.iter().any(|t| t == "matching")) {
+            let off = tokens.iter().any(|t| ["stop", "off", "no", "end", "cancel", "don't", "dont"].contains(&t.as_str()));
+            let target = best_match(&tokens, &used, &v.targets).map(|m| m.0).unwrap_or_else(|| "all".into());
+            out.intents.push(Intent { target, actions: vec![Action::MatchBackground(!off)] });
+            continue;
+        }
         // "stop effects", "back wall effects off", "no effects", "kill the effects".
         let effect_word = tokens.iter().any(|t| t == "effect" || t == "effects" || t == "fx");
         if effect_word && tokens.iter().any(|t| ["stop", "off", "no", "kill", "clear", "end", "cancel"].contains(&t.as_str())) {
@@ -388,6 +397,11 @@ mod tests {
         assert_eq!(out.intents, vec![Intent { target: "all".into(), actions: vec![Action::StopEffects] }]);
         let out = parse(&show, "back wall effects off");
         assert_eq!(out.intents, vec![Intent { target: "Back Wall".into(), actions: vec![Action::StopEffects] }]);
+        let bg = |t: &str, on| vec![Intent { target: t.into(), actions: vec![Action::MatchBackground(on)] }];
+        assert_eq!(parse(&show, "match background").intents, bg("all", true));
+        assert_eq!(parse(&show, "back wall follow the video").intents, bg("Back Wall", true));
+        assert_eq!(parse(&show, "stop matching").intents, bg("all", false));
+        assert_eq!(parse(&show, "match background off").intents, bg("all", false));
         // "half" on its own is still 50 %.
         let out = parse(&show, "side walls half");
         assert_eq!(out.intents[0].actions, vec![Action::Intensity(50.0)]);

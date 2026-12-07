@@ -160,6 +160,14 @@ pub enum SlideTrigger {
     Effect { effect: u32, on: bool },
     /// Set the master tempo (BPM).
     Tempo { bpm: f32 },
+    /// Lights follow the background on / off (fade; only these groups when given).
+    MatchBackground {
+        on: bool,
+        #[cfg_attr(feature = "serde", serde(default))]
+        fade_ms: Option<u32>,
+        #[cfg_attr(feature = "serde", serde(default))]
+        groups: Vec<String>,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -629,6 +629,7 @@ function GroupsEditor({ show }: { show: Show }) {
               (d) =>
                 void d.groups.push({
                   name: name.trim(),
+                  role: null,
                   aliases: [],
                   fixtures: [],
                 }),

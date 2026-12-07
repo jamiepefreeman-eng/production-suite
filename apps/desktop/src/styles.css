@@ -1024,3 +1024,11 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; user-select:
 .cue-fx-pop { position: fixed; z-index: 80; top: auto; right: auto; width: 220px; display: flex; flex-direction: column; gap: 4px; padding: 8px; }
 .lk-fx-dot { display: inline-block; width: 14px; height: 8px; border-radius: 3px; margin: 0 4px; }
 .lk-cue-meta { gap: 6px; flex-wrap: wrap; }
+
+/* Lighting › Match background settings */
+.match-settings { width: min(560px, 94vw); max-height: 86vh; display: flex; flex-direction: column; gap: 10px; }
+.match-groups { overflow: auto; display: flex; flex-direction: column; gap: 4px; min-height: 0; }
+.match-group { border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; }
+.match-group select { width: 190px; }
+.match-fxs { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 2px 10px; padding: 4px 0 4px 22px; }
+.match-fx { display: flex; align-items: center; gap: 4px; font-size: 12px; }

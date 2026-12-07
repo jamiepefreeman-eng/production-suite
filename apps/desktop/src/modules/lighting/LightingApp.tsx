@@ -7,8 +7,9 @@ import Outputs from "../../shared/settings/DmxOutputs";
 import MidiSetup from "../../shared/settings/MidiInputs";
 import EffectTiles, { CueEffects } from "./Effects";
 import MatchWheel, { MatchProgress } from "../../shared/MatchWheel";
-import { matchStatus, startMatching, stopMatching } from "../../shared/bgmatch";
-import { pushLog, send, updateShow, useEngine } from "../../shared/store";
+import { matchStatus, requestMatching } from "../../shared/bgmatch";
+import MatchSettingsPanel from "./MatchSettings";
+import { getEngine, pushLog, send, updateShow, useEngine } from "../../shared/store";
 import type {
   AiStatus,
   FixtureProfile,
@@ -312,6 +313,7 @@ function GroupsPanel({
       (d) =>
         void d.groups.push({
           name: `Group ${n}`,
+          role: null,
           aliases: [],
           fixtures: [...sel],
         }),
@@ -472,37 +474,12 @@ function SceneBuilder({ show }: { show: Show }) {
   }, []);
 
   const matching = useSyncExternalStore(matchStatus.subscribe, matchStatus.get);
-  const [matchMsg, setMatchMsg] = useState<string | null>(null);
+  const matchOn = useEngine().matchBackground;
+  const [matchSettings, setMatchSettings] = useState(false);
 
   const build = async (force: boolean) => {
     if (!text.trim()) return;
-    // "match background [on back wall]": lights follow the screen picture (runs here, not in the engine).
-    const m = text
-      .trim()
-      .match(
-        /^(?:match|follow)\s+(?:the\s+)?(?:background|bg|screen|video|media)\b\s*(?:on|with|for|using)?\s*(.*)$/i,
-      );
-    if (m) {
-      const rest = m[1].trim().toLowerCase();
-      const groups = rest
-        ? show.groups.filter((g) =>
-            [g.name, ...g.aliases].some((n) => rest.includes(n.toLowerCase())),
-          )
-        : [];
-      const ids = [...new Set(groups.flatMap((g) => g.fixtures))];
-      setMatchMsg(
-        rest && !groups.length
-          ? `No group called “${rest}” — matching with all lights. ` +
-              startMatching([])
-          : startMatching(ids),
-      );
-      return;
-    }
-    if (/^stop\s+(?:matching|match|following)/i.test(text.trim())) {
-      stopMatching();
-      setMatchMsg("Stopped matching the background");
-      return;
-    }
+    // "match background [on back wall]" / "stop matching" go through the scene builder to the engine.
     setBusy(true);
     try {
       const r = await api.aiBuildScene(text, force);
@@ -548,36 +525,33 @@ function SceneBuilder({ show }: { show: Show }) {
         hasKey={!!ai?.has_api_key}
         onSaved={() => api.aiStatus().then(setAi)}
       />
-      {matching.running ? (
+      {matchOn ? (
         <button
           className="lk-match on"
-          onClick={stopMatching}
-          title={`Lights are following “${matching.media}” (${matching.fixtures} lights). Click to stop.`}
+          onClick={() => requestMatching(false)}
+          title={`Lights are following the background (${matchOn.fixtures.length} lights, ${matchOn.fade_ms / 1000}s fades). Click to stop.`}
         >
           <MatchWheel size={16} />{" "}
           {matching.phase === "loading"
             ? "Opening background…"
-            : "Matching background"}{" "}
+            : matching.phase === "waiting"
+              ? "Waiting for a background"
+              : "Matching background"}{" "}
           · Stop
         </button>
       ) : (
         <button
           className="lk-match"
-          onClick={() => setMatchMsg(startMatching([]))}
+          onClick={() => requestMatching(true)}
           title="Lights follow the colours and movement of the background on screen. Type “match background on back wall” for one group."
         >
           Match background
         </button>
       )}
-      {matchMsg && (
-        <div
-          className="lk-scene-result"
-          onClick={() => setMatchMsg(null)}
-          title="Click to hide"
-        >
-          <span className={matching.running ? "ok" : "warn"}>{matchMsg}</span>
-        </div>
-      )}
+      <button className="icon" onClick={() => setMatchSettings(true)} title="Which lights follow the background, and the fade time">
+        ⚙
+      </button>
+      {matchSettings && <MatchSettingsPanel show={show} onClose={() => setMatchSettings(false)} />}
       {showResult && lastScene && (
         <div
           className="lk-scene-result"
@@ -1068,7 +1042,7 @@ function CueStrip({
         </button>
         <button
           onClick={() => {
-            stopMatching(); // otherwise the next frame fills the programmer again
+            if (getEngine().matchBackground) requestMatching(false); // otherwise the next frame fills the programmer again
             void send({ type: "clear_programmer" });
           }}
         >

@@ -136,6 +136,8 @@ pub struct Show {
     pub effects: Vec<crate::lighting::effects::Effect>,
     /// Effect presets the owner saved (alongside the built-in ones).
     pub effect_presets: Vec<crate::lighting::effects::Effect>,
+    /// Which lights follow "match background", and its fade.
+    pub match_background: crate::lighting::matching::MatchSettings,
     pub show_page: ShowPage,
     // Presenter: Lyric Follow (listen to the singer, advance slides)
     pub lyric_follow: crate::presenter::follow::FollowSettings,

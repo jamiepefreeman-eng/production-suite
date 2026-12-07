@@ -237,6 +237,21 @@ dark rounded square (`npx tauri icon <1024px png>`); `public/brand/mark.png` is 
 * UI `modules/lighting/Effects.tsx`: tiles (click start/stop, size slider while running, stop all), `PresetPicker`, floating
   `EffectEditor` (live: it starts the effect so the plan/Visualizer preview it), Save as preset, `CueEffects` ✦ on cue tiles.
 
+## Match background (v0.20.0)
+
+* The ENGINE owns on/off: `Command::MatchBackground {on, fade_ms, groups}` (`MatchAction`, also `SlideTrigger::MatchBackground`
+  for slides / macros / media cues / MIDI triggers, `Cue.match_background`, the Show-page button, AI `Action::MatchBackground`
+  "match background on back wall" / "stop matching") → `Engine::set_matching` → `matching: Option<MatchState {fixtures, fade_ms}>`,
+  `Event::MatchBackgroundChanged`, `EngineStatus.match_background`. Off = matched lights leave the programmer with a fade.
+* Which lights: `suite_core::lighting::matching` (tested). `Group.role: Option<GroupRole>` (stage, back_wall, side, house, front_wash,
+  spot, effects; None = `GroupRole::guess(name)`); house / front wash / spot don't follow by default. `Show.match_background
+  {fade_ms (default 1500), groups: [{group, follow}], fixtures: [{fixture, follow}]}` overrides; a light in several groups follows
+  only if all do, unless it has its own choice. An action's `groups` = exactly those groups. UI `lighting/MatchSettings.tsx` (⚙ next
+  to Match background; TS mirror of the follow rules — keep `guessRole` = `GroupRole::guess`).
+* The MAIN window's `bgmatch.ts runMatchingFromEngine` runs the pixel sampler while the engine says on (phase `waiting` when no
+  background), sends `match_frame {look, fade_ms}`; the first frame of each new background carries the fade (engine `start_fade`
+  from the last output, later frames just move the target). The engine ignores frames while off and keeps only matched lights.
+
 ## Must verify on real gear (tell the owner before relying on it)
 
 - [x] COB Cannon Wash 4ch (= R G B A, Open Fixture Library) and Intimidator Spot LED 250 Advanced 13ch (QLC+ library)
@@ -295,6 +310,8 @@ dark rounded square (`npx tauri icon <1024px png>`); `public/brand/mark.png` is 
 - [ ] MIDI clock in from MultiTracks Playback / Loop Prime / a drum machine (only simulated ticks in tests; USB MIDI jitter)
 - [ ] SongSelect file variants (lyrics .txt checked against the documented layout; chord-sheet .txt not handled)
 - [ ] MultiTracks Playback / Loop Prime MIDI out → triggers (only simulated MIDI in tests)
+- [ ] Match background fade on a background change looks smooth on real fixtures (1.5 s default) and the role guesses fit the
+      owner's group names (asked Dec 2026 which groups are house / front wash / spots)
 - [ ] "Match background" reads pixels through the asset protocol (needs its CORS header = app origin; works in
       Chromium tests) — confirm on macOS/Windows that a video background drives the lights
 

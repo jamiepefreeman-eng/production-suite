@@ -40,6 +40,10 @@ export function triggerLabel(t: SlideTrigger, show?: Show | null): string {
       return `💡 ${t.on ? "Start" : "Stop"} ${show?.effects.find((e) => e.id === t.effect)?.name ?? `effect ${t.effect}`}`;
     case "tempo":
       return `♩ Tempo ${Math.round(t.bpm * 10) / 10} BPM`;
+    case "match_background": {
+      const extra = [t.fade_ms != null ? `${t.fade_ms / 1000}s` : "", t.groups.length ? t.groups.join(", ") : ""].filter(Boolean).join(" · ");
+      return `🎨 Match background ${t.on ? "on" : "off"}${extra ? ` (${extra})` : ""}`;
+    }
   }
 }
 
@@ -714,6 +718,8 @@ function ActionList({ show, actions, onChange, excludeMacro }: { show: Show; act
   const [text, setText] = useState("");
   const [scene, setScene] = useState(1);
   const [bpm, setBpm] = useState("120");
+  const [matchFade, setMatchFade] = useState("");
+  const [matchGroup, setMatchGroup] = useState("");
   const add = (t: SlideTrigger) => onChange([...actions, t]);
   const pick = (placeholder: string, options: [string, string][], make: (v: string) => SlideTrigger) => (
     <select value="" onChange={(e) => e.target.value && add(make(e.target.value))}>
@@ -783,6 +789,44 @@ function ActionList({ show, actions, onChange, excludeMacro }: { show: Show; act
         <span className="muted">BPM</span>
         <button disabled={!(Number(bpm) >= 20 && Number(bpm) <= 300)} onClick={() => add({ type: "tempo", bpm: Number(bpm) })} title="Sets the master tempo that lighting effects follow">
           Add
+        </button>
+      </div>
+      <div className="row">
+        <span className="muted">Match background</span>
+        <select value={matchGroup} onChange={(e) => setMatchGroup(e.target.value)} title="Which lights follow the background">
+          <option value="">Usual lights</option>
+          {show.groups.map((g) => (
+            <option key={g.name} value={g.name}>
+              Only {g.name}
+            </option>
+          ))}
+        </select>
+        <input
+          type="number"
+          min={0}
+          step={0.5}
+          value={matchFade}
+          placeholder={`${show.match_background.fade_ms / 1000}`}
+          onChange={(e) => setMatchFade(e.target.value)}
+          title="Fade time in seconds (empty = the show's setting)"
+          style={{ width: 56 }}
+        />
+        <span className="muted">s</span>
+        <button
+          onClick={() =>
+            add({
+              type: "match_background",
+              on: true,
+              fade_ms: matchFade.trim() === "" ? null : Math.round(Number(matchFade) * 1000),
+              groups: matchGroup ? [matchGroup] : [],
+            })
+          }
+          title="Lights follow the colours of the background on screen"
+        >
+          + On
+        </button>
+        <button onClick={() => add({ type: "match_background", on: false, fade_ms: matchFade.trim() === "" ? null : Math.round(Number(matchFade) * 1000), groups: [] })}>
+          + Off
         </button>
       </div>
     </div>

@@ -3,7 +3,7 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import { api, on } from "./bridge";
-import type { EngineEvent, GroupLevel, Layers, Look, MidiMessage, Show, TempoSource } from "./types";
+import type { EngineEvent, GroupLevel, Layers, Look, MatchState, MidiMessage, Show, TempoSource } from "./types";
 
 export interface LiveSlide { presentation: number; slide: number; title: string; label: string; text: string }
 export interface LogEntry { t: number; level: "info" | "warn"; message: string }
@@ -21,6 +21,8 @@ export interface EngineView {
   activeEffects: number[];
   /** size fader (0..1) of running effects not at 100 % */
   effectSizes: Record<number, number>;
+  /** "match background" running (engine state; the main window samples the picture) */
+  matchBackground: MatchState | null;
   grandMaster: number;
   groupLevels: GroupLevel[];
   /** Lighting cue list step that's live (id). */
@@ -43,6 +45,7 @@ let state: EngineView = {
   error: null,
   activeEffects: [],
   effectSizes: {},
+  matchBackground: null,
   grandMaster: 1,
   groupLevels: [],
   cueListEntry: null,
@@ -120,6 +123,9 @@ function handle(ev: EngineEvent) {
     case "blackout_changed":
       set({ blackout: ev.on });
       break;
+    case "match_background_changed":
+      set({ matchBackground: ev.state });
+      break;
     case "effects_changed":
       set({ activeEffects: ev.active, effectSizes: Object.fromEntries((ev.sizes ?? []).map((s) => [s.effect, s.size])) });
       break;
@@ -166,6 +172,7 @@ function start() {
         live,
         activeEffects: s.active_effects ?? [],
         effectSizes: Object.fromEntries((s.effect_sizes ?? []).map((x) => [x.effect, x.size])),
+        matchBackground: s.match_background ?? null,
         grandMaster: s.grand_master ?? 1,
         groupLevels: s.group_levels ?? [],
         blackout: s.blackout ?? false,
@@ -176,6 +183,13 @@ function start() {
     .catch(() => {});
   on("engine-event", handle);
   on("mixer-error", (m) => log("warn", m));
+}
+
+/** Be told about every change to the engine view outside React. Returns "unsubscribe". */
+export function subscribeEngine(l: () => void): () => void {
+  start();
+  listeners.add(l);
+  return () => void listeners.delete(l);
 }
 
 /** Current engine view outside React (e.g. background samplers). */

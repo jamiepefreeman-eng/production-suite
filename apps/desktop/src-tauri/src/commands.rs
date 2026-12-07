@@ -41,6 +41,8 @@ pub struct EngineStatus {
     pub bpm: f32,
     pub beat_phase: f32,
     pub tempo_source: suite_core::engine::TempoSource,
+    /// "Match background" running (its lights and fade), or not.
+    pub match_background: Option<suite_core::lighting::matching::MatchState>,
 }
 
 /// The built-in effect presets (the Effects panel's preset picker).
@@ -68,6 +70,7 @@ pub fn engine_status(state: S<'_>) -> EngineStatus {
         group_levels: e.group_levels(),
         blackout: e.blackout(),
         cue_list_entry: e.cue_list_entry(),
+        match_background: e.matching().cloned(),
         bpm,
         beat_phase,
         tempo_source,

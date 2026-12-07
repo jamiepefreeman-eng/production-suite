@@ -92,6 +92,17 @@ fn write_typescript_contract() {
     show.effect_presets.push(Effect { id: 0, name: "My chase".into(), ..Effect::default() });
     show.cues[0].effects = vec![1];
     {
+        use suite_core::lighting::matching::{FixtureFollow, GroupFollow, MatchAction};
+        show.cues[1].match_background = Some(MatchAction { on: true, fade_ms: Some(2000), groups: vec!["Back Wall".into()] });
+        show.cues[2].match_background = Some(MatchAction { on: false, fade_ms: None, groups: vec![] });
+        show.match_background.fade_ms = 2500;
+        show.match_background.groups.push(GroupFollow { group: "Front Wash".into(), follow: true });
+        show.match_background.fixtures.push(FixtureFollow { fixture: 1, follow: false });
+        for (g, role) in show.groups.iter_mut().zip(suite_core::lighting::GroupRole::ALL) {
+            g.role = Some(role);
+        }
+    }
+    {
         use suite_core::lighting::effects::EffectRate;
         show.effects[0].rate = EffectRate::Fixed;
         show.effects[0].bpm = 128.0;
@@ -151,6 +162,8 @@ fn write_typescript_contract() {
         SlideTrigger::Macro { id: 1 },
         SlideTrigger::Effect { effect: 1, on: true },
         SlideTrigger::Tempo { bpm: 96.0 },
+        SlideTrigger::MatchBackground { on: true, fade_ms: Some(1500), groups: vec!["Back Wall".into()] },
+        SlideTrigger::MatchBackground { on: false, fade_ms: None, groups: vec![] },
         SlideTrigger::Clear { layer: ClearLayer::All },
         SlideTrigger::Clear { layer: ClearLayer::Slide },
         SlideTrigger::Clear { layer: ClearLayer::Media },
@@ -206,6 +219,8 @@ fn write_typescript_contract() {
             Action::Effect(suite_core::ai::EffectRequest { preset: "Rainbow chase".into(), multiplier: Some(0.5), colours: vec!["red".into()] }),
             Action::Effect(suite_core::ai::EffectRequest { preset: "Circle".into(), multiplier: None, colours: vec![] }),
             Action::StopEffects,
+            Action::MatchBackground(true),
+            Action::MatchBackground(false),
         ],
     }];
     let mixer_cmds = vec![
@@ -275,6 +290,10 @@ fn write_typescript_contract() {
         Command::MergeProgrammer { look: look.clone() },
         Command::SetEffect { effect: 1, on: true },
         Command::SetEffectSize { effect: 1, size: 0.5 },
+        Command::MatchBackground { on: true, fade_ms: Some(1000), groups: vec!["Back Wall".into()] },
+        Command::MatchBackground { on: false, fade_ms: None, groups: vec![] },
+        Command::MatchFrame { look: look.clone(), fade_ms: Some(1500) },
+        Command::MatchFrame { look: look.clone(), fade_ms: None },
         Command::CueListGo,
         Command::CueListBack,
         Command::CueListJump { entry: 10 },
@@ -319,7 +338,8 @@ fn write_typescript_contract() {
         Event::CueListChanged { entry: None },
         Event::MastersChanged { grand_master: 0.8, groups: vec![GroupLevel { group: "Back Wall".into(), level: 0.5 }] },
         Event::MidiReceived { message: MidiMessage::ControlChange { channel: 1, controller: 1, value: 0 } },
-        Event::ToggleMatchBackground,
+        Event::MatchBackgroundChanged { state: Some(suite_core::lighting::matching::MatchState { fixtures: vec![1, 2], fade_ms: 1500 }) },
+        Event::MatchBackgroundChanged { state: None },
         Event::MixerOut { command: mixer_cmds[1].clone() },
         Event::Log { level: LogLevel::Info, message: "hi".into() },
         Event::Log { level: LogLevel::Warn, message: "careful".into() },
@@ -361,6 +381,7 @@ fn write_typescript_contract() {
             bpm: 120.0,
             beat_phase: 0.5,
             tempo_source: suite_core::engine::TempoSource::Manual,
+            match_background: Some(suite_core::lighting::matching::MatchState { fixtures: vec![1], fade_ms: 1500 }),
         },
     );
     let follow_input = crate::lyric_follow::FollowInput { device: "X32".into(), channel: 3, model: "/m/ggml-base.en.bin".into(), gate_db: -45.0 };
