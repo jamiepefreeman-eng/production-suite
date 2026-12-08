@@ -196,7 +196,7 @@ export default function LyricFollowPanel() {
       </div>
       <small className="muted">
         The highlighted word is where it changes. Speech recognition runs about {st?.latency_ms ? (st.latency_ms / 1000).toFixed(1) : "1"} s
-        behind the singer — if slides change late, add a word or two.
+        behind the singer — if slides change late, add a word or two; if they change early, use 0–1 (recommended).
       </small>
 
       <div className="follow-live">

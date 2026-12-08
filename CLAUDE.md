@@ -433,6 +433,29 @@ and `freeman-creative.png` are no longer shown but kept.
   (`left`), not when the live context explains the words anywhere (a repeated line), ≥ 6 words, conf ≥ 0.8, +2 words better than
   the live context, 3 hearings in a row. Tests cover lingering words and shared lines.
 
+## Stage display layouts + Lyric Follow tuning (v0.29.0)
+
+* `suite_core::presenter::stage` (tested): `StageLayout {id, name, background, items}`, `StageItem {kind, x, y, w, h (0..1), size (%
+  of screen height), color, align, bold, visible, caption, text (notes), fill}`, `StageItemKind` current_slide | next_slide | title |
+  key | clock | countdown | message | section_map | song_timer | notes; `default_layout()` (TS mirror `DEFAULT_STAGE_LAYOUT` in
+  presenter/StageView.tsx — keep in step). `Show.stage_layouts` (empty = built-in), `ScreenOutput.stage_layout` (Settings › Screens
+  picks it per stage screen).
+* Engine: `live_pos` = place in `Show::play_order` (next occurrence after the previous place; the same slide again keeps it), so
+  `Event::SlideLive {.., next, index}` carries the REAL next slide (arrangement + repeats) and the place in the song's order;
+  `EngineStatus.live_next / live_index`; MIDI / `NextSlide` follow it too (tested). `Layers.stage_message` + `Command::SetStageMessage`
+  (Clear All keeps it, tested).
+* UI: `presenter/StageView.tsx` draws a layout from live data (cqh sizing, `--fit` shrink-to-fit for slide / notes / message,
+  section map = runs of the song's `sequence` lit by `live.index`, song timer from when the presentation went live); OutputView's stage
+  screens use it. `presenter/StageEditor.tsx` (toolbar "▤ Stage layout"): layouts list (new / duplicate / rename / background / delete,
+  copies the built-in on first edit), 16:9 live preview with drag-to-move + corner resize (pointer events, 1 % snap, local draft saved
+  on release), box inspector, add box. `StageMessageBox` also sits under the Live preview.
+* Lyric Follow tuning (owner: still changes too early, gets lost when slides share words): each hearing may move the cursor at most
+  (new words since the last hearing + 2) unless the match is strong (≥ 6 words, conf ≥ 0.9); `align` marks places beyond that reach
+  (0.35/word) and behind the cursor down, keeps only confident candidates when there are any, and a second try uses just the newest
+  5 words (junk in the middle); "already singing the next slide" needs 2 of its words; look-ahead only after a ≥ 4-word match;
+  default `words_early` 1 (old shows keep their own value — the owner's may be 3). Tests: repeated phrases on this/next slide,
+  a stray hit of the slide's last words.
+
 ## Must verify on real gear (tell the owner before relying on it)
 
 - [x] COB Cannon Wash 4ch (= R G B A, Open Fixture Library) and Intimidator Spot LED 250 Advanced 13ch (QLC+ library)
@@ -506,6 +529,8 @@ and `freeman-creative.png` are no longer shown but kept.
       real band (≈ 4 words + 2 listens) and that look-alike sections (Chorus vs Chorus 2 with small changes) don't jump wrongly.
 - [ ] Media (v0.27.0): the bin opens with a video on screen on the Mac; video sound (`volume` > 0) autoplays unmuted in WKWebView
       (else it plays silently); transitions/fades look smooth on the outputs; Visualizer effects need WebKit 18 (macOS 15)
+- [ ] Stage layouts (v0.29.0): text sizes / shrink-to-fit on the real stage monitor; Lyric Follow tuning with a real band (does it
+      still change early? check the Advance timing slider — 0–1 word is now recommended)
 - [ ] SongSelect file variants (lyrics .txt checked against the documented layout; chord-sheet .txt not handled)
 - [ ] MultiTracks Playback / Loop Prime MIDI out → triggers (only simulated MIDI in tests)
 - [ ] Match background fade on a background change looks smooth on real fixtures (1.5 s default) and the role guesses fit the

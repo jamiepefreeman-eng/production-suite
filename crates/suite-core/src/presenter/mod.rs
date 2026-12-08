@@ -9,6 +9,7 @@ pub use lyrics::parse_lyrics;
 pub mod follow;
 pub mod song_import;
 pub mod songselect;
+pub mod stage;
 mod xmlish;
 pub use song_import::{ImportedSong, SongFormat, SongSection};
 #[derive(Debug, Clone, PartialEq)]

@@ -399,7 +399,15 @@ export interface Scenery {
   model_z_up: boolean;
 }
 export interface Countdown { label: string; ends_at_unix_ms: number; show_on_audience: boolean }
-export interface Layers { media: number | null; audio: number | null; audio_loop: boolean; countdown: Countdown | null; props: number[] }
+export interface Layers {
+  media: number | null;
+  audio: number | null;
+  audio_loop: boolean;
+  countdown: Countdown | null;
+  props: number[];
+  /** Note to the stage displays ("2 minutes"); Clear All leaves it. */
+  stage_message?: string | null;
+}
 
 export interface TempoSettings {
   /** once you tap, songs going live don't change the tempo */
@@ -442,6 +450,8 @@ export interface Show {
   cue_list: CueListEntry[];
   screens: ScreenOutput[];
   tempo: TempoSettings;
+  /** Stage display layouts; empty = the built-in one. */
+  stage_layouts?: StageLayout[];
 }
 
 export type Action =
@@ -462,6 +472,7 @@ export type Command =
   | { type: "clear_slide" }
   | { type: "set_media"; media: number | null }
   | { type: "next_slide" }
+  | { type: "set_stage_message"; text: string | null }
   | { type: "previous_slide" }
   | { type: "play_audio"; audio: number | null; looped: boolean }
   | { type: "start_countdown"; label: string; seconds: number; show_on_audience: boolean }
@@ -504,7 +515,7 @@ export type Command =
 export type EngineEvent =
   | { type: "show_changed" }
   | { type: "layers_changed"; layers: Layers }
-  | { type: "slide_live"; presentation: number; slide: number; title: string; label: string; text: string }
+  | { type: "slide_live"; presentation: number; slide: number; title: string; label: string; text: string; next?: [number, number] | null; index?: number | null }
   | { type: "slide_cleared" }
   | { type: "cue_fired"; cue: number; name: string }
   | { type: "cue_released" }
@@ -537,6 +548,8 @@ export interface EngineStatus {
   beat_phase: number;
   tempo_source: TempoSource;
   match_background: MatchState | null;
+  live_next?: [number, number] | null;
+  live_index?: number | null;
 }
 export interface GroupLevel { group: string; level: number }
 
@@ -788,7 +801,36 @@ export interface PcoPlanImport { title: string; dates: string; items: PcoItem[] 
 export interface CueListEntry { id: number; name: string; scenes: number[]; effects: number[]; fade_ms: number; notes: string }
 export type ScreenKind = "audience" | "stage" | "stream";
 /** A Presenter output; `theme` "" = each presentation's own theme. Display is chosen per computer. */
-export interface ScreenOutput { id: number; name: string; kind: ScreenKind; theme: string }
+export interface ScreenOutput {
+  id: number;
+  name: string;
+  kind: ScreenKind;
+  theme: string;
+  /** Stage screens: which of Show.stage_layouts (null = the first, or the built-in one). */
+  stage_layout?: number | null;
+}
+
+// ── Stage display layouts (suite_core::presenter::stage)
+export type StageItemKind = "current_slide" | "next_slide" | "title" | "key" | "clock" | "countdown" | "message" | "section_map" | "song_timer" | "notes";
+export interface StageItem {
+  id: number;
+  kind: StageItemKind;
+  /** fractions of the screen */
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** text size, % of the screen height */
+  size: number;
+  color: string;
+  align: TextAlign;
+  bold: boolean;
+  visible: boolean;
+  caption: boolean;
+  text: string;
+  fill: string;
+}
+export interface StageLayout { id: number; name: string; background: string; items: StageItem[] }
 
 // ── Patch import (suite_core::lighting::patch_import)
 export type ImportField = "name" | "manufacturer" | "model" | "mode" | "universe" | "address" | "channels" | "group" | "count" | "pos_x" | "pos_y";

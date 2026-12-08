@@ -35,6 +35,7 @@ import {
 } from "./render";
 import ThemeEditor from "./themes";
 import CcliPanel from "./Ccli";
+import StageEditor, { StageMessageBox } from "./StageEditor";
 import { screensOf, toggleScreen, useScreenState } from "../../shared/screens";
 import PlanningCenterImport from "./PlanningCenter";
 import { useFollowEnter, useFollowStatus } from "./LyricFollow";
@@ -106,6 +107,7 @@ export default function PresenterApp() {
   const review = useReviewRequest();
   const [themesOpen, setThemesOpen] = useState(false);
   const [ccliOpen, setCcliOpen] = useState(false);
+  const [stageOpen, setStageOpen] = useState(false);
   const [pcoOpen, setPcoOpen] = useState(false);
   // The media bin is an overlay, closed until the toolbar's Media button opens it (Esc / Media closes).
   const [showBin, setShowBin] = useState(false);
@@ -229,6 +231,7 @@ export default function PresenterApp() {
         canEdit={!!current}
         onThemes={() => setThemesOpen(true)}
         onCcli={() => setCcliOpen(true)}
+        onStage={() => setStageOpen(true)}
         showBin={showBin}
         setShowBin={setShowBin}
         leftHidden={layout.leftHidden}
@@ -479,6 +482,7 @@ export default function PresenterApp() {
         </div>
       )}
       {ccliOpen && <CcliPanel show={show} onClose={() => setCcliOpen(false)} />}
+      {stageOpen && <StageEditor onClose={() => setStageOpen(false)} />}
       {pcoOpen && <PlanningCenterImport show={show} onClose={() => setPcoOpen(false)} onDone={recent.refresh} />}
       {themesOpen && (
         <ThemeEditor
@@ -499,6 +503,7 @@ function Toolbar({
   canEdit,
   onThemes,
   onCcli,
+  onStage,
   showBin,
   setShowBin,
   leftHidden,
@@ -511,6 +516,7 @@ function Toolbar({
   canEdit: boolean;
   onThemes: () => void;
   onCcli: () => void;
+  onStage: () => void;
   showBin: boolean;
   setShowBin: (v: boolean) => void;
   leftHidden: boolean;
@@ -600,6 +606,7 @@ function Toolbar({
         title="Scripture lookup is coming — for now use + Scripture in the Library"
       />
       <Tool icon="©" label="CCLI" onClick={onCcli} title="CCLI licence, song copyright notice and usage report" />
+      <Tool icon="▤" label="Stage layout" onClick={onStage} title="Stage display: what the band sees and where, and a message to the stage" />
       <span className="grow" />
       <Tool
         icon="▣"
@@ -732,6 +739,7 @@ function LivePanel({
           footer={live ? ccliFooter(show, live.presentation, live.slide) : ""}
         />
       </div>
+      <StageMessageBox compact />
       <div className="pp-layers">
         <button
           className={`pp-clear-all ${any ? "armed" : ""}`}

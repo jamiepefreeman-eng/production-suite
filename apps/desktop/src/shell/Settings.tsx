@@ -107,7 +107,7 @@ function Screens({ show }: { show: Show }) {
               <input className="settings-name" value={s.name} onChange={(e) => void edit((l) => void (l.find((x) => x.id === s.id)!.name = e.target.value))} />
               <select value={s.kind} onChange={(e) => void edit((l) => void (l.find((x) => x.id === s.id)!.kind = e.target.value as ScreenKind))} title="What this screen shows">
                 <option value="audience">Audience (slides)</option>
-                <option value="stage">Stage display (current + next, clock)</option>
+                <option value="stage">Stage display (layout from Presenter › Stage)</option>
                 <option value="stream">Stream (lower third, see-through)</option>
               </select>
               {s.kind !== "stage" ? (
@@ -120,7 +120,18 @@ function Screens({ show }: { show: Show }) {
                   ))}
                 </select>
               ) : (
-                <span className="muted settings-fill">—</span>
+                <select
+                  value={s.stage_layout ?? ""}
+                  onChange={(e) => void edit((l) => void (l.find((x) => x.id === s.id)!.stage_layout = e.target.value ? Number(e.target.value) : null))}
+                  title="Which stage layout this screen shows (edit layouts in Presenter › Stage)"
+                >
+                  <option value="">{show.stage_layouts?.length ? `Layout: ${show.stage_layouts[0].name} (first)` : "Layout: built-in"}</option>
+                  {(show.stage_layouts ?? []).map((l) => (
+                    <option key={l.id} value={l.id}>
+                      Layout: {l.name}
+                    </option>
+                  ))}
+                </select>
               )}
               <select
                 value={monitorOf[String(s.id)] ?? ""}

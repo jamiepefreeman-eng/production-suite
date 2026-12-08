@@ -154,6 +154,8 @@ pub struct Show {
     pub screens: Vec<ScreenOutput>,
     /// Tap tempo / song BPM behaviour.
     pub tempo: TempoSettings,
+    /// Stage display layouts (Presenter › Stage). Empty = the built-in `presenter::stage::default_layout`.
+    pub stage_layouts: Vec<crate::presenter::stage::StageLayout>,
 }
 
 /// How the master tempo is driven (the tempo itself is live state in the engine).
@@ -198,14 +200,16 @@ pub struct ScreenOutput {
     pub kind: ScreenKind,
     /// Theme name used on this screen instead of each presentation's own ("" = the presentation's).
     pub theme: String,
+    /// Stage screens: which of `Show::stage_layouts` to show (None = the first, or the built-in one).
+    pub stage_layout: Option<u32>,
 }
 
 impl ScreenOutput {
     pub fn defaults() -> Vec<ScreenOutput> {
         vec![
-            ScreenOutput { id: 1, name: "Audience".into(), kind: ScreenKind::Audience, theme: String::new() },
-            ScreenOutput { id: 2, name: "Stage".into(), kind: ScreenKind::Stage, theme: String::new() },
-            ScreenOutput { id: 3, name: "Stream".into(), kind: ScreenKind::Stream, theme: String::new() },
+            ScreenOutput { id: 1, name: "Audience".into(), kind: ScreenKind::Audience, theme: String::new(), stage_layout: None },
+            ScreenOutput { id: 2, name: "Stage".into(), kind: ScreenKind::Stage, theme: String::new(), stage_layout: None },
+            ScreenOutput { id: 3, name: "Stream".into(), kind: ScreenKind::Stream, theme: String::new(), stage_layout: None },
         ]
     }
 }

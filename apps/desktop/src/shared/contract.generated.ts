@@ -4315,7 +4315,7 @@ export const show: T.Show = {
   },
   "lyric_follow": {
     "mode": "auto",
-    "words_early": 3,
+    "words_early": 1,
     "min_confidence": 0.6,
     "min_slide_ms": 1500,
     "manual_hold_ms": 4000,
@@ -4450,32 +4450,212 @@ export const show: T.Show = {
       "id": 1,
       "name": "Audience",
       "kind": "audience",
-      "theme": ""
+      "theme": "",
+      "stage_layout": null
     },
     {
       "id": 2,
       "name": "Stage",
       "kind": "stage",
-      "theme": ""
+      "theme": "",
+      "stage_layout": null
     },
     {
       "id": 3,
       "name": "Stream",
       "kind": "stream",
-      "theme": ""
+      "theme": "",
+      "stage_layout": null
     },
     {
       "id": 4,
       "name": "Lobby TV",
       "kind": "audience",
-      "theme": "Worship"
+      "theme": "Worship",
+      "stage_layout": null
+    },
+    {
+      "id": 5,
+      "name": "Pastor",
+      "kind": "stage",
+      "theme": "",
+      "stage_layout": 7
     }
   ],
   "tempo": {
     "tap_overrides_song": true,
     "tap_key": " ",
     "follow_midi_clock": true
-  }
+  },
+  "stage_layouts": [
+    {
+      "id": 7,
+      "name": "Band",
+      "background": "#000000",
+      "items": [
+        {
+          "id": 1,
+          "kind": "title",
+          "x": 0.03,
+          "y": 0.02,
+          "w": 0.5,
+          "h": 0.07,
+          "size": 3.4,
+          "color": "#9ca3af",
+          "align": "left",
+          "bold": false,
+          "visible": true,
+          "caption": false,
+          "text": "",
+          "fill": ""
+        },
+        {
+          "id": 2,
+          "kind": "key",
+          "x": 0.53,
+          "y": 0.02,
+          "w": 0.12,
+          "h": 0.07,
+          "size": 3.4,
+          "color": "#f59e0b",
+          "align": "left",
+          "bold": false,
+          "visible": true,
+          "caption": false,
+          "text": "",
+          "fill": ""
+        },
+        {
+          "id": 3,
+          "kind": "countdown",
+          "x": 0.62,
+          "y": 0.02,
+          "w": 0.2,
+          "h": 0.07,
+          "size": 3.4,
+          "color": "#f59e0b",
+          "align": "right",
+          "bold": true,
+          "visible": true,
+          "caption": false,
+          "text": "",
+          "fill": ""
+        },
+        {
+          "id": 4,
+          "kind": "clock",
+          "x": 0.82,
+          "y": 0.02,
+          "w": 0.15,
+          "h": 0.07,
+          "size": 3.6,
+          "color": "#e5e7eb",
+          "align": "right",
+          "bold": true,
+          "visible": true,
+          "caption": false,
+          "text": "",
+          "fill": ""
+        },
+        {
+          "id": 5,
+          "kind": "current_slide",
+          "x": 0.03,
+          "y": 0.11,
+          "w": 0.94,
+          "h": 0.5,
+          "size": 8.0,
+          "color": "#ffffff",
+          "align": "left",
+          "bold": false,
+          "visible": true,
+          "caption": false,
+          "text": "",
+          "fill": ""
+        },
+        {
+          "id": 6,
+          "kind": "next_slide",
+          "x": 0.03,
+          "y": 0.63,
+          "w": 0.94,
+          "h": 0.27,
+          "size": 5.0,
+          "color": "#9ca3af",
+          "align": "left",
+          "bold": false,
+          "visible": true,
+          "caption": true,
+          "text": "",
+          "fill": ""
+        },
+        {
+          "id": 7,
+          "kind": "section_map",
+          "x": 0.03,
+          "y": 0.91,
+          "w": 0.94,
+          "h": 0.07,
+          "size": 2.8,
+          "color": "#9ca3af",
+          "align": "left",
+          "bold": false,
+          "visible": true,
+          "caption": false,
+          "text": "",
+          "fill": ""
+        },
+        {
+          "id": 8,
+          "kind": "message",
+          "x": 0.03,
+          "y": 0.63,
+          "w": 0.94,
+          "h": 0.27,
+          "size": 7.0,
+          "color": "#ffffff",
+          "align": "center",
+          "bold": true,
+          "visible": true,
+          "caption": false,
+          "text": "",
+          "fill": "#b91c1c"
+        },
+        {
+          "id": 20,
+          "kind": "song_timer",
+          "x": 0.1,
+          "y": 0.1,
+          "w": 0.4,
+          "h": 0.2,
+          "size": 6.0,
+          "color": "#ffffff",
+          "align": "left",
+          "bold": false,
+          "visible": true,
+          "caption": false,
+          "text": "",
+          "fill": ""
+        },
+        {
+          "id": 21,
+          "kind": "notes",
+          "x": 0.1,
+          "y": 0.1,
+          "w": 0.4,
+          "h": 0.2,
+          "size": 6.0,
+          "color": "#ffffff",
+          "align": "right",
+          "bold": false,
+          "visible": true,
+          "caption": false,
+          "text": "Watch for the key change",
+          "fill": ""
+        }
+      ]
+    }
+  ]
 };
 
 export const commands: T.Command[] = [
@@ -4497,6 +4677,14 @@ export const commands: T.Command[] = [
   },
   {
     "type": "next_slide"
+  },
+  {
+    "type": "set_stage_message",
+    "text": "2 minutes"
+  },
+  {
+    "type": "set_stage_message",
+    "text": null
   },
   {
     "type": "previous_slide"
@@ -9130,7 +9318,7 @@ export const commands: T.Command[] = [
       },
       "lyric_follow": {
         "mode": "auto",
-        "words_early": 3,
+        "words_early": 1,
         "min_confidence": 0.6,
         "min_slide_ms": 1500,
         "manual_hold_ms": 4000,
@@ -9265,32 +9453,212 @@ export const commands: T.Command[] = [
           "id": 1,
           "name": "Audience",
           "kind": "audience",
-          "theme": ""
+          "theme": "",
+          "stage_layout": null
         },
         {
           "id": 2,
           "name": "Stage",
           "kind": "stage",
-          "theme": ""
+          "theme": "",
+          "stage_layout": null
         },
         {
           "id": 3,
           "name": "Stream",
           "kind": "stream",
-          "theme": ""
+          "theme": "",
+          "stage_layout": null
         },
         {
           "id": 4,
           "name": "Lobby TV",
           "kind": "audience",
-          "theme": "Worship"
+          "theme": "Worship",
+          "stage_layout": null
+        },
+        {
+          "id": 5,
+          "name": "Pastor",
+          "kind": "stage",
+          "theme": "",
+          "stage_layout": 7
         }
       ],
       "tempo": {
         "tap_overrides_song": true,
         "tap_key": " ",
         "follow_midi_clock": true
-      }
+      },
+      "stage_layouts": [
+        {
+          "id": 7,
+          "name": "Band",
+          "background": "#000000",
+          "items": [
+            {
+              "id": 1,
+              "kind": "title",
+              "x": 0.03,
+              "y": 0.02,
+              "w": 0.5,
+              "h": 0.07,
+              "size": 3.4,
+              "color": "#9ca3af",
+              "align": "left",
+              "bold": false,
+              "visible": true,
+              "caption": false,
+              "text": "",
+              "fill": ""
+            },
+            {
+              "id": 2,
+              "kind": "key",
+              "x": 0.53,
+              "y": 0.02,
+              "w": 0.12,
+              "h": 0.07,
+              "size": 3.4,
+              "color": "#f59e0b",
+              "align": "left",
+              "bold": false,
+              "visible": true,
+              "caption": false,
+              "text": "",
+              "fill": ""
+            },
+            {
+              "id": 3,
+              "kind": "countdown",
+              "x": 0.62,
+              "y": 0.02,
+              "w": 0.2,
+              "h": 0.07,
+              "size": 3.4,
+              "color": "#f59e0b",
+              "align": "right",
+              "bold": true,
+              "visible": true,
+              "caption": false,
+              "text": "",
+              "fill": ""
+            },
+            {
+              "id": 4,
+              "kind": "clock",
+              "x": 0.82,
+              "y": 0.02,
+              "w": 0.15,
+              "h": 0.07,
+              "size": 3.6,
+              "color": "#e5e7eb",
+              "align": "right",
+              "bold": true,
+              "visible": true,
+              "caption": false,
+              "text": "",
+              "fill": ""
+            },
+            {
+              "id": 5,
+              "kind": "current_slide",
+              "x": 0.03,
+              "y": 0.11,
+              "w": 0.94,
+              "h": 0.5,
+              "size": 8.0,
+              "color": "#ffffff",
+              "align": "left",
+              "bold": false,
+              "visible": true,
+              "caption": false,
+              "text": "",
+              "fill": ""
+            },
+            {
+              "id": 6,
+              "kind": "next_slide",
+              "x": 0.03,
+              "y": 0.63,
+              "w": 0.94,
+              "h": 0.27,
+              "size": 5.0,
+              "color": "#9ca3af",
+              "align": "left",
+              "bold": false,
+              "visible": true,
+              "caption": true,
+              "text": "",
+              "fill": ""
+            },
+            {
+              "id": 7,
+              "kind": "section_map",
+              "x": 0.03,
+              "y": 0.91,
+              "w": 0.94,
+              "h": 0.07,
+              "size": 2.8,
+              "color": "#9ca3af",
+              "align": "left",
+              "bold": false,
+              "visible": true,
+              "caption": false,
+              "text": "",
+              "fill": ""
+            },
+            {
+              "id": 8,
+              "kind": "message",
+              "x": 0.03,
+              "y": 0.63,
+              "w": 0.94,
+              "h": 0.27,
+              "size": 7.0,
+              "color": "#ffffff",
+              "align": "center",
+              "bold": true,
+              "visible": true,
+              "caption": false,
+              "text": "",
+              "fill": "#b91c1c"
+            },
+            {
+              "id": 20,
+              "kind": "song_timer",
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.4,
+              "h": 0.2,
+              "size": 6.0,
+              "color": "#ffffff",
+              "align": "left",
+              "bold": false,
+              "visible": true,
+              "caption": false,
+              "text": "",
+              "fill": ""
+            },
+            {
+              "id": 21,
+              "kind": "notes",
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.4,
+              "h": 0.2,
+              "size": 6.0,
+              "color": "#ffffff",
+              "align": "right",
+              "bold": false,
+              "visible": true,
+              "caption": false,
+              "text": "Watch for the key change",
+              "fill": ""
+            }
+          ]
+        }
+      ]
     }
   },
   {
@@ -13607,7 +13975,7 @@ export const commands: T.Command[] = [
       },
       "lyric_follow": {
         "mode": "auto",
-        "words_early": 3,
+        "words_early": 1,
         "min_confidence": 0.6,
         "min_slide_ms": 1500,
         "manual_hold_ms": 4000,
@@ -13742,32 +14110,212 @@ export const commands: T.Command[] = [
           "id": 1,
           "name": "Audience",
           "kind": "audience",
-          "theme": ""
+          "theme": "",
+          "stage_layout": null
         },
         {
           "id": 2,
           "name": "Stage",
           "kind": "stage",
-          "theme": ""
+          "theme": "",
+          "stage_layout": null
         },
         {
           "id": 3,
           "name": "Stream",
           "kind": "stream",
-          "theme": ""
+          "theme": "",
+          "stage_layout": null
         },
         {
           "id": 4,
           "name": "Lobby TV",
           "kind": "audience",
-          "theme": "Worship"
+          "theme": "Worship",
+          "stage_layout": null
+        },
+        {
+          "id": 5,
+          "name": "Pastor",
+          "kind": "stage",
+          "theme": "",
+          "stage_layout": 7
         }
       ],
       "tempo": {
         "tap_overrides_song": true,
         "tap_key": " ",
         "follow_midi_clock": true
-      }
+      },
+      "stage_layouts": [
+        {
+          "id": 7,
+          "name": "Band",
+          "background": "#000000",
+          "items": [
+            {
+              "id": 1,
+              "kind": "title",
+              "x": 0.03,
+              "y": 0.02,
+              "w": 0.5,
+              "h": 0.07,
+              "size": 3.4,
+              "color": "#9ca3af",
+              "align": "left",
+              "bold": false,
+              "visible": true,
+              "caption": false,
+              "text": "",
+              "fill": ""
+            },
+            {
+              "id": 2,
+              "kind": "key",
+              "x": 0.53,
+              "y": 0.02,
+              "w": 0.12,
+              "h": 0.07,
+              "size": 3.4,
+              "color": "#f59e0b",
+              "align": "left",
+              "bold": false,
+              "visible": true,
+              "caption": false,
+              "text": "",
+              "fill": ""
+            },
+            {
+              "id": 3,
+              "kind": "countdown",
+              "x": 0.62,
+              "y": 0.02,
+              "w": 0.2,
+              "h": 0.07,
+              "size": 3.4,
+              "color": "#f59e0b",
+              "align": "right",
+              "bold": true,
+              "visible": true,
+              "caption": false,
+              "text": "",
+              "fill": ""
+            },
+            {
+              "id": 4,
+              "kind": "clock",
+              "x": 0.82,
+              "y": 0.02,
+              "w": 0.15,
+              "h": 0.07,
+              "size": 3.6,
+              "color": "#e5e7eb",
+              "align": "right",
+              "bold": true,
+              "visible": true,
+              "caption": false,
+              "text": "",
+              "fill": ""
+            },
+            {
+              "id": 5,
+              "kind": "current_slide",
+              "x": 0.03,
+              "y": 0.11,
+              "w": 0.94,
+              "h": 0.5,
+              "size": 8.0,
+              "color": "#ffffff",
+              "align": "left",
+              "bold": false,
+              "visible": true,
+              "caption": false,
+              "text": "",
+              "fill": ""
+            },
+            {
+              "id": 6,
+              "kind": "next_slide",
+              "x": 0.03,
+              "y": 0.63,
+              "w": 0.94,
+              "h": 0.27,
+              "size": 5.0,
+              "color": "#9ca3af",
+              "align": "left",
+              "bold": false,
+              "visible": true,
+              "caption": true,
+              "text": "",
+              "fill": ""
+            },
+            {
+              "id": 7,
+              "kind": "section_map",
+              "x": 0.03,
+              "y": 0.91,
+              "w": 0.94,
+              "h": 0.07,
+              "size": 2.8,
+              "color": "#9ca3af",
+              "align": "left",
+              "bold": false,
+              "visible": true,
+              "caption": false,
+              "text": "",
+              "fill": ""
+            },
+            {
+              "id": 8,
+              "kind": "message",
+              "x": 0.03,
+              "y": 0.63,
+              "w": 0.94,
+              "h": 0.27,
+              "size": 7.0,
+              "color": "#ffffff",
+              "align": "center",
+              "bold": true,
+              "visible": true,
+              "caption": false,
+              "text": "",
+              "fill": "#b91c1c"
+            },
+            {
+              "id": 20,
+              "kind": "song_timer",
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.4,
+              "h": 0.2,
+              "size": 6.0,
+              "color": "#ffffff",
+              "align": "left",
+              "bold": false,
+              "visible": true,
+              "caption": false,
+              "text": "",
+              "fill": ""
+            },
+            {
+              "id": 21,
+              "kind": "notes",
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.4,
+              "h": 0.2,
+              "size": 6.0,
+              "color": "#ffffff",
+              "align": "right",
+              "bold": false,
+              "visible": true,
+              "caption": false,
+              "text": "Watch for the key change",
+              "fill": ""
+            }
+          ]
+        }
+      ]
     }
   }
 ];
@@ -13826,7 +14374,8 @@ export const events: T.EngineEvent[] = [
       "props": [
         1,
         2
-      ]
+      ],
+      "stage_message": "2 minutes"
     }
   },
   {
@@ -13836,7 +14385,8 @@ export const events: T.EngineEvent[] = [
       "audio": null,
       "audio_loop": false,
       "countdown": null,
-      "props": []
+      "props": [],
+      "stage_message": null
     }
   },
   {
@@ -13845,7 +14395,22 @@ export const events: T.EngineEvent[] = [
     "slide": 2,
     "title": "Song",
     "label": "Verse 1",
-    "text": "…"
+    "text": "…",
+    "next": [
+      1,
+      3
+    ],
+    "index": 0
+  },
+  {
+    "type": "slide_live",
+    "presentation": 1,
+    "slide": 2,
+    "title": "Song",
+    "label": "Verse 1",
+    "text": "…",
+    "next": null,
+    "index": null
   },
   {
     "type": "slide_cleared"
@@ -20559,7 +21124,8 @@ export const engineStatus: T.EngineStatus = {
     "props": [
       1,
       2
-    ]
+    ],
+    "stage_message": "2 minutes"
   },
   "show_path": "/tmp/show.json",
   "active_effects": [
@@ -20588,7 +21154,12 @@ export const engineStatus: T.EngineStatus = {
       1
     ],
     "fade_ms": 1500
-  }
+  },
+  "live_next": [
+    1,
+    3
+  ],
+  "live_index": 1
 };
 
 export const followStatus: T.FollowStatus = {

@@ -157,7 +157,17 @@ fn write_typescript_contract() {
     show.lyric_follow.mode = suite_core::presenter::follow::FollowMode::Auto;
     show.libraries = vec!["Christmas".into()];
     show.cue_list = vec![suite_core::show::CueListEntry { id: 10, name: "Walk-in".into(), scenes: vec![1, 2], effects: vec![1], fade_ms: 3000, notes: "doors".into() }];
-    show.screens.push(suite_core::show::ScreenOutput { id: 4, name: "Lobby TV".into(), kind: suite_core::show::ScreenKind::Audience, theme: "Worship".into() });
+    show.screens.push(suite_core::show::ScreenOutput { id: 4, name: "Lobby TV".into(), kind: suite_core::show::ScreenKind::Audience, theme: "Worship".into(), stage_layout: None });
+    // A stage layout using every box kind, and a stage screen that picks it.
+    {
+        use suite_core::presenter::stage::{default_layout, StageItem, StageItemKind};
+        let mut l = default_layout();
+        l.id = 7;
+        l.items.push(StageItem { id: 20, kind: StageItemKind::SongTimer, ..Default::default() });
+        l.items.push(StageItem { id: 21, kind: StageItemKind::Notes, text: "Watch for the key change".into(), align: suite_core::presenter::TextAlign::Right, ..Default::default() });
+        show.stage_layouts.push(l);
+        show.screens.push(suite_core::show::ScreenOutput { id: 5, name: "Pastor".into(), kind: suite_core::show::ScreenKind::Stage, theme: String::new(), stage_layout: Some(7) });
+    }
     {
         let n = show.show_page.items.len() as u32;
         for (i, kind) in [suite_core::show::ShowItemKind::CueListGo, suite_core::show::ShowItemKind::CueListBack, suite_core::show::ShowItemKind::TapTempo].into_iter().enumerate() {
@@ -236,6 +246,7 @@ fn write_typescript_contract() {
         audio_loop: true,
         countdown: Some(Countdown { label: "Service starts".into(), ends_at_unix_ms: 1_800_000_000_000, show_on_audience: true }),
         props: vec![1, 2],
+        stage_message: Some("2 minutes".into()),
     };
     let mut look = Look::default();
     let state = FixtureState {
@@ -341,6 +352,8 @@ fn write_typescript_contract() {
         Command::SetMedia { media: Some(2) },
         Command::SetMedia { media: None },
         Command::NextSlide,
+        Command::SetStageMessage { text: Some("2 minutes".into()) },
+        Command::SetStageMessage { text: None },
         Command::PreviousSlide,
         Command::PlayAudio { audio: Some(3), looped: true },
         Command::StartCountdown { label: "Service".into(), seconds: 300, show_on_audience: true },
@@ -395,7 +408,8 @@ fn write_typescript_contract() {
         Event::TempoChanged { bpm: 124.0, beat_phase: 0.0, source: suite_core::engine::TempoSource::MidiClock },
         Event::LayersChanged { layers: layers.clone() },
         Event::LayersChanged { layers: Layers::default() },
-        Event::SlideLive { presentation: 1, slide: 2, title: "Song".into(), label: "Verse 1".into(), text: "…".into() },
+        Event::SlideLive { presentation: 1, slide: 2, title: "Song".into(), label: "Verse 1".into(), text: "…".into(), next: Some((1, 3)), index: Some(0) },
+        Event::SlideLive { presentation: 1, slide: 2, title: "Song".into(), label: "Verse 1".into(), text: "…".into(), next: None, index: None },
         Event::SlideCleared,
         Event::CueFired { cue: 1, name: "Walk-in".into() },
         Event::CueReleased,
@@ -469,6 +483,8 @@ fn write_typescript_contract() {
             beat_phase: 0.5,
             tempo_source: suite_core::engine::TempoSource::Manual,
             match_background: Some(suite_core::lighting::matching::MatchState { fixtures: vec![1], fade_ms: 1500 }),
+            live_next: Some((1, 3)),
+            live_index: Some(1),
         },
     );
     let follow_input = crate::lyric_follow::FollowInput { device: "X32".into(), channel: 3, model: "/m/ggml-base.en.bin".into(), gate_db: -45.0 };

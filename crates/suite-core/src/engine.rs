@@ -35,6 +35,9 @@ pub struct Layers {
     /// Props showing, in the order they were turned on.
     #[cfg_attr(feature = "serde", serde(default))]
     pub props: Vec<u32>,
+    /// A note to the band / speaker on the stage displays ("2 minutes", "Wrap up"). Survives Clear All.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub stage_message: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -59,6 +62,8 @@ pub enum Command {
     ClearSlide,
     /// Background media layer (`None` clears it).
     SetMedia { media: Option<u32> },
+    /// Note to the stage displays (`None` / empty removes it).
+    SetStageMessage { text: Option<String> },
     /// Next / previous slide in the running order (a video set to "next slide" at its end, …).
     NextSlide,
     PreviousSlide,
@@ -142,7 +147,20 @@ pub enum Command {
 pub enum Event {
     ShowChanged,
     LayersChanged { layers: Layers },
-    SlideLive { presentation: u32, slide: u32, title: String, label: String, text: String },
+    SlideLive {
+        presentation: u32,
+        slide: u32,
+        title: String,
+        label: String,
+        text: String,
+        /// The slide after this one in the running order (each song in its chosen arrangement, repeats
+        /// included) — what the stage display shows as NEXT.
+        #[cfg_attr(feature = "serde", serde(default))]
+        next: Option<(u32, u32)>,
+        /// Where this is in the song's own order (0-based; a repeated chorus has several places).
+        #[cfg_attr(feature = "serde", serde(default))]
+        index: Option<usize>,
+    },
     SlideCleared,
     CueFired { cue: u32, name: String },
     CueReleased,
@@ -229,6 +247,8 @@ pub struct Engine {
     playback: Look,
     active_cue: Option<u32>,
     live_slide: Option<(u32, u32)>,
+    /// Where the live slide is in `Show::play_order` (a repeated chorus appears more than once).
+    live_pos: Option<usize>,
     layers: Layers,
     grand_master: f32,
     blackout: bool,
@@ -266,6 +286,7 @@ impl Engine {
             playback: Look::default(),
             active_cue: None,
             live_slide: None,
+            live_pos: None,
             layers: Layers::default(),
             grand_master: 1.0,
             blackout: false,
@@ -522,7 +543,20 @@ impl Engine {
 
     /// Where the live slide is in the play order (first match), for next / previous.
     fn live_pos(&self, order: &[(u32, u32)]) -> Option<usize> {
-        self.live_slide.and_then(|ls| Show::locate(order, ls, None))
+        let ls = self.live_slide?;
+        match self.live_pos {
+            Some(i) if order.get(i) == Some(&ls) => Some(i),
+            _ => Show::locate(order, ls, None),
+        }
+    }
+
+    /// The live slide's next slide in the running order, and its place in its own song's order.
+    pub fn live_place(&self) -> (Option<(u32, u32)>, Option<usize>) {
+        let order = self.show.play_order();
+        let Some(i) = self.live_pos(&order) else { return (None, None) };
+        let pid = order[i].0;
+        let first = (0..=i).rev().take_while(|&j| order[j].0 == pid).last().unwrap_or(i);
+        (order.get(i + 1).copied(), Some(i - first))
     }
 
     /// The song MIDI section / slide-number triggers act on: the live one, else the first in the service.
@@ -663,6 +697,10 @@ impl Engine {
             Command::ClearSlide => {
                 self.live_slide = None;
                 ev.push(Event::SlideCleared);
+            }
+            Command::SetStageMessage { text } => {
+                self.layers.stage_message = text.map(|t| t.trim().to_string()).filter(|t| !t.is_empty());
+                ev.push(Event::LayersChanged { layers: self.layers.clone() });
             }
             Command::SetMedia { media } => {
                 if self.media_ok(media, &mut ev) {
@@ -895,6 +933,13 @@ impl Engine {
         // mid-song sticks), unless "tap overrides song" is on and the tempo was tapped.
         let song_bpm = p.bpm;
         let new_song = self.live_slide.map(|(pid, _)| pid) != Some(presentation);
+        // Which repeat: the next one after where we were, else the first.
+        let order = self.show.play_order();
+        let prev = self.live_slide.and_then(|_| self.live_pos(&order));
+        self.live_pos = match prev {
+            Some(i) if order.get(i) == Some(&(presentation, slide)) => Some(i), // the same slide again
+            _ => Show::locate(&order, (presentation, slide), prev),
+        };
         self.live_slide = Some((presentation, slide));
         if let Some(bpm) = song_bpm.filter(|_| new_song) {
             let tapped = matches!(self.tempo_source, TempoSource::Tap | TempoSource::MidiClock);
@@ -902,7 +947,8 @@ impl Engine {
                 self.set_tempo(bpm, TempoSource::Song, now, ev);
             }
         }
-        ev.push(Event::SlideLive { presentation, slide, title, label, text });
+        let (next, index) = self.live_place();
+        ev.push(Event::SlideLive { presentation, slide, title, label, text, next, index });
         for t in triggers {
             self.run_trigger(t, now, ev, 0);
         }
@@ -989,7 +1035,8 @@ impl Engine {
                     if self.live_slide.take().is_some() {
                         ev.push(Event::SlideCleared);
                     }
-                    self.layers = Layers::default();
+                    // The stage message is for the band, not the room: Clear All leaves it.
+                    self.layers = Layers { stage_message: self.layers.stage_message.take(), ..Layers::default() };
                 }
                 ClearLayer::Slide => {
                     self.live_slide = None;
@@ -1673,5 +1720,45 @@ mod tests {
         assert_eq!(e.live_slide(), Some(order[1]));
         e.handle(super::Command::PreviousSlide, now);
         assert_eq!(e.live_slide(), Some(order[0]));
+    }
+
+    #[test]
+    fn next_slide_follows_the_arrangement_and_repeats() {
+        let mut show = crate::demo::demo_show();
+        let grace = show.presentations.iter_mut().find(|p| p.id == 2).unwrap();
+        grace.arrangement = Some("Sunday".into()); // Verse 1, Verse 2, Verse 1
+        let v1 = grace.slides.iter().find(|s| s.label == "Verse 1").unwrap().id;
+        let v2 = grace.slides.iter().find(|s| s.label == "Verse 2").unwrap().id;
+        let order = show.play_order();
+        let mut e = super::Engine::new(show);
+        let now = std::time::Instant::now();
+        let live = |ev: Vec<super::Event>| {
+            ev.into_iter()
+                .find_map(|x| match x {
+                    super::Event::SlideLive { next, index, .. } => Some((next, index)),
+                    _ => None,
+                })
+                .unwrap()
+        };
+        assert_eq!(live(e.handle(super::Command::GoSlide { presentation: 2, slide: v1 }, now)), (Some((2, v2)), Some(0)));
+        assert_eq!(live(e.handle(super::Command::GoSlide { presentation: 2, slide: v2 }, now)), (Some((2, v1)), Some(1)));
+        // Verse 1 again: the second time, so NEXT is whatever follows the song.
+        let after = order.iter().rposition(|x| *x == (2, v1)).and_then(|i| order.get(i + 1).copied());
+        assert_eq!(live(e.handle(super::Command::GoSlide { presentation: 2, slide: v1 }, now)), (after, Some(2)));
+        // MIDI-style "next" goes on from the second Verse 1, not back to Verse 2.
+        e.handle(super::Command::NextSlide, now);
+        assert_eq!(e.live_slide(), after);
+    }
+
+    #[test]
+    fn stage_message_survives_clear_all() {
+        let mut e = super::Engine::new(crate::demo::demo_show());
+        let now = std::time::Instant::now();
+        e.handle(super::Command::SetStageMessage { text: Some("  2 minutes ".into()) }, now);
+        assert_eq!(e.layers().stage_message.as_deref(), Some("2 minutes"));
+        e.handle(super::Command::ClearAll, now);
+        assert_eq!(e.layers().stage_message.as_deref(), Some("2 minutes"));
+        e.handle(super::Command::SetStageMessage { text: Some("".into()) }, now);
+        assert_eq!(e.layers().stage_message, None);
     }
 }

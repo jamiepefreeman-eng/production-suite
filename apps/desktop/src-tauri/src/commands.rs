@@ -43,6 +43,9 @@ pub struct EngineStatus {
     pub tempo_source: suite_core::engine::TempoSource,
     /// "Match background" running (its lights and fade), or not.
     pub match_background: Option<suite_core::lighting::matching::MatchState>,
+    /// The live slide's next slide in the running order, and its place in its song's order.
+    pub live_next: Option<(u32, u32)>,
+    pub live_index: Option<usize>,
 }
 
 /// The built-in effect presets (the Effects panel's preset picker).
@@ -77,7 +80,10 @@ pub fn engine_status(state: S<'_>) -> EngineStatus {
         suite_core::engine::Event::TempoChanged { bpm, beat_phase, source } => (bpm, beat_phase, source),
         _ => unreachable!("tempo_event always returns TempoChanged"),
     };
+    let (live_next, live_index) = e.live_place();
     EngineStatus {
+        live_next,
+        live_index,
         active_cue: e.active_cue(),
         live_slide: e.live_slide(),
         programmer: e.programmer.clone(),

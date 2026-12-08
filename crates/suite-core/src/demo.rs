@@ -470,6 +470,7 @@ pub fn demo_show() -> Show {
         cue_list: vec![],
         screens: crate::show::ScreenOutput::defaults(),
         tempo: Default::default(),
+        stage_layouts: vec![],
     };
     show.effects = demo_effects();
     show.show_page = crate::show::ShowPage::generate(&show);

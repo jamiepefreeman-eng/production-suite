@@ -5,7 +5,17 @@ import { useEffect, useSyncExternalStore } from "react";
 import { api, on } from "./bridge";
 import type { EngineEvent, GroupLevel, Layers, Look, MatchState, MidiMessage, Show, TempoSource } from "./types";
 
-export interface LiveSlide { presentation: number; slide: number; title: string; label: string; text: string }
+export interface LiveSlide {
+  presentation: number;
+  slide: number;
+  title: string;
+  label: string;
+  text: string;
+  /** The next slide in the running order (arrangement and repeats included). */
+  next?: [number, number] | null;
+  /** Place in the song's own order. */
+  index?: number | null;
+}
 export interface LogEntry { t: number; level: "info" | "warn"; message: string }
 
 export interface EngineView {
@@ -163,7 +173,7 @@ function start() {
         const [pid, sid] = s.live_slide;
         const p = state.show.presentations.find((x) => x.id === pid);
         const sl = p?.slides.find((x) => x.id === sid);
-        if (p && sl) live = { presentation: pid, slide: sid, title: p.title, label: sl.label, text: sl.text };
+        if (p && sl) live = { presentation: pid, slide: sid, title: p.title, label: sl.label, text: sl.text, next: s.live_next ?? null, index: s.live_index ?? null };
       }
       set({
         activeCue: s.active_cue,

@@ -288,7 +288,6 @@ td input { width: 100%; }
 body.output-body { background: black; cursor: none; }
 body.output-stream { background: transparent; }
 .output { width: 100vw; height: 100vh; }
-.stage-display { height: 100vh; display: grid; grid-template-rows: auto 1fr auto; padding: 3vh 4vw; gap: 2vh; background: #000; }
 .stage-top { display: flex; justify-content: space-between; align-items: center; gap: 3vw; color: var(--muted); font-size: 3vh; }
 .stage-countdown b { color: #fff; font-size: 5vh; font-variant-numeric: tabular-nums; margin-left: 1vw; }
 .clock { color: var(--accent); font-weight: 700; }
@@ -1216,3 +1215,34 @@ input.mid { width: 110px; }
 /* 6 frames (mediaThumbs.ts STRIP_FRAMES): 600% wide, stepping 0% → 20% → … → 100%. */
 .media-strip { background-repeat: no-repeat; background-size: 600% 100%; animation: media-strip 4.2s steps(6) infinite; }
 @keyframes media-strip { from { background-position: 0% 0; } to { background-position: 120% 0; } }
+
+/* Stage display layouts (v0.29.0): boxes positioned in % of the screen, text sized in % of its height */
+.stage-display { height: 100vh; display: block; padding: 0; gap: 0; background: #000; }
+.stage-view { position: relative; width: 100%; height: 100%; container-type: size; overflow: hidden; }
+.stage-box { position: absolute; display: flex; flex-direction: column; overflow: hidden; box-sizing: border-box; padding: 0.4cqh 0.8cqw;
+  font-size: calc(var(--size) * 1cqh * var(--fit, 1)); line-height: 1.2; white-space: pre-line; border-radius: 0.8cqh; }
+.stage-cap { font-size: 0.45em; letter-spacing: 0.08em; opacity: 0.7; margin-bottom: 0.25em; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stage-box.kind-clock .stage-text, .stage-box.kind-countdown .stage-text, .stage-box.kind-song_timer .stage-text { font-variant-numeric: tabular-nums; }
+.stage-map { display: flex; flex-wrap: wrap; gap: 0.5em; }
+.stage-map span { padding: 0.05em 0.45em; border-radius: 0.3em; border: 1px solid #ffffff33; }
+.stage-map span.on { background: var(--group); color: #fff; border-color: transparent; font-weight: 700; }
+/* Stage editor + message */
+.stage-msg { display: flex; gap: 4px; align-items: center; }
+.stage-msg input { flex: 1; min-width: 0; }
+.stage-msg.compact { margin: 6px 0 2px; }
+.stage-editor { width: min(1280px, 96vw); max-height: 94vh; display: flex; flex-direction: column; gap: 8px; }
+.stage-editor h3 { margin: 0; }
+.se-body { display: grid; grid-template-columns: 190px minmax(0, 1fr) 230px; gap: 12px; min-height: 0; }
+.se-layouts, .se-inspector { display: flex; flex-direction: column; gap: 6px; font-size: 12px; overflow: auto; }
+.se-layout { display: flex; flex-direction: column; align-items: flex-start; text-align: left; padding: 6px 8px; }
+.se-layout.on { border-color: var(--accent); background: var(--panel-3); }
+.se-field { display: flex; flex-direction: column; gap: 3px; color: var(--muted); font-size: 11px; }
+.se-field input[type=color] { width: 40px; height: 24px; padding: 0; border: 1px solid var(--line-2); background: none; }
+.se-canvas-wrap { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.se-canvas { position: relative; aspect-ratio: 16 / 9; width: 100%; border: 1px solid var(--line-2); border-radius: 6px; overflow: hidden; user-select: none; }
+.se-box { position: absolute; border: 1px dashed #ffffff40; cursor: move; touch-action: none; }
+.se-box:hover { border-color: #ffffff90; }
+.se-box.sel { border: 2px solid var(--accent); }
+.se-box.hidden { opacity: 0.35; border-style: dotted; }
+.se-tag { position: absolute; left: 0; top: 0; font-size: 10px; background: #000a; color: #ddd; padding: 0 4px; border-bottom-right-radius: 4px; pointer-events: none; }
+.se-handle { position: absolute; right: -1px; bottom: -1px; width: 12px; height: 12px; background: var(--accent); cursor: nwse-resize; border-top-left-radius: 3px; }
