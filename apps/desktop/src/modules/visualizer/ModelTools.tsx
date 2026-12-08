@@ -321,7 +321,7 @@ export function PartsPanel({ s, focus }: { s: Scenery; focus?: number }) {
             value={common?.material}
             mixed={!common}
             onChange={(mtl) => void edit(target, { material: mtl })} />
-          <input type="color" title="Colour" onChange={(e) => void edit(target, { color: e.target.value, material: "custom" })} />
+          <input type="color" title="Colour" value={chosen[0]?.color ?? "#9ca3af"} onChange={(e) => void edit(target, { color: e.target.value, material: "custom" })} />
           <button className="small" onClick={() => void edit(target, { visible: false })}>
             Hide
           </button>
