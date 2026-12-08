@@ -19,6 +19,7 @@ pub trait Transcriber {
     fn transcribe(&mut self, samples: &[f32], prompt: Option<&str>) -> Result<Transcript, String>;
 }
 
+#[cfg_attr(not(feature = "lyric-follow"), allow(dead_code))]
 /// Join sub-word tokens (a leading space starts a new word) into words, each ending when its last token
 /// ends, and drop bracketed annotations. `tokens` = (text, end ms).
 pub fn words_from_tokens(tokens: &[(String, u32)]) -> Vec<(String, u32)> {

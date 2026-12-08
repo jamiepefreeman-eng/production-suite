@@ -105,7 +105,8 @@ pub fn engine_status(state: S<'_>) -> EngineStatus {
 #[tauri::command]
 pub fn open_show(app: tauri::AppHandle, state: S<'_>, path: PathBuf) -> Result<Show, String> {
     let text = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
-    let show: Show = serde_json::from_str(&text).map_err(|e| format!("Not a valid show file: {e}"))?;
+    let mut show: Show = serde_json::from_str(&text).map_err(|e| format!("Not a valid show file: {e}"))?;
+    crate::models::relink_models(&mut show, &path);
     state.dispatch(Command::LoadShow { show: show.clone() });
     *state.show_path.lock().unwrap() = Some(path.clone());
     remember(&app, &state, &path, &show.name);

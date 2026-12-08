@@ -80,6 +80,29 @@ fn write_typescript_contract() {
     {
         show.scenery.push(Scenery { id: 10 + i as u32, kind, ..Scenery::default() });
     }
+    // A split venue model with every material, and the default stage.
+    {
+        use suite_core::show::{Material, ModelPart};
+        let mats = [
+            Material::Custom,
+            Material::BlackStage,
+            Material::PaintedWall,
+            Material::Wood,
+            Material::RedCurtain,
+            Material::BlackDrape,
+            Material::MetalTruss,
+            Material::Carpet,
+            Material::LedScreen,
+            Material::Glass,
+        ];
+        let parts = mats
+            .iter()
+            .enumerate()
+            .map(|(i, m)| ModelPart { id: i as u32 + 1, name: format!("Wall {}", i + 1), path: format!("/s/Sunday models/venue/part-{:03}.stl", i + 1), material: *m, deleted: i == 2, locked: i == 3, visible: i != 4, min: [-1.0, 0.0, -1.0], max: [1.0, 3.0, -0.8], triangles: 12, ..Default::default() })
+            .collect();
+        show.scenery.push(Scenery { id: 40, name: "Venue".into(), kind: SceneryKind::Model, model_path: "/s/venue.stl".into(), model_unit: "in".into(), parts, material: Material::Wood, locked: true, ..Scenery::default() });
+        show.scenery.push(Scenery { id: 41, name: "Default stage".into(), kind: SceneryKind::DefaultStage, visible: false, ..Scenery::default() });
+    }
     show.media.push(MediaItem { id: 4, name: "Camera".into(), path: "Blackmagic UltraStudio".into(), kind: MediaKind::Input, analysis: None, triggers: vec![], settings: Default::default(), thumb: None });
     // A video with every inspector setting changed (so all the enum values reach contract.generated.ts).
     {
@@ -568,6 +591,18 @@ fn write_typescript_contract() {
                 crate::ccli_window::CcliDownload { file: "/data/SongSelect downloads/Chart.pdf".into(), outcome: "opened".into(), error: None },
                 crate::ccli_window::CcliDownload { file: String::new(), outcome: "failed".into(), error: Some("the download didn't finish".into()) },
             ],
+        );
+        o.add(
+            "modelImport",
+            "T.ModelImport",
+            &crate::models::ModelImport {
+                name: "venue".into(),
+                source: "/Users/me/venue.stl".into(),
+                size: [18.0, 7.5, 24.0],
+                parts: vec![crate::models::ImportedPart { name: "Wall 1".into(), path: "/s/Sunday models/venue 1a2b3c/part-001.stl".into(), min: [-9.0, 0.0, -12.0], max: [9.0, 7.5, -11.8], triangles: 120, matched: Some(0) }],
+                merged: true,
+                folder: "/s/Sunday models/venue 1a2b3c".into(),
+            },
         );
         o.add("songWatchOff", "T.SongWatchStatus", &crate::song_watch::SongWatchStatus { error: Some("folder not found".into()), ..Default::default() });
     }

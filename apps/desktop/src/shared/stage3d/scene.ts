@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { TransformControls } from "three/examples/jsm/controls/TransformControls.js";
 import { mediaUrl } from "../bridge";
-import type { FixtureProfile, FixtureVisual, Scenery, Show, VisualizerSettings } from "../types";
+import type { FixtureProfile, FixtureVisual, Material, ModelPart, Scenery, Show, VisualizerSettings } from "../types";
 import { ScreenPainter, type ScreenContent } from "./screen";
 
 const DEG = Math.PI / 180;
@@ -24,7 +24,12 @@ interface FixtureObj {
   profile: FixtureProfile;
 }
 
-export type SelItem = { kind: "fixture"; id: number } | { kind: "scenery"; id: number };
+export type SelItem = { kind: "fixture"; id: number } | { kind: "scenery"; id: number; part?: number };
+
+/** How scenery is drawn (fixtures, beams and haze always draw normally on top). */
+export type ViewMode = "solid" | "xray" | "wireframe" | "dollhouse";
+/** Section box: scenery outside it is cut away (metres; null side = no cut). */
+export interface SectionBox { top: number | null; left: number | null; right: number | null; front: number | null; back: number | null }
 /** @deprecated single selection; use SelItem[] */
 export type Selection = SelItem | null;
 
@@ -44,6 +49,11 @@ export class StageScene {
   private fixtures = new Map<number, FixtureObj>();
   private scenery = new Map<number, { obj: THREE.Object3D; key: string }>();
   private ambient = new THREE.AmbientLight(0xffffff, 0.15);
+  /** Key light so faces at different angles read differently (with the edge lines, like SketchUp). */
+  private key = new THREE.DirectionalLight(0xffffff, 0.3);
+  private viewMode: ViewMode = "solid";
+  /** Scenery-only clipping (the section box); fixtures and beams are never cut. */
+  private clip: THREE.Plane[] = [];
   private haze = 0.35;
   /** One painter draws the live slide; every screen object shows its texture. */
   private painter = new ScreenPainter();
@@ -62,6 +72,7 @@ export class StageScene {
     this.renderer.setPixelRatio(window.devicePixelRatio);
     this.renderer.setClearColor(0x05060a);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.localClippingEnabled = true;
     host.appendChild(this.renderer.domElement);
 
     this.camera = new THREE.PerspectiveCamera(50, 1, 0.1, 200);
@@ -93,6 +104,8 @@ export class StageScene {
     this.scene.add(this.gizmo.getHelper());
 
     this.scene.add(this.ambient);
+    this.key.position.set(6, 12, 9);
+    this.scene.add(this.key);
     this.scene.fog = new THREE.FogExp2(0x05060a, 0);
     this.scene.add(this.stageGroup);
 
@@ -134,7 +147,7 @@ export class StageScene {
     if (!hit) return;
     const additive = e.shiftKey || e.metaKey || e.ctrlKey;
     if (hit.object.userData.fixtureId !== undefined) this.cb.onSelect({ kind: "fixture", id: hit.object.userData.fixtureId as number }, additive);
-    else this.cb.onSelect({ kind: "scenery", id: hit.object.userData.sceneryId as number }, additive);
+    else this.cb.onSelect({ kind: "scenery", id: hit.object.userData.sceneryId as number, part: hit.object.userData.partId as number | undefined }, additive);
   };
 
   /** Show the move / rotate gizmo on these items (several: around their centre). */
@@ -153,7 +166,8 @@ export class StageScene {
     }
     const objs = items
       .map((s) => (s.kind === "fixture" ? this.fixtures.get(s.id)?.root : this.scenery.get(s.id)?.obj))
-      .filter((o): o is THREE.Object3D => !!o);
+      // Locked scenery can be selected but not dragged.
+      .filter((o): o is THREE.Object3D => !!o && !o.userData.locked);
     this.selected = objs;
     if (objs.length === 0) this.gizmo.detach();
     else if (objs.length === 1) this.gizmo.attach(objs[0]);
@@ -183,21 +197,15 @@ export class StageScene {
 
   setShow(show: Show) {
     // Stage
+    // The stage floor / back wall / audience floor are the "Default stage" scenery item now; only the
+    // grid is drawn here (a view setting).
     this.stageGroup.clear();
-    const { width, depth } = show.stage;
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(width, depth), new THREE.MeshStandardMaterial({ color: 0x1a1b20, roughness: 0.9 }));
-    floor.rotation.x = -Math.PI / 2;
-    this.stageGroup.add(floor);
-    const house = new THREE.Mesh(new THREE.PlaneGeometry(width * 2, 14), new THREE.MeshStandardMaterial({ color: 0x0c0c10 }));
-    house.rotation.x = -Math.PI / 2;
-    house.position.set(0, -0.6, depth / 2 + 7);
-    this.stageGroup.add(house);
-    const wall = new THREE.Mesh(new THREE.PlaneGeometry(width, show.stage.trim_height + 1), new THREE.MeshStandardMaterial({ color: 0x15161b }));
-    wall.position.set(0, (show.stage.trim_height + 1) / 2, -depth / 2 - 0.2);
-    this.stageGroup.add(wall);
-    const grid = new THREE.GridHelper(Math.max(width, depth), Math.max(width, depth), 0x2a2d36, 0x1c1e25);
-    grid.position.y = 0.01;
-    this.stageGroup.add(grid);
+    if (show.visualizer?.grid !== false) {
+      const size = Math.max(show.stage.width, show.stage.depth, 12);
+      const grid = new THREE.GridHelper(size, Math.round(size), 0x2a2d36, 0x1c1e25);
+      grid.position.y = 0.01;
+      this.stageGroup.add(grid);
+    }
 
     this.syncScenery(show.scenery ?? []);
 
@@ -239,16 +247,20 @@ export class StageScene {
     }
     for (const s of list) {
       // Rebuild geometry only when the shape changes; moves just update the transform.
-      const key = `${s.kind}|${s.size.join(",")}|${s.color}|${s.model_path}|${s.model_unit}|${s.model_z_up}`;
+      const key = JSON.stringify([s.kind, s.size, s.color, s.model_path, s.model_unit, s.model_z_up, s.material, s.roughness, s.parts]);
       let entry = this.scenery.get(s.id);
       if (!entry || entry.key !== key) {
         const wasSelected = entry && this.gizmo.object === entry.obj;
         if (entry) this.scene.remove(entry.obj);
-        entry = { obj: buildScenery(s, this.painter.texture), key };
+        entry = { obj: buildScenery(s, this.painter.texture, (o) => this.styleScenery(o)), key };
         this.scenery.set(s.id, entry);
         this.scene.add(entry.obj);
+        this.styleScenery(entry.obj);
         if (wasSelected) this.gizmo.attach(entry.obj);
       }
+      entry.obj.visible = s.visible !== false;
+      entry.obj.userData.locked = !!s.locked;
+      if (s.locked && this.gizmo.object === entry.obj) this.gizmo.detach();
       if (!this.held(entry.obj)) {
         entry.obj.position.set(...s.position);
         entry.obj.rotation.set(s.rotation[0] * DEG, s.rotation[1] * DEG, s.rotation[2] * DEG);
@@ -297,10 +309,74 @@ export class StageScene {
     this.camera.updateProjectionMatrix();
   }
 
+  /** How scenery is drawn: solid with edges, X-ray, wireframe, or dollhouse (walls facing you vanish). */
+  setViewMode(mode: ViewMode) {
+    if (mode === this.viewMode) return;
+    this.viewMode = mode;
+    for (const { obj } of this.scenery.values()) this.styleScenery(obj);
+  }
+
+  /** Cut scenery away outside the box (only scenery: fixtures, beams and haze stay whole). */
+  setSection(box: SectionBox | null) {
+    const planes: THREE.Plane[] = [];
+    if (box) {
+      // A plane keeps the side its normal points to: normal · p + constant ≥ 0.
+      if (box.top != null) planes.push(new THREE.Plane(new THREE.Vector3(0, -1, 0), box.top));
+      if (box.left != null) planes.push(new THREE.Plane(new THREE.Vector3(1, 0, 0), -box.left));
+      if (box.right != null) planes.push(new THREE.Plane(new THREE.Vector3(-1, 0, 0), box.right));
+      if (box.back != null) planes.push(new THREE.Plane(new THREE.Vector3(0, 0, 1), -box.back));
+      if (box.front != null) planes.push(new THREE.Plane(new THREE.Vector3(0, 0, -1), box.front));
+    }
+    this.clip = planes;
+    for (const { obj } of this.scenery.values()) this.styleScenery(obj);
+  }
+
+  /** Apply the view mode and section box to one scenery object (also called when a model finishes loading). */
+  private styleScenery(root: THREE.Object3D) {
+    const mode = this.viewMode;
+    root.traverse((o) => {
+      if (o.userData.isEdge) {
+        const lm = (o as THREE.LineSegments).material as THREE.LineBasicMaterial;
+        lm.color.set(mode === "wireframe" ? 0x9ca3af : 0x0a0a0c);
+        lm.opacity = mode === "wireframe" ? 0.9 : mode === "xray" ? 0.7 : 0.55;
+        lm.clippingPlanes = this.clip;
+        lm.needsUpdate = true;
+        return;
+      }
+      const m = o as THREE.Mesh;
+      if (!m.isMesh || o.userData.sceneryId === undefined) return;
+      const base = (o.userData.baseMat ??= m.material) as THREE.MeshStandardMaterial;
+      // Edge lines on creases (≈ 20°), like SketchUp, so steps and seats read clearly. Skip very dense meshes.
+      if (!o.userData.edges && !o.userData.noEdges) {
+        const tris = (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3;
+        if (tris > 0 && tris < 250_000) {
+          const edges = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 20), new THREE.LineBasicMaterial({ transparent: true }));
+          edges.userData.isEdge = true;
+          edges.raycast = () => {};
+          m.add(edges);
+          o.userData.edges = edges;
+          const lm = edges.material as THREE.LineBasicMaterial;
+          lm.color.set(mode === "wireframe" ? 0x9ca3af : 0x0a0a0c);
+          lm.opacity = 0.55;
+          lm.clippingPlanes = this.clip;
+        } else o.userData.noEdges = true;
+      }
+      const cache = (o.userData.modeMats ??= {}) as Record<string, THREE.Material>;
+      let mat: THREE.Material = base;
+      if (mode === "xray") mat = cache.xray ??= Object.assign(base.clone(), { transparent: true, opacity: 0.15, depthWrite: false });
+      else if (mode === "wireframe") mat = cache.wire ??= Object.assign(base.clone(), { visible: false });
+      else if (mode === "dollhouse") mat = cache.doll ??= Object.assign(base.clone(), { side: THREE.BackSide });
+      mat.clippingPlanes = this.clip;
+      mat.needsUpdate = true;
+      m.material = mat;
+    });
+  }
+
   /** Haze (beam visibility + fog) and ambient light, 0..1 each. */
   setAtmosphere(v: VisualizerSettings) {
     this.haze = Math.max(0, Math.min(1, v.haze));
     this.ambient.intensity = 0.03 + Math.max(0, Math.min(1, v.ambient)) * 1.2;
+    this.key.intensity = 0.18 + Math.max(0, Math.min(1, v.ambient)) * 0.9;
     (this.scene.fog as THREE.FogExp2).density = this.haze * 0.025;
   }
 
@@ -434,9 +510,39 @@ export const NOMINAL: Partial<Record<Scenery["kind"], [number, number, number]>>
 const mat = (color: string | number, rough = 0.85, metal = 0) =>
   new THREE.MeshStandardMaterial({ color: new THREE.Color(color), roughness: rough, metalness: metal, side: THREE.DoubleSide });
 
+/** Material presets (Show `Material`); Custom = the item's own colour and roughness. */
+export const MATERIALS: Record<Material, { label: string; color: string; roughness: number; metal?: number; emissive?: boolean; glass?: boolean }> = {
+  custom: { label: "Custom colour", color: "", roughness: 0.8 },
+  black_stage: { label: "Black stage", color: "#141416", roughness: 0.9 },
+  painted_wall: { label: "Painted wall", color: "#d6d3cc", roughness: 0.85 },
+  wood: { label: "Wood", color: "#8a5a32", roughness: 0.6 },
+  red_curtain: { label: "Red curtain", color: "#7a1418", roughness: 0.95 },
+  black_drape: { label: "Black drape", color: "#0b0b0c", roughness: 1 },
+  metal_truss: { label: "Metal truss", color: "#a1a1aa", roughness: 0.35, metal: 0.8 },
+  carpet: { label: "Carpet", color: "#3a3a42", roughness: 1 },
+  led_screen: { label: "LED screen (glows)", color: "#1e3a8a", roughness: 0.4, emissive: true },
+  glass: { label: "Glass", color: "#bfdbfe", roughness: 0.05, glass: true },
+};
+
+/** The surface for a scenery item or a model piece. */
+export function surface(material: Material | undefined, color: string, roughness = 0.8): THREE.MeshStandardMaterial {
+  const p = MATERIALS[material ?? "custom"] ?? MATERIALS.custom;
+  const c = material && material !== "custom" ? p.color : color;
+  const m = mat(c, material && material !== "custom" ? p.roughness : roughness, p.metal ?? 0);
+  if (p.emissive) {
+    m.emissive = new THREE.Color(c);
+    m.emissiveIntensity = 0.8;
+  }
+  if (p.glass) {
+    m.transparent = true;
+    m.opacity = 0.25;
+  }
+  return m;
+}
+
 /** Walls, drapes, stage, truss, screens, people and instruments — all lit by the fixtures.
  *  Origin = centre of the bottom face. */
-function buildScenery(s: Scenery, screenTexture: THREE.Texture): THREE.Object3D {
+function buildScenery(s: Scenery, screenTexture: THREE.Texture, onLoaded: (o: THREE.Object3D) => void): THREE.Object3D {
   const [w, h, d] = s.size.map((v) => Math.max(0.02, v));
   const g = new THREE.Group();
   g.userData.sceneryId = s.id;
@@ -449,7 +555,7 @@ function buildScenery(s: Scenery, screenTexture: THREE.Texture): THREE.Object3D 
   const box = (bw: number, bh: number, bd: number, m: THREE.Material, x = 0, y = 0, z = 0) => add(new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), m), x, y, z);
   const cyl = (r: number, len: number, m: THREE.Material, x = 0, y = 0, z = 0, seg = 16) =>
     add(new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, seg), m), x, y, z);
-  const main = mat(s.color, s.kind === "drape" ? 1 : 0.85);
+  const main = s.material && s.material !== "custom" ? surface(s.material, s.color) : mat(s.color, s.kind === "drape" ? 1 : 0.85);
 
   switch (s.kind) {
     case "drape": {
@@ -568,11 +674,26 @@ function buildScenery(s: Scenery, screenTexture: THREE.Texture): THREE.Object3D 
       break;
     }
     case "model":
-      loadModel(s, g);
+      if (s.parts?.length) loadParts(s, g, onLoaded);
+      else loadModel(s, g, onLoaded);
       break;
+    case "default_stage": {
+      // The old built-in stage: floor (width × depth), audience floor in front, back wall (height).
+      const floor = add(new THREE.Mesh(new THREE.PlaneGeometry(w, d), surface(s.material, s.color, 0.9)), 0, 0, 0);
+      floor.rotation.x = -Math.PI / 2;
+      const house = add(new THREE.Mesh(new THREE.PlaneGeometry(w * 2, 14), mat(0x0c0c10, 0.95)), 0, -0.6, d / 2 + 7);
+      house.rotation.x = -Math.PI / 2;
+      add(new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat(0x15161b, 0.95)), 0, h / 2, -d / 2 - 0.2);
+      break;
+    }
     default:
       // wall, riser
       box(w, h, d, main, 0, h / 2);
+  }
+
+  // Edge lines only on hard-edged things (walls, platforms, models); people, drums and drapes look better without.
+  if (!["model", "default_stage", "wall", "riser", "stage_deck", "truss", "screen", "speaker", "wedge"].includes(s.kind)) {
+    g.traverse((o) => void (o.userData.noEdges = true));
   }
 
   // Models built at a nominal size scale to the requested size.
@@ -590,11 +711,11 @@ const UNIT_SCALE: Record<string, number> = { m: 1, cm: 0.01, mm: 0.001, in: 0.02
 
 /** Load an imported model (SketchUp etc.) into `g`: scaled to metres, Z-up turned Y-up,
  *  sitting on the floor and centred on its position. Loaders are fetched only when needed. */
-function loadModel(s: Scenery, g: THREE.Group) {
+function loadModel(s: Scenery, g: THREE.Group, onLoaded: (o: THREE.Object3D) => void) {
   if (!s.model_path) return;
   const url = mediaUrl(s.model_path);
   const ext = s.model_path.split(".").pop()?.toLowerCase();
-  const material = new THREE.MeshStandardMaterial({ color: new THREE.Color(s.color), roughness: 0.8, side: THREE.DoubleSide });
+  const material = surface(s.material, s.color, s.roughness ?? 0.8);
   const place = (obj: THREE.Object3D, keepMaterials: boolean) => {
     obj.traverse((o) => {
       if ((o as THREE.Mesh).isMesh) {
@@ -617,6 +738,7 @@ function loadModel(s: Scenery, g: THREE.Group) {
     const c = box.getCenter(new THREE.Vector3());
     holder.position.set(-c.x, -box.min.y, -c.z);
     g.add(holder);
+    onLoaded(g);
   };
   const fail = (e: unknown) => console.warn(`Couldn't load model ${s.model_path}:`, e);
   (async () => {
@@ -639,4 +761,39 @@ function loadModel(s: Scenery, g: THREE.Group) {
       place(r.scene, true);
     } else fail(`unsupported file type .${ext}`);
   })().catch(fail);
+}
+
+/** A split model: each piece is its own STL (already metres, Y-up, centred on the floor); `size` scales it. */
+function loadParts(s: Scenery, g: THREE.Group, onLoaded: (o: THREE.Object3D) => void) {
+  const holder = new THREE.Group();
+  holder.scale.set(...s.size);
+  g.add(holder);
+  const pieces = (s.parts ?? []).filter((p) => !p.deleted);
+  void (async () => {
+    const { STLLoader } = await import("three/examples/jsm/loaders/STLLoader.js");
+    const loader = new STLLoader();
+    await Promise.all(pieces.map((p) => loadPart(loader, s, p, holder)));
+    onLoaded(g);
+  })().catch((e) => console.warn(`Couldn't load model ${s.name}:`, e));
+}
+
+async function loadPart(loader: { loadAsync: (url: string) => Promise<THREE.BufferGeometry> }, s: Scenery, p: ModelPart, holder: THREE.Group) {
+  try {
+    const geo = await loader.loadAsync(mediaUrl(p.path));
+    // Smooth shading on curves, crisp on corners: merge, then normals with a crease angle.
+    const { mergeVertices, toCreasedNormals } = await import("three/examples/jsm/utils/BufferGeometryUtils.js");
+    let g2: THREE.BufferGeometry = geo;
+    try {
+      g2 = toCreasedNormals(mergeVertices(geo, 1e-4), 30 * DEG);
+    } catch {
+      geo.computeVertexNormals();
+    }
+    const mesh = new THREE.Mesh(g2, surface(p.material, p.color, p.roughness));
+    mesh.userData.sceneryId = s.id;
+    mesh.userData.partId = p.id;
+    mesh.visible = p.visible;
+    holder.add(mesh);
+  } catch (e) {
+    console.warn(`Couldn't load ${p.name} (${p.path}):`, e);
+  }
 }

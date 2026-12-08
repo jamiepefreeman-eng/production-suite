@@ -608,17 +608,28 @@ function StagePlan({
     b: [number, number, number, number];
   } | null>(null);
   const { width, depth } = show.stage;
+  // Scenery as seen from above: hidden items and the built-in stage (drawn by the plan itself) left out;
+  // a split model shows the footprint of its pieces.
+  const planScenery = show.scenery
+    .filter((s) => s.visible !== false && s.kind !== "default_stage")
+    .map((s) => {
+      const parts = (s.parts ?? []).filter((p) => !p.deleted && p.visible);
+      if (s.kind !== "model" || !parts.length) return s;
+      const x0 = Math.min(...parts.map((p) => p.min[0])), x1 = Math.max(...parts.map((p) => p.max[0]));
+      const z0 = Math.min(...parts.map((p) => p.min[2])), z1 = Math.max(...parts.map((p) => p.max[2]));
+      return { ...s, size: [(x1 - x0) * s.size[0], s.size[1], (z1 - z0) * s.size[2]] as [number, number, number], color: "#3f3f4680" };
+    });
   // Front-of-house fixtures can sit beyond the stage edge: fit everything.
   const xs = [
     ...show.fixtures.map((f) => f.position[0]),
-    ...show.scenery.flatMap((s) => [
+    ...planScenery.flatMap((s) => [
       s.position[0] - s.size[0] / 2,
       s.position[0] + s.size[0] / 2,
     ]),
   ];
   const zs = [
     ...show.fixtures.map((f) => f.position[2]),
-    ...show.scenery.map((s) => s.position[2]),
+    ...planScenery.map((s) => s.position[2]),
   ];
   const [minX, maxX, minZ, maxZ] = drag?.b ?? [
     Math.min(-width / 2, ...xs) - 0.8,
@@ -700,7 +711,7 @@ function StagePlan({
       >
         <span>Stage</span>
       </div>
-      {show.scenery.map((s) => {
+      {planScenery.map((s) => {
         // Top-down footprint: width along its own X, thickness along Z, turned by its Y rotation.
         const w = (s.size[0] / (maxX - minX)) * 100;
         const t = (Math.max(0.12, s.size[2]) / (maxZ - minZ)) * 100;

@@ -382,8 +382,34 @@ export interface Theme {
 }
 export type SceneryKind =
   | "wall" | "drape" | "riser" | "stage_deck" | "truss" | "screen"
-  | "person" | "drum_kit" | "keyboard" | "guitarist" | "mic_stand" | "speaker" | "wedge" | "model";
-export interface VisualizerSettings { haze: number; ambient: number }
+  | "person" | "drum_kit" | "keyboard" | "guitarist" | "mic_stand" | "speaker" | "wedge" | "model" | "default_stage";
+export interface VisualizerSettings {
+  haze: number;
+  ambient: number;
+  /** Floor grid in the 3D views. */
+  grid?: boolean;
+  default_stage_added?: boolean;
+}
+export type Material = "custom" | "black_stage" | "painted_wall" | "wood" | "red_curtain" | "black_drape" | "metal_truss" | "carpet" | "led_screen" | "glass";
+/** One piece of a split model (suite_core::show::ModelPart). */
+export interface ModelPart {
+  id: number;
+  name: string;
+  path: string;
+  color: string;
+  material: Material;
+  roughness: number;
+  visible: boolean;
+  locked: boolean;
+  /** Kept (not drawn) so a re-import leaves it out. */
+  deleted: boolean;
+  min: [number, number, number];
+  max: [number, number, number];
+  triangles: number;
+}
+/** src-tauri models.rs: an imported (split) STL. */
+export interface ImportedPart { name: string; path: string; min: [number, number, number]; max: [number, number, number]; triangles: number; matched: number | null }
+export interface ModelImport { name: string; source: string; size: [number, number, number]; parts: ImportedPart[]; merged: boolean; folder: string }
 export interface Scenery {
   id: number;
   name: string;
@@ -397,6 +423,12 @@ export interface Scenery {
   model_path: string;
   model_unit: string;
   model_z_up: boolean;
+  visible?: boolean;
+  locked?: boolean;
+  material?: Material;
+  roughness?: number;
+  /** Split model pieces (empty = the whole file as one piece). */
+  parts?: ModelPart[];
 }
 export interface Countdown { label: string; ends_at_unix_ms: number; show_on_audience: boolean }
 export interface Layers {

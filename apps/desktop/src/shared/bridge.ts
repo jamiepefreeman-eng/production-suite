@@ -37,6 +37,9 @@ export const api = {
   /** Moving previews of bin videos (strips of frames in the app's data folder): video path → strip file. */
   mediaStrips: (paths: string[]) => call<Record<string, string>>("media_strips", { paths }),
   saveMediaStrip: (path: string, jpeg: number[]) => call<string>("save_media_strip", { path, jpeg }),
+  /** Read an STL, convert units / Z-up, split into pieces saved next to the show (re-import: `old` boxes → matches). */
+  importModel: (path: string, unit: string, zUp: boolean, split: boolean, showPath: string | null, old?: [[number, number, number], [number, number, number]][]) =>
+    call<T.ModelImport>("import_model", { path, unit, zUp, split, showPath, old: old ?? null }),
   /** Write the printable report and open it in the browser. */
   openCcliReport: (html: string) => call<string>("open_ccli_report", { html }),
   songWatchStatus: () => call<T.SongWatchStatus>("song_watch_status"),
@@ -161,6 +164,13 @@ export function onFileDrop(cb: (paths: string[]) => void): () => void {
 }
 
 /** Pick a 3D model exported from SketchUp / Blender etc. Returns the absolute path or null. */
+/** Several model files at once (each STL becomes its own scenery item). */
+export async function pickModelFiles(): Promise<string[]> {
+  const r = await openDialog({ multiple: true, filters: [{ name: "3D model", extensions: ["stl", "obj", "dae", "glb", "gltf"] }] });
+  if (!r) return [];
+  return Array.isArray(r) ? r : [r];
+}
+
 export async function pickModelFile(): Promise<string | null> {
   const r = await openDialog({ filters: [{ name: "3D model", extensions: ["stl", "obj", "dae", "glb", "gltf"] }] });
   return typeof r === "string" ? r : null;

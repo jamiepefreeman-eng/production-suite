@@ -456,6 +456,26 @@ and `freeman-creative.png` are no longer shown but kept.
   default `words_early` 1 (old shows keep their own value — the owner's may be 3). Tests: repeated phrases on this/next slide,
   a stray hit of the slide's last words.
 
+## SketchUp models in the Visualizer (v0.30.0)
+
+* `suite_core::mesh` (tested): `parse_stl` (binary by exact size, ASCII, lenient fallback), `unit_scale`, `to_stage` (Z-up →
+  stage Y-up: (x,y,z)→(x,z,−y)), `split_parts` (union-find over vertices welded at 0.5 mm, biggest first), `limit_parts` (≤ 150,
+  the rest merged), `guess_name` (Wall / Floor / platform / Ceiling piece / Step / riser / Small piece / Block), `centre_on_floor`,
+  `write_stl`, `match_parts(old, new, tol)` (greedy by bounds, for Replace file).
+* src-tauri `models.rs` async `import_model {path, unit, zUp, split, showPath, old}` → `ModelImport {name, source, size, parts, merged,
+  folder}`; pieces are written as binary STL (stage metres, centred, on the floor) to "<show stem> models/<file stem> <hash>/part-NNN.stl"
+  next to the show (app data `models/` when unsaved). `relink_models` (open_show) re-finds them relative to the show folder.
+* Show: `Scenery.visible/locked/material/roughness/parts: Vec<ModelPart {id, name, path, color, material, roughness, visible, locked,
+  deleted, min, max, triangles}>`; `Material` presets (black_stage, painted_wall, wood, red_curtain, black_drape, metal_truss, carpet,
+  led_screen, glass; TS `MATERIALS` in scene.ts). `SceneryKind::DefaultStage` = the old built-in floor / house / back wall, added ONCE by
+  `Show::upgrade` (`visualizer.default_stage_added`), hidden on the first model import; `visualizer.grid` = grid toggle.
+* scene.ts: `setViewMode` solid (+ 20° edges) | xray | wireframe | dollhouse (BackSide), `setSection` (clipping planes, lights not cut),
+  key DirectionalLight; parts load per file (`userData.partId`, picking selects the piece). `shared/stage3d/ViewControls.tsx` is used by the
+  Visualizer and Lighting › 3D (saved per view in localStorage `visualizer.view.v1` / `lighting.view.v1`).
+* UI `visualizer/ModelTools.tsx`: `ImportModelDialog` (several files, units / Z-up / split remembered, size in metres + warnings),
+  `PartsPanel` (multi-select, material / colour / hide / lock / delete with restore), `replaceModelFile` (keeps matched pieces' settings,
+  new ones "(new)", logs missing). Lighting's 2D plan skips hidden items and the default stage, model footprint from part bounds.
+
 ## Must verify on real gear (tell the owner before relying on it)
 
 - [x] COB Cannon Wash 4ch (= R G B A, Open Fixture Library) and Intimidator Spot LED 250 Advanced 13ch (QLC+ library)
@@ -499,8 +519,11 @@ and `freeman-creative.png` are no longer shown but kept.
       Privacy › Camera (owner hit this in v0.6.0). Windows: `on_permission_request` in lib.rs allows camera.
       Some capture drivers allow only one app/window at a time.
 - [ ] Props / video inputs aren't drawn on Visualizer screens yet (text + background + countdown are)
-- [ ] SketchUp model import: STL unit default is inches (SketchUp's default STL export) — check sizes on a real
-      export; large models (>50 MB) may be slow in the webview
+- [ ] SketchUp model import (v0.30.0, tested with generated box STLs only): inches + Z-up defaults and the shown size in
+      metres against a REAL SketchUp export (owner: send one whole-venue STL + one split into pieces, and the model's units);
+      splitting a big venue (time, > 150 pieces merged into "Small details"), edges on dense meshes (skipped > 250k triangles),
+      dollhouse with inconsistent winding, Replace file matching after real edits in SketchUp; Save As to another folder does
+      NOT copy the "… models" folder (relink looks next to the show)
 - [ ] AI media search with a real API key (only the offline ranking ran in tests); video analysis seeks frames
       through the asset protocol — check speed on a big bin on macOS/Windows
 - [ ] Slide elements (text boxes, pictures, live feeds) aren't drawn on Visualizer screens (slide text formatting is)

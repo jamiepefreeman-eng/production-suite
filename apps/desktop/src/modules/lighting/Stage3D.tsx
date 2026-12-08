@@ -2,10 +2,11 @@
 // moving lights. Selection is the Lighting selection; moves go to the engine, so the
 // Visualizer and the 2D plan follow.
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { on } from "../../shared/bridge";
-import { send } from "../../shared/store";
+import { send, updateShow } from "../../shared/store";
 import { StageScene } from "../../shared/stage3d/scene";
+import ViewControls from "../../shared/stage3d/ViewControls";
 import type { Show } from "../../shared/types";
 
 export default function Stage3D({
@@ -22,6 +23,7 @@ export default function Stage3D({
 }) {
   const host = useRef<HTMLDivElement>(null);
   const scene = useRef<StageScene | null>(null);
+  const [ready, setReady] = useState<StageScene | null>(null);
 
   useEffect(() => {
     if (!host.current) return;
@@ -43,6 +45,7 @@ export default function Stage3D({
       onSceneryMoved: () => {},
     });
     scene.current = s;
+    setReady(s);
     const off = on("visualizer-frame", (f) => {
       if (f.source === "internal") s.applyVisuals(f.fixtures);
     });
@@ -81,6 +84,14 @@ export default function Stage3D({
           </>
         )}
         <button onClick={() => scene.current?.resetCamera()}>Reset view</button>
+      </div>
+      <div className="lk-3d-view">
+        <ViewControls
+          scene={ready}
+          storageKey="lighting.view.v1"
+          grid={show.visualizer?.grid !== false}
+          onGrid={(grid) => void updateShow((d) => void (d.visualizer = { ...(d.visualizer ?? { haze: 0.35, ambient: 0.15 }), grid }))}
+        />
       </div>
       <small className="lk-3d-hint">
         {locked

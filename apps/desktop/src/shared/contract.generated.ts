@@ -2396,7 +2396,12 @@ export const show: T.Show = {
       "color": "#b9b4aa",
       "model_path": "",
       "model_unit": "m",
-      "model_z_up": true
+      "model_z_up": true,
+      "visible": true,
+      "locked": false,
+      "material": "custom",
+      "roughness": 0.8,
+      "parts": []
     },
     {
       "id": 4,
@@ -2420,7 +2425,12 @@ export const show: T.Show = {
       "color": "#111111",
       "model_path": "",
       "model_unit": "m",
-      "model_z_up": true
+      "model_z_up": true,
+      "visible": true,
+      "locked": false,
+      "material": "custom",
+      "roughness": 0.8,
+      "parts": []
     },
     {
       "id": 2,
@@ -2444,7 +2454,12 @@ export const show: T.Show = {
       "color": "#b9b4aa",
       "model_path": "",
       "model_unit": "m",
-      "model_z_up": true
+      "model_z_up": true,
+      "visible": true,
+      "locked": false,
+      "material": "custom",
+      "roughness": 0.8,
+      "parts": []
     },
     {
       "id": 3,
@@ -2468,7 +2483,12 @@ export const show: T.Show = {
       "color": "#b9b4aa",
       "model_path": "",
       "model_unit": "m",
-      "model_z_up": true
+      "model_z_up": true,
+      "visible": true,
+      "locked": false,
+      "material": "custom",
+      "roughness": 0.8,
+      "parts": []
     },
     {
       "id": 10,
@@ -2492,7 +2512,12 @@ export const show: T.Show = {
       "color": "#b9b4aa",
       "model_path": "",
       "model_unit": "m",
-      "model_z_up": true
+      "model_z_up": true,
+      "visible": true,
+      "locked": false,
+      "material": "custom",
+      "roughness": 0.8,
+      "parts": []
     },
     {
       "id": 11,
@@ -2516,7 +2541,12 @@ export const show: T.Show = {
       "color": "#b9b4aa",
       "model_path": "",
       "model_unit": "m",
-      "model_z_up": true
+      "model_z_up": true,
+      "visible": true,
+      "locked": false,
+      "material": "custom",
+      "roughness": 0.8,
+      "parts": []
     },
     {
       "id": 12,
@@ -2540,7 +2570,12 @@ export const show: T.Show = {
       "color": "#b9b4aa",
       "model_path": "",
       "model_unit": "m",
-      "model_z_up": true
+      "model_z_up": true,
+      "visible": true,
+      "locked": false,
+      "material": "custom",
+      "roughness": 0.8,
+      "parts": []
     },
     {
       "id": 13,
@@ -2564,7 +2599,12 @@ export const show: T.Show = {
       "color": "#b9b4aa",
       "model_path": "",
       "model_unit": "m",
-      "model_z_up": true
+      "model_z_up": true,
+      "visible": true,
+      "locked": false,
+      "material": "custom",
+      "roughness": 0.8,
+      "parts": []
     },
     {
       "id": 14,
@@ -2588,7 +2628,12 @@ export const show: T.Show = {
       "color": "#b9b4aa",
       "model_path": "",
       "model_unit": "m",
-      "model_z_up": true
+      "model_z_up": true,
+      "visible": true,
+      "locked": false,
+      "material": "custom",
+      "roughness": 0.8,
+      "parts": []
     },
     {
       "id": 15,
@@ -2612,7 +2657,12 @@ export const show: T.Show = {
       "color": "#b9b4aa",
       "model_path": "",
       "model_unit": "m",
-      "model_z_up": true
+      "model_z_up": true,
+      "visible": true,
+      "locked": false,
+      "material": "custom",
+      "roughness": 0.8,
+      "parts": []
     },
     {
       "id": 16,
@@ -2636,7 +2686,12 @@ export const show: T.Show = {
       "color": "#b9b4aa",
       "model_path": "",
       "model_unit": "m",
-      "model_z_up": true
+      "model_z_up": true,
+      "visible": true,
+      "locked": false,
+      "material": "custom",
+      "roughness": 0.8,
+      "parts": []
     },
     {
       "id": 17,
@@ -2660,7 +2715,12 @@ export const show: T.Show = {
       "color": "#b9b4aa",
       "model_path": "",
       "model_unit": "m",
-      "model_z_up": true
+      "model_z_up": true,
+      "visible": true,
+      "locked": false,
+      "material": "custom",
+      "roughness": 0.8,
+      "parts": []
     },
     {
       "id": 18,
@@ -2684,7 +2744,12 @@ export const show: T.Show = {
       "color": "#b9b4aa",
       "model_path": "",
       "model_unit": "m",
-      "model_z_up": true
+      "model_z_up": true,
+      "visible": true,
+      "locked": false,
+      "material": "custom",
+      "roughness": 0.8,
+      "parts": []
     },
     {
       "id": 19,
@@ -2708,7 +2773,12 @@ export const show: T.Show = {
       "color": "#b9b4aa",
       "model_path": "",
       "model_unit": "m",
-      "model_z_up": true
+      "model_z_up": true,
+      "visible": true,
+      "locked": false,
+      "material": "custom",
+      "roughness": 0.8,
+      "parts": []
     },
     {
       "id": 20,
@@ -2732,7 +2802,12 @@ export const show: T.Show = {
       "color": "#b9b4aa",
       "model_path": "",
       "model_unit": "m",
-      "model_z_up": true
+      "model_z_up": true,
+      "visible": true,
+      "locked": false,
+      "material": "custom",
+      "roughness": 0.8,
+      "parts": []
     },
     {
       "id": 21,
@@ -2756,7 +2831,12 @@ export const show: T.Show = {
       "color": "#b9b4aa",
       "model_path": "",
       "model_unit": "m",
-      "model_z_up": true
+      "model_z_up": true,
+      "visible": true,
+      "locked": false,
+      "material": "custom",
+      "roughness": 0.8,
+      "parts": []
     },
     {
       "id": 22,
@@ -2780,12 +2860,298 @@ export const show: T.Show = {
       "color": "#b9b4aa",
       "model_path": "",
       "model_unit": "m",
-      "model_z_up": true
+      "model_z_up": true,
+      "visible": true,
+      "locked": false,
+      "material": "custom",
+      "roughness": 0.8,
+      "parts": []
+    },
+    {
+      "id": 40,
+      "name": "Venue",
+      "kind": "model",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "size": [
+        4.0,
+        3.0,
+        0.1
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "color": "#b9b4aa",
+      "model_path": "/s/venue.stl",
+      "model_unit": "in",
+      "model_z_up": true,
+      "visible": true,
+      "locked": true,
+      "material": "wood",
+      "roughness": 0.8,
+      "parts": [
+        {
+          "id": 1,
+          "name": "Wall 1",
+          "path": "/s/Sunday models/venue/part-001.stl",
+          "color": "#9ca3af",
+          "material": "custom",
+          "roughness": 0.8,
+          "visible": true,
+          "locked": false,
+          "deleted": false,
+          "min": [
+            -1.0,
+            0.0,
+            -1.0
+          ],
+          "max": [
+            1.0,
+            3.0,
+            -0.8
+          ],
+          "triangles": 12
+        },
+        {
+          "id": 2,
+          "name": "Wall 2",
+          "path": "/s/Sunday models/venue/part-002.stl",
+          "color": "#9ca3af",
+          "material": "black_stage",
+          "roughness": 0.8,
+          "visible": true,
+          "locked": false,
+          "deleted": false,
+          "min": [
+            -1.0,
+            0.0,
+            -1.0
+          ],
+          "max": [
+            1.0,
+            3.0,
+            -0.8
+          ],
+          "triangles": 12
+        },
+        {
+          "id": 3,
+          "name": "Wall 3",
+          "path": "/s/Sunday models/venue/part-003.stl",
+          "color": "#9ca3af",
+          "material": "painted_wall",
+          "roughness": 0.8,
+          "visible": true,
+          "locked": false,
+          "deleted": true,
+          "min": [
+            -1.0,
+            0.0,
+            -1.0
+          ],
+          "max": [
+            1.0,
+            3.0,
+            -0.8
+          ],
+          "triangles": 12
+        },
+        {
+          "id": 4,
+          "name": "Wall 4",
+          "path": "/s/Sunday models/venue/part-004.stl",
+          "color": "#9ca3af",
+          "material": "wood",
+          "roughness": 0.8,
+          "visible": true,
+          "locked": true,
+          "deleted": false,
+          "min": [
+            -1.0,
+            0.0,
+            -1.0
+          ],
+          "max": [
+            1.0,
+            3.0,
+            -0.8
+          ],
+          "triangles": 12
+        },
+        {
+          "id": 5,
+          "name": "Wall 5",
+          "path": "/s/Sunday models/venue/part-005.stl",
+          "color": "#9ca3af",
+          "material": "red_curtain",
+          "roughness": 0.8,
+          "visible": false,
+          "locked": false,
+          "deleted": false,
+          "min": [
+            -1.0,
+            0.0,
+            -1.0
+          ],
+          "max": [
+            1.0,
+            3.0,
+            -0.8
+          ],
+          "triangles": 12
+        },
+        {
+          "id": 6,
+          "name": "Wall 6",
+          "path": "/s/Sunday models/venue/part-006.stl",
+          "color": "#9ca3af",
+          "material": "black_drape",
+          "roughness": 0.8,
+          "visible": true,
+          "locked": false,
+          "deleted": false,
+          "min": [
+            -1.0,
+            0.0,
+            -1.0
+          ],
+          "max": [
+            1.0,
+            3.0,
+            -0.8
+          ],
+          "triangles": 12
+        },
+        {
+          "id": 7,
+          "name": "Wall 7",
+          "path": "/s/Sunday models/venue/part-007.stl",
+          "color": "#9ca3af",
+          "material": "metal_truss",
+          "roughness": 0.8,
+          "visible": true,
+          "locked": false,
+          "deleted": false,
+          "min": [
+            -1.0,
+            0.0,
+            -1.0
+          ],
+          "max": [
+            1.0,
+            3.0,
+            -0.8
+          ],
+          "triangles": 12
+        },
+        {
+          "id": 8,
+          "name": "Wall 8",
+          "path": "/s/Sunday models/venue/part-008.stl",
+          "color": "#9ca3af",
+          "material": "carpet",
+          "roughness": 0.8,
+          "visible": true,
+          "locked": false,
+          "deleted": false,
+          "min": [
+            -1.0,
+            0.0,
+            -1.0
+          ],
+          "max": [
+            1.0,
+            3.0,
+            -0.8
+          ],
+          "triangles": 12
+        },
+        {
+          "id": 9,
+          "name": "Wall 9",
+          "path": "/s/Sunday models/venue/part-009.stl",
+          "color": "#9ca3af",
+          "material": "led_screen",
+          "roughness": 0.8,
+          "visible": true,
+          "locked": false,
+          "deleted": false,
+          "min": [
+            -1.0,
+            0.0,
+            -1.0
+          ],
+          "max": [
+            1.0,
+            3.0,
+            -0.8
+          ],
+          "triangles": 12
+        },
+        {
+          "id": 10,
+          "name": "Wall 10",
+          "path": "/s/Sunday models/venue/part-010.stl",
+          "color": "#9ca3af",
+          "material": "glass",
+          "roughness": 0.8,
+          "visible": true,
+          "locked": false,
+          "deleted": false,
+          "min": [
+            -1.0,
+            0.0,
+            -1.0
+          ],
+          "max": [
+            1.0,
+            3.0,
+            -0.8
+          ],
+          "triangles": 12
+        }
+      ]
+    },
+    {
+      "id": 41,
+      "name": "Default stage",
+      "kind": "default_stage",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "size": [
+        4.0,
+        3.0,
+        0.1
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "color": "#b9b4aa",
+      "model_path": "",
+      "model_unit": "m",
+      "model_z_up": true,
+      "visible": false,
+      "locked": false,
+      "material": "custom",
+      "roughness": 0.8,
+      "parts": []
     }
   ],
   "visualizer": {
     "haze": 0.35,
-    "ambient": 0.15
+    "ambient": 0.15,
+    "grid": true,
+    "default_stage_added": false
   },
   "mixer": null,
   "effects": [
@@ -7399,7 +7765,12 @@ export const commands: T.Command[] = [
           "color": "#b9b4aa",
           "model_path": "",
           "model_unit": "m",
-          "model_z_up": true
+          "model_z_up": true,
+          "visible": true,
+          "locked": false,
+          "material": "custom",
+          "roughness": 0.8,
+          "parts": []
         },
         {
           "id": 4,
@@ -7423,7 +7794,12 @@ export const commands: T.Command[] = [
           "color": "#111111",
           "model_path": "",
           "model_unit": "m",
-          "model_z_up": true
+          "model_z_up": true,
+          "visible": true,
+          "locked": false,
+          "material": "custom",
+          "roughness": 0.8,
+          "parts": []
         },
         {
           "id": 2,
@@ -7447,7 +7823,12 @@ export const commands: T.Command[] = [
           "color": "#b9b4aa",
           "model_path": "",
           "model_unit": "m",
-          "model_z_up": true
+          "model_z_up": true,
+          "visible": true,
+          "locked": false,
+          "material": "custom",
+          "roughness": 0.8,
+          "parts": []
         },
         {
           "id": 3,
@@ -7471,7 +7852,12 @@ export const commands: T.Command[] = [
           "color": "#b9b4aa",
           "model_path": "",
           "model_unit": "m",
-          "model_z_up": true
+          "model_z_up": true,
+          "visible": true,
+          "locked": false,
+          "material": "custom",
+          "roughness": 0.8,
+          "parts": []
         },
         {
           "id": 10,
@@ -7495,7 +7881,12 @@ export const commands: T.Command[] = [
           "color": "#b9b4aa",
           "model_path": "",
           "model_unit": "m",
-          "model_z_up": true
+          "model_z_up": true,
+          "visible": true,
+          "locked": false,
+          "material": "custom",
+          "roughness": 0.8,
+          "parts": []
         },
         {
           "id": 11,
@@ -7519,7 +7910,12 @@ export const commands: T.Command[] = [
           "color": "#b9b4aa",
           "model_path": "",
           "model_unit": "m",
-          "model_z_up": true
+          "model_z_up": true,
+          "visible": true,
+          "locked": false,
+          "material": "custom",
+          "roughness": 0.8,
+          "parts": []
         },
         {
           "id": 12,
@@ -7543,7 +7939,12 @@ export const commands: T.Command[] = [
           "color": "#b9b4aa",
           "model_path": "",
           "model_unit": "m",
-          "model_z_up": true
+          "model_z_up": true,
+          "visible": true,
+          "locked": false,
+          "material": "custom",
+          "roughness": 0.8,
+          "parts": []
         },
         {
           "id": 13,
@@ -7567,7 +7968,12 @@ export const commands: T.Command[] = [
           "color": "#b9b4aa",
           "model_path": "",
           "model_unit": "m",
-          "model_z_up": true
+          "model_z_up": true,
+          "visible": true,
+          "locked": false,
+          "material": "custom",
+          "roughness": 0.8,
+          "parts": []
         },
         {
           "id": 14,
@@ -7591,7 +7997,12 @@ export const commands: T.Command[] = [
           "color": "#b9b4aa",
           "model_path": "",
           "model_unit": "m",
-          "model_z_up": true
+          "model_z_up": true,
+          "visible": true,
+          "locked": false,
+          "material": "custom",
+          "roughness": 0.8,
+          "parts": []
         },
         {
           "id": 15,
@@ -7615,7 +8026,12 @@ export const commands: T.Command[] = [
           "color": "#b9b4aa",
           "model_path": "",
           "model_unit": "m",
-          "model_z_up": true
+          "model_z_up": true,
+          "visible": true,
+          "locked": false,
+          "material": "custom",
+          "roughness": 0.8,
+          "parts": []
         },
         {
           "id": 16,
@@ -7639,7 +8055,12 @@ export const commands: T.Command[] = [
           "color": "#b9b4aa",
           "model_path": "",
           "model_unit": "m",
-          "model_z_up": true
+          "model_z_up": true,
+          "visible": true,
+          "locked": false,
+          "material": "custom",
+          "roughness": 0.8,
+          "parts": []
         },
         {
           "id": 17,
@@ -7663,7 +8084,12 @@ export const commands: T.Command[] = [
           "color": "#b9b4aa",
           "model_path": "",
           "model_unit": "m",
-          "model_z_up": true
+          "model_z_up": true,
+          "visible": true,
+          "locked": false,
+          "material": "custom",
+          "roughness": 0.8,
+          "parts": []
         },
         {
           "id": 18,
@@ -7687,7 +8113,12 @@ export const commands: T.Command[] = [
           "color": "#b9b4aa",
           "model_path": "",
           "model_unit": "m",
-          "model_z_up": true
+          "model_z_up": true,
+          "visible": true,
+          "locked": false,
+          "material": "custom",
+          "roughness": 0.8,
+          "parts": []
         },
         {
           "id": 19,
@@ -7711,7 +8142,12 @@ export const commands: T.Command[] = [
           "color": "#b9b4aa",
           "model_path": "",
           "model_unit": "m",
-          "model_z_up": true
+          "model_z_up": true,
+          "visible": true,
+          "locked": false,
+          "material": "custom",
+          "roughness": 0.8,
+          "parts": []
         },
         {
           "id": 20,
@@ -7735,7 +8171,12 @@ export const commands: T.Command[] = [
           "color": "#b9b4aa",
           "model_path": "",
           "model_unit": "m",
-          "model_z_up": true
+          "model_z_up": true,
+          "visible": true,
+          "locked": false,
+          "material": "custom",
+          "roughness": 0.8,
+          "parts": []
         },
         {
           "id": 21,
@@ -7759,7 +8200,12 @@ export const commands: T.Command[] = [
           "color": "#b9b4aa",
           "model_path": "",
           "model_unit": "m",
-          "model_z_up": true
+          "model_z_up": true,
+          "visible": true,
+          "locked": false,
+          "material": "custom",
+          "roughness": 0.8,
+          "parts": []
         },
         {
           "id": 22,
@@ -7783,12 +8229,298 @@ export const commands: T.Command[] = [
           "color": "#b9b4aa",
           "model_path": "",
           "model_unit": "m",
-          "model_z_up": true
+          "model_z_up": true,
+          "visible": true,
+          "locked": false,
+          "material": "custom",
+          "roughness": 0.8,
+          "parts": []
+        },
+        {
+          "id": 40,
+          "name": "Venue",
+          "kind": "model",
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "size": [
+            4.0,
+            3.0,
+            0.1
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "color": "#b9b4aa",
+          "model_path": "/s/venue.stl",
+          "model_unit": "in",
+          "model_z_up": true,
+          "visible": true,
+          "locked": true,
+          "material": "wood",
+          "roughness": 0.8,
+          "parts": [
+            {
+              "id": 1,
+              "name": "Wall 1",
+              "path": "/s/Sunday models/venue/part-001.stl",
+              "color": "#9ca3af",
+              "material": "custom",
+              "roughness": 0.8,
+              "visible": true,
+              "locked": false,
+              "deleted": false,
+              "min": [
+                -1.0,
+                0.0,
+                -1.0
+              ],
+              "max": [
+                1.0,
+                3.0,
+                -0.8
+              ],
+              "triangles": 12
+            },
+            {
+              "id": 2,
+              "name": "Wall 2",
+              "path": "/s/Sunday models/venue/part-002.stl",
+              "color": "#9ca3af",
+              "material": "black_stage",
+              "roughness": 0.8,
+              "visible": true,
+              "locked": false,
+              "deleted": false,
+              "min": [
+                -1.0,
+                0.0,
+                -1.0
+              ],
+              "max": [
+                1.0,
+                3.0,
+                -0.8
+              ],
+              "triangles": 12
+            },
+            {
+              "id": 3,
+              "name": "Wall 3",
+              "path": "/s/Sunday models/venue/part-003.stl",
+              "color": "#9ca3af",
+              "material": "painted_wall",
+              "roughness": 0.8,
+              "visible": true,
+              "locked": false,
+              "deleted": true,
+              "min": [
+                -1.0,
+                0.0,
+                -1.0
+              ],
+              "max": [
+                1.0,
+                3.0,
+                -0.8
+              ],
+              "triangles": 12
+            },
+            {
+              "id": 4,
+              "name": "Wall 4",
+              "path": "/s/Sunday models/venue/part-004.stl",
+              "color": "#9ca3af",
+              "material": "wood",
+              "roughness": 0.8,
+              "visible": true,
+              "locked": true,
+              "deleted": false,
+              "min": [
+                -1.0,
+                0.0,
+                -1.0
+              ],
+              "max": [
+                1.0,
+                3.0,
+                -0.8
+              ],
+              "triangles": 12
+            },
+            {
+              "id": 5,
+              "name": "Wall 5",
+              "path": "/s/Sunday models/venue/part-005.stl",
+              "color": "#9ca3af",
+              "material": "red_curtain",
+              "roughness": 0.8,
+              "visible": false,
+              "locked": false,
+              "deleted": false,
+              "min": [
+                -1.0,
+                0.0,
+                -1.0
+              ],
+              "max": [
+                1.0,
+                3.0,
+                -0.8
+              ],
+              "triangles": 12
+            },
+            {
+              "id": 6,
+              "name": "Wall 6",
+              "path": "/s/Sunday models/venue/part-006.stl",
+              "color": "#9ca3af",
+              "material": "black_drape",
+              "roughness": 0.8,
+              "visible": true,
+              "locked": false,
+              "deleted": false,
+              "min": [
+                -1.0,
+                0.0,
+                -1.0
+              ],
+              "max": [
+                1.0,
+                3.0,
+                -0.8
+              ],
+              "triangles": 12
+            },
+            {
+              "id": 7,
+              "name": "Wall 7",
+              "path": "/s/Sunday models/venue/part-007.stl",
+              "color": "#9ca3af",
+              "material": "metal_truss",
+              "roughness": 0.8,
+              "visible": true,
+              "locked": false,
+              "deleted": false,
+              "min": [
+                -1.0,
+                0.0,
+                -1.0
+              ],
+              "max": [
+                1.0,
+                3.0,
+                -0.8
+              ],
+              "triangles": 12
+            },
+            {
+              "id": 8,
+              "name": "Wall 8",
+              "path": "/s/Sunday models/venue/part-008.stl",
+              "color": "#9ca3af",
+              "material": "carpet",
+              "roughness": 0.8,
+              "visible": true,
+              "locked": false,
+              "deleted": false,
+              "min": [
+                -1.0,
+                0.0,
+                -1.0
+              ],
+              "max": [
+                1.0,
+                3.0,
+                -0.8
+              ],
+              "triangles": 12
+            },
+            {
+              "id": 9,
+              "name": "Wall 9",
+              "path": "/s/Sunday models/venue/part-009.stl",
+              "color": "#9ca3af",
+              "material": "led_screen",
+              "roughness": 0.8,
+              "visible": true,
+              "locked": false,
+              "deleted": false,
+              "min": [
+                -1.0,
+                0.0,
+                -1.0
+              ],
+              "max": [
+                1.0,
+                3.0,
+                -0.8
+              ],
+              "triangles": 12
+            },
+            {
+              "id": 10,
+              "name": "Wall 10",
+              "path": "/s/Sunday models/venue/part-010.stl",
+              "color": "#9ca3af",
+              "material": "glass",
+              "roughness": 0.8,
+              "visible": true,
+              "locked": false,
+              "deleted": false,
+              "min": [
+                -1.0,
+                0.0,
+                -1.0
+              ],
+              "max": [
+                1.0,
+                3.0,
+                -0.8
+              ],
+              "triangles": 12
+            }
+          ]
+        },
+        {
+          "id": 41,
+          "name": "Default stage",
+          "kind": "default_stage",
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "size": [
+            4.0,
+            3.0,
+            0.1
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "color": "#b9b4aa",
+          "model_path": "",
+          "model_unit": "m",
+          "model_z_up": true,
+          "visible": false,
+          "locked": false,
+          "material": "custom",
+          "roughness": 0.8,
+          "parts": []
         }
       ],
       "visualizer": {
         "haze": 0.35,
-        "ambient": 0.15
+        "ambient": 0.15,
+        "grid": true,
+        "default_stage_added": false
       },
       "mixer": null,
       "effects": [
@@ -12056,7 +12788,12 @@ export const commands: T.Command[] = [
           "color": "#b9b4aa",
           "model_path": "",
           "model_unit": "m",
-          "model_z_up": true
+          "model_z_up": true,
+          "visible": true,
+          "locked": false,
+          "material": "custom",
+          "roughness": 0.8,
+          "parts": []
         },
         {
           "id": 4,
@@ -12080,7 +12817,12 @@ export const commands: T.Command[] = [
           "color": "#111111",
           "model_path": "",
           "model_unit": "m",
-          "model_z_up": true
+          "model_z_up": true,
+          "visible": true,
+          "locked": false,
+          "material": "custom",
+          "roughness": 0.8,
+          "parts": []
         },
         {
           "id": 2,
@@ -12104,7 +12846,12 @@ export const commands: T.Command[] = [
           "color": "#b9b4aa",
           "model_path": "",
           "model_unit": "m",
-          "model_z_up": true
+          "model_z_up": true,
+          "visible": true,
+          "locked": false,
+          "material": "custom",
+          "roughness": 0.8,
+          "parts": []
         },
         {
           "id": 3,
@@ -12128,7 +12875,12 @@ export const commands: T.Command[] = [
           "color": "#b9b4aa",
           "model_path": "",
           "model_unit": "m",
-          "model_z_up": true
+          "model_z_up": true,
+          "visible": true,
+          "locked": false,
+          "material": "custom",
+          "roughness": 0.8,
+          "parts": []
         },
         {
           "id": 10,
@@ -12152,7 +12904,12 @@ export const commands: T.Command[] = [
           "color": "#b9b4aa",
           "model_path": "",
           "model_unit": "m",
-          "model_z_up": true
+          "model_z_up": true,
+          "visible": true,
+          "locked": false,
+          "material": "custom",
+          "roughness": 0.8,
+          "parts": []
         },
         {
           "id": 11,
@@ -12176,7 +12933,12 @@ export const commands: T.Command[] = [
           "color": "#b9b4aa",
           "model_path": "",
           "model_unit": "m",
-          "model_z_up": true
+          "model_z_up": true,
+          "visible": true,
+          "locked": false,
+          "material": "custom",
+          "roughness": 0.8,
+          "parts": []
         },
         {
           "id": 12,
@@ -12200,7 +12962,12 @@ export const commands: T.Command[] = [
           "color": "#b9b4aa",
           "model_path": "",
           "model_unit": "m",
-          "model_z_up": true
+          "model_z_up": true,
+          "visible": true,
+          "locked": false,
+          "material": "custom",
+          "roughness": 0.8,
+          "parts": []
         },
         {
           "id": 13,
@@ -12224,7 +12991,12 @@ export const commands: T.Command[] = [
           "color": "#b9b4aa",
           "model_path": "",
           "model_unit": "m",
-          "model_z_up": true
+          "model_z_up": true,
+          "visible": true,
+          "locked": false,
+          "material": "custom",
+          "roughness": 0.8,
+          "parts": []
         },
         {
           "id": 14,
@@ -12248,7 +13020,12 @@ export const commands: T.Command[] = [
           "color": "#b9b4aa",
           "model_path": "",
           "model_unit": "m",
-          "model_z_up": true
+          "model_z_up": true,
+          "visible": true,
+          "locked": false,
+          "material": "custom",
+          "roughness": 0.8,
+          "parts": []
         },
         {
           "id": 15,
@@ -12272,7 +13049,12 @@ export const commands: T.Command[] = [
           "color": "#b9b4aa",
           "model_path": "",
           "model_unit": "m",
-          "model_z_up": true
+          "model_z_up": true,
+          "visible": true,
+          "locked": false,
+          "material": "custom",
+          "roughness": 0.8,
+          "parts": []
         },
         {
           "id": 16,
@@ -12296,7 +13078,12 @@ export const commands: T.Command[] = [
           "color": "#b9b4aa",
           "model_path": "",
           "model_unit": "m",
-          "model_z_up": true
+          "model_z_up": true,
+          "visible": true,
+          "locked": false,
+          "material": "custom",
+          "roughness": 0.8,
+          "parts": []
         },
         {
           "id": 17,
@@ -12320,7 +13107,12 @@ export const commands: T.Command[] = [
           "color": "#b9b4aa",
           "model_path": "",
           "model_unit": "m",
-          "model_z_up": true
+          "model_z_up": true,
+          "visible": true,
+          "locked": false,
+          "material": "custom",
+          "roughness": 0.8,
+          "parts": []
         },
         {
           "id": 18,
@@ -12344,7 +13136,12 @@ export const commands: T.Command[] = [
           "color": "#b9b4aa",
           "model_path": "",
           "model_unit": "m",
-          "model_z_up": true
+          "model_z_up": true,
+          "visible": true,
+          "locked": false,
+          "material": "custom",
+          "roughness": 0.8,
+          "parts": []
         },
         {
           "id": 19,
@@ -12368,7 +13165,12 @@ export const commands: T.Command[] = [
           "color": "#b9b4aa",
           "model_path": "",
           "model_unit": "m",
-          "model_z_up": true
+          "model_z_up": true,
+          "visible": true,
+          "locked": false,
+          "material": "custom",
+          "roughness": 0.8,
+          "parts": []
         },
         {
           "id": 20,
@@ -12392,7 +13194,12 @@ export const commands: T.Command[] = [
           "color": "#b9b4aa",
           "model_path": "",
           "model_unit": "m",
-          "model_z_up": true
+          "model_z_up": true,
+          "visible": true,
+          "locked": false,
+          "material": "custom",
+          "roughness": 0.8,
+          "parts": []
         },
         {
           "id": 21,
@@ -12416,7 +13223,12 @@ export const commands: T.Command[] = [
           "color": "#b9b4aa",
           "model_path": "",
           "model_unit": "m",
-          "model_z_up": true
+          "model_z_up": true,
+          "visible": true,
+          "locked": false,
+          "material": "custom",
+          "roughness": 0.8,
+          "parts": []
         },
         {
           "id": 22,
@@ -12440,12 +13252,298 @@ export const commands: T.Command[] = [
           "color": "#b9b4aa",
           "model_path": "",
           "model_unit": "m",
-          "model_z_up": true
+          "model_z_up": true,
+          "visible": true,
+          "locked": false,
+          "material": "custom",
+          "roughness": 0.8,
+          "parts": []
+        },
+        {
+          "id": 40,
+          "name": "Venue",
+          "kind": "model",
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "size": [
+            4.0,
+            3.0,
+            0.1
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "color": "#b9b4aa",
+          "model_path": "/s/venue.stl",
+          "model_unit": "in",
+          "model_z_up": true,
+          "visible": true,
+          "locked": true,
+          "material": "wood",
+          "roughness": 0.8,
+          "parts": [
+            {
+              "id": 1,
+              "name": "Wall 1",
+              "path": "/s/Sunday models/venue/part-001.stl",
+              "color": "#9ca3af",
+              "material": "custom",
+              "roughness": 0.8,
+              "visible": true,
+              "locked": false,
+              "deleted": false,
+              "min": [
+                -1.0,
+                0.0,
+                -1.0
+              ],
+              "max": [
+                1.0,
+                3.0,
+                -0.8
+              ],
+              "triangles": 12
+            },
+            {
+              "id": 2,
+              "name": "Wall 2",
+              "path": "/s/Sunday models/venue/part-002.stl",
+              "color": "#9ca3af",
+              "material": "black_stage",
+              "roughness": 0.8,
+              "visible": true,
+              "locked": false,
+              "deleted": false,
+              "min": [
+                -1.0,
+                0.0,
+                -1.0
+              ],
+              "max": [
+                1.0,
+                3.0,
+                -0.8
+              ],
+              "triangles": 12
+            },
+            {
+              "id": 3,
+              "name": "Wall 3",
+              "path": "/s/Sunday models/venue/part-003.stl",
+              "color": "#9ca3af",
+              "material": "painted_wall",
+              "roughness": 0.8,
+              "visible": true,
+              "locked": false,
+              "deleted": true,
+              "min": [
+                -1.0,
+                0.0,
+                -1.0
+              ],
+              "max": [
+                1.0,
+                3.0,
+                -0.8
+              ],
+              "triangles": 12
+            },
+            {
+              "id": 4,
+              "name": "Wall 4",
+              "path": "/s/Sunday models/venue/part-004.stl",
+              "color": "#9ca3af",
+              "material": "wood",
+              "roughness": 0.8,
+              "visible": true,
+              "locked": true,
+              "deleted": false,
+              "min": [
+                -1.0,
+                0.0,
+                -1.0
+              ],
+              "max": [
+                1.0,
+                3.0,
+                -0.8
+              ],
+              "triangles": 12
+            },
+            {
+              "id": 5,
+              "name": "Wall 5",
+              "path": "/s/Sunday models/venue/part-005.stl",
+              "color": "#9ca3af",
+              "material": "red_curtain",
+              "roughness": 0.8,
+              "visible": false,
+              "locked": false,
+              "deleted": false,
+              "min": [
+                -1.0,
+                0.0,
+                -1.0
+              ],
+              "max": [
+                1.0,
+                3.0,
+                -0.8
+              ],
+              "triangles": 12
+            },
+            {
+              "id": 6,
+              "name": "Wall 6",
+              "path": "/s/Sunday models/venue/part-006.stl",
+              "color": "#9ca3af",
+              "material": "black_drape",
+              "roughness": 0.8,
+              "visible": true,
+              "locked": false,
+              "deleted": false,
+              "min": [
+                -1.0,
+                0.0,
+                -1.0
+              ],
+              "max": [
+                1.0,
+                3.0,
+                -0.8
+              ],
+              "triangles": 12
+            },
+            {
+              "id": 7,
+              "name": "Wall 7",
+              "path": "/s/Sunday models/venue/part-007.stl",
+              "color": "#9ca3af",
+              "material": "metal_truss",
+              "roughness": 0.8,
+              "visible": true,
+              "locked": false,
+              "deleted": false,
+              "min": [
+                -1.0,
+                0.0,
+                -1.0
+              ],
+              "max": [
+                1.0,
+                3.0,
+                -0.8
+              ],
+              "triangles": 12
+            },
+            {
+              "id": 8,
+              "name": "Wall 8",
+              "path": "/s/Sunday models/venue/part-008.stl",
+              "color": "#9ca3af",
+              "material": "carpet",
+              "roughness": 0.8,
+              "visible": true,
+              "locked": false,
+              "deleted": false,
+              "min": [
+                -1.0,
+                0.0,
+                -1.0
+              ],
+              "max": [
+                1.0,
+                3.0,
+                -0.8
+              ],
+              "triangles": 12
+            },
+            {
+              "id": 9,
+              "name": "Wall 9",
+              "path": "/s/Sunday models/venue/part-009.stl",
+              "color": "#9ca3af",
+              "material": "led_screen",
+              "roughness": 0.8,
+              "visible": true,
+              "locked": false,
+              "deleted": false,
+              "min": [
+                -1.0,
+                0.0,
+                -1.0
+              ],
+              "max": [
+                1.0,
+                3.0,
+                -0.8
+              ],
+              "triangles": 12
+            },
+            {
+              "id": 10,
+              "name": "Wall 10",
+              "path": "/s/Sunday models/venue/part-010.stl",
+              "color": "#9ca3af",
+              "material": "glass",
+              "roughness": 0.8,
+              "visible": true,
+              "locked": false,
+              "deleted": false,
+              "min": [
+                -1.0,
+                0.0,
+                -1.0
+              ],
+              "max": [
+                1.0,
+                3.0,
+                -0.8
+              ],
+              "triangles": 12
+            }
+          ]
+        },
+        {
+          "id": 41,
+          "name": "Default stage",
+          "kind": "default_stage",
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "size": [
+            4.0,
+            3.0,
+            0.1
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "color": "#b9b4aa",
+          "model_path": "",
+          "model_unit": "m",
+          "model_z_up": true,
+          "visible": false,
+          "locked": false,
+          "material": "custom",
+          "roughness": 0.8,
+          "parts": []
         }
       ],
       "visualizer": {
         "haze": 0.35,
-        "ambient": 0.15
+        "ambient": 0.15,
+        "grid": true,
+        "default_stage_added": false
       },
       "mixer": null,
       "effects": [
@@ -22221,6 +23319,36 @@ export const ccliDownloads: T.CcliDownload[] = [
     "error": "the download didn't finish"
   }
 ];
+
+export const modelImport: T.ModelImport = {
+  "name": "venue",
+  "source": "/Users/me/venue.stl",
+  "size": [
+    18.0,
+    7.5,
+    24.0
+  ],
+  "parts": [
+    {
+      "name": "Wall 1",
+      "path": "/s/Sunday models/venue 1a2b3c/part-001.stl",
+      "min": [
+        -9.0,
+        0.0,
+        -12.0
+      ],
+      "max": [
+        9.0,
+        7.5,
+        -11.8
+      ],
+      "triangles": 120,
+      "matched": 0
+    }
+  ],
+  "merged": true,
+  "folder": "/s/Sunday models/venue 1a2b3c"
+};
 
 export const songWatchOff: T.SongWatchStatus = {
   "config": {

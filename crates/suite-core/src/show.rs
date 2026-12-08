@@ -28,6 +28,78 @@ pub struct Scenery {
     pub model_unit: String,
     /// `Model` only: the file is Z-up (SketchUp, most CAD) rather than Y-up.
     pub model_z_up: bool,
+    /// Hidden items stay in the show but aren't drawn.
+    pub visible: bool,
+    /// Locked items can't be moved by dragging in the 3D view.
+    pub locked: bool,
+    /// Surface look (Custom = `color` + `roughness`).
+    pub material: Material,
+    /// 0 = shiny, 1 = matt.
+    pub roughness: f32,
+    /// `Model` from a split STL: its pieces, each saved as its own file (metres, Y-up, centred on the floor).
+    /// Empty = the whole file is drawn as one piece (older imports, .obj/.dae/.glb).
+    pub parts: Vec<ModelPart>,
+}
+
+/// One piece of a split model (a wall, the stage, a ceiling cloud…).
+#[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(default))]
+pub struct ModelPart {
+    pub id: u32,
+    pub name: String,
+    /// The piece's own STL file (in the show's models folder).
+    pub path: String,
+    pub color: String,
+    pub material: Material,
+    pub roughness: f32,
+    pub visible: bool,
+    pub locked: bool,
+    /// Deleted pieces are kept (not drawn) so a re-import of an updated file knows to leave them out.
+    pub deleted: bool,
+    /// Bounding box in the model's own metres (before the item's position / scale).
+    pub min: [f32; 3],
+    pub max: [f32; 3],
+    pub triangles: u32,
+}
+
+impl Default for ModelPart {
+    fn default() -> Self {
+        ModelPart {
+            id: 0,
+            name: String::new(),
+            path: String::new(),
+            color: "#9ca3af".into(),
+            material: Material::Custom,
+            roughness: 0.8,
+            visible: true,
+            locked: false,
+            deleted: false,
+            min: [0.0; 3],
+            max: [0.0; 3],
+            triangles: 0,
+        }
+    }
+}
+
+/// Surface presets for scenery and model pieces.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
+pub enum Material {
+    /// The item's own colour and roughness.
+    #[default]
+    Custom,
+    BlackStage,
+    PaintedWall,
+    Wood,
+    RedCurtain,
+    BlackDrape,
+    MetalTruss,
+    Carpet,
+    /// Glows by itself.
+    LedScreen,
+    Glass,
 }
 
 impl Default for Scenery {
@@ -43,6 +115,11 @@ impl Default for Scenery {
             model_path: String::new(),
             model_unit: "m".into(),
             model_z_up: true,
+            visible: true,
+            locked: false,
+            material: Material::Custom,
+            roughness: 0.8,
+            parts: Vec::new(),
         }
     }
 }
@@ -72,6 +149,9 @@ pub enum SceneryKind {
     Wedge,
     /// Imported 3D model (set, venue, truss rig…).
     Model,
+    /// The built-in stage floor, back wall and audience floor (`size` = width, height, depth). A normal
+    /// item since v0.30.0 so it can be hidden or deleted; hidden when the first model is imported.
+    DefaultStage,
 }
 
 /// Room look in the Visualizer, saved with the show.
@@ -83,11 +163,15 @@ pub struct VisualizerSettings {
     pub haze: f32,
     /// 0 = black room, 1 = house lights up.
     pub ambient: f32,
+    /// Floor grid in the 3D views.
+    pub grid: bool,
+    /// The "Default stage" item was added once (so deleting it is permanent).
+    pub default_stage_added: bool,
 }
 
 impl Default for VisualizerSettings {
     fn default() -> Self {
-        VisualizerSettings { haze: 0.35, ambient: 0.15 }
+        VisualizerSettings { haze: 0.35, ambient: 0.15, grid: true, default_stage_added: false }
     }
 }
 
@@ -371,6 +455,28 @@ impl Show {
     /// Bring data from older show files up to date (e.g. pre-v0.19 effects). Safe to call again.
     pub fn upgrade(&mut self) {
         self.effects.iter_mut().chain(self.effect_presets.iter_mut()).for_each(|e| e.upgrade());
+        // The stage floor / back wall / audience floor used to be drawn from `stage` and couldn't be
+        // removed: they become a normal "Default stage" item once.
+        if !self.visualizer.default_stage_added {
+            self.visualizer.default_stage_added = true;
+            if !self.scenery.iter().any(|s| s.kind == SceneryKind::DefaultStage) {
+                let id = self.scenery.iter().map(|s| s.id).max().unwrap_or(0) + 1;
+                // Hidden straight away when the venue is already a model.
+                let has_model = self.scenery.iter().any(|s| s.kind == SceneryKind::Model);
+                self.scenery.insert(
+                    0,
+                    Scenery {
+                        id,
+                        name: "Default stage".into(),
+                        kind: SceneryKind::DefaultStage,
+                        size: [self.stage.width, self.stage.trim_height + 1.0, self.stage.depth],
+                        color: "#1a1b20".into(),
+                        visible: !has_model,
+                        ..Scenery::default()
+                    },
+                );
+            }
+        }
     }
 
     pub fn profile(&self, id: &str) -> Option<&FixtureProfile> {
@@ -518,5 +624,28 @@ mod play_order_tests {
         // From just after the first occurrence, the next one is the repeat.
         assert_eq!(Show::locate(&order, (pid, first), Some(hits[0])), Some(hits[1]));
         assert_eq!(Show::locate(&order, (pid, first), None), Some(hits[0]));
+    }
+}
+
+#[cfg(test)]
+mod default_stage_tests {
+    use super::*;
+
+    #[test]
+    fn default_stage_becomes_an_item_once() {
+        let mut show = Show::default();
+        show.upgrade();
+        let ds: Vec<_> = show.scenery.iter().filter(|s| s.kind == SceneryKind::DefaultStage).collect();
+        assert_eq!(ds.len(), 1);
+        assert!(ds[0].visible);
+        assert_eq!(ds[0].size, [12.0, 7.0, 8.0]);
+        // Deleted by the owner: it doesn't come back.
+        show.scenery.clear();
+        show.upgrade();
+        assert!(show.scenery.is_empty());
+        // A show that already has a venue model gets it hidden.
+        let mut show = Show { scenery: vec![Scenery { id: 3, kind: SceneryKind::Model, ..Scenery::default() }], ..Show::default() };
+        show.upgrade();
+        assert!(!show.scenery[0].visible && show.scenery[0].id == 4);
     }
 }

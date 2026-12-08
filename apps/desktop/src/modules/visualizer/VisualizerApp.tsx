@@ -21,6 +21,8 @@ import type {
   SourceInfo,
 } from "../../shared/types";
 import { StageScene, type SelItem } from "../../shared/stage3d/scene";
+import { ImportModelDialog, MaterialPick, PartsPanel, replaceModelFile } from "./ModelTools";
+import ViewControls from "../../shared/stage3d/ViewControls";
 import { ASPECTS, describeSize, parseScreenSize } from "./screenSize";
 
 type Defaults = Omit<Scenery, "id" | "name" | "kind">;
@@ -82,7 +84,7 @@ const ALL_KINDS: [SceneryKind, string, Defaults][] = [
   ["model", "Imported model", D([0, 0, 0], [1, 1, 1], "#9ca3af")],
 ];
 const kindLabel = (k: SceneryKind) =>
-  ALL_KINDS.find((x) => x[0] === k)?.[1] ?? k;
+  k === "default_stage" ? "Built-in stage" : (ALL_KINDS.find((x) => x[0] === k)?.[1] ?? k);
 
 const SHOWN_AS: [FixtureKind, string][] = [
   ["puck", "Puck / floor uplighter"],
@@ -103,6 +105,8 @@ function themeFor(show: Show, presentation?: number): Theme | null {
 export default function VisualizerApp() {
   const { show, live, layers } = useEngine();
   const [addOpen, setAddOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const [sceneReady, setSceneReady] = useState<StageScene | null>(null);
   const host = useRef<HTMLDivElement>(null);
   const scene = useRef<StageScene | null>(null);
   const [selected, setSelected] = useState<SelItem[]>([]);
@@ -183,6 +187,7 @@ export default function VisualizerApp() {
       },
     });
     scene.current = s;
+    setSceneReady(s);
     const off = on("visualizer-frame", (f) => {
       s.applyVisuals(f.fixtures);
       setFrameSource(f.source);
@@ -308,30 +313,9 @@ export default function VisualizerApp() {
         }),
     ).then(() => setSelected([{ kind: "scenery", id }]));
   };
-  const importModel = async () => {
+  const importModel = () => {
     setAddOpen(false);
-    const path = await pickModelFile();
-    if (!path || !show) return;
-    const id = Math.max(0, ...show.scenery.map((s) => s.id)) + 1;
-    const name =
-      path
-        .split(/[\\/]/)
-        .pop()
-        ?.replace(/\.[^.]+$/, "") || "Model";
-    // SketchUp exports STL in inches unless told otherwise; the inspector can change it.
-    const unit = path.toLowerCase().endsWith(".stl") ? "in" : "m";
-    void updateShow(
-      (d) =>
-        void d.scenery.push({
-          id,
-          name,
-          kind: "model",
-          ...D([0, 0, 0], [1, 1, 1], "#9ca3af"),
-          model_path: path,
-          model_unit: unit,
-          model_z_up: !/\.(dae|glb|gltf)$/i.test(path),
-        }),
-    ).then(() => setSelected([{ kind: "scenery", id }]));
+    setImportOpen(true);
   };
   const atmo = show?.visualizer ?? { haze: 0.35, ambient: 0.15 };
   const setAtmo = (patch: Partial<typeof atmo>) =>
@@ -353,6 +337,15 @@ export default function VisualizerApp() {
 
   return (
     <div className="visualizer">
+      {importOpen && (
+        <ImportModelDialog
+          onClose={() => setImportOpen(false)}
+          onAdded={(ids) => {
+            setImportOpen(false);
+            setSelected(ids.map((id) => ({ kind: "scenery" as const, id })));
+          }}
+        />
+      )}
       <div className="viz-toolbar">
         <label className="inline">
           Show DMX from
@@ -450,15 +443,16 @@ export default function VisualizerApp() {
                 <h3>Import</h3>
                 <button
                   className="viz-add-item"
-                  onClick={() => void importModel()}
-                  title="SketchUp: File › Export › 3D Model… as .stl, .obj or .dae (Collada keeps colours)"
+                  onClick={importModel}
+                  title="SketchUp Free: Download › STL. Several files at once; each is split into its pieces."
                 >
-                  3D model file (SketchUp .stl / .obj / .dae, .glb)…
+                  3D model files (SketchUp .stl, .obj, .dae, .glb)…
                 </button>
               </div>
             </div>
           )}
         </span>
+        <ViewControls scene={sceneReady} storageKey="visualizer.view.v1" grid={show?.visualizer?.grid !== false} onGrid={(grid) => void setAtmo({ grid })} />
         <div className="seg">
           <button onClick={() => scene.current?.setMode("translate")} title="W">
             Move
@@ -481,7 +475,7 @@ export default function VisualizerApp() {
               onClose={() => setSelected([])}
             />
           ) : sc && show ? (
-            <SceneryInspector s={sc} onClose={() => setSelected([])} />
+            <SceneryInspector s={sc} part={one?.kind === "scenery" ? one.part : undefined} onClose={() => setSelected([])} />
           ) : fx && show ? (
             <FixtureInspector
               fixture={fx}
@@ -505,8 +499,28 @@ export default function VisualizerApp() {
                 onClick={listClick({ kind: "scenery", id: s.id })}
               >
                 <span className="viz-swatch" style={{ background: s.color }} />
-                <span className="grow">{s.name}</span>
+                <span className={`grow ${s.visible === false ? "muted" : ""}`}>{s.name}</span>
                 <small>{kindLabel(s.kind)}</small>
+                <button
+                  className={`icon ${s.visible === false ? "off" : ""}`}
+                  title={s.visible === false ? "Show" : "Hide"}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    void updateShow((d) => void (d.scenery.find((x) => x.id === s.id)!.visible = s.visible === false));
+                  }}
+                >
+                  {s.visible === false ? "◌" : "👁"}
+                </button>
+                <button
+                  className={`icon ${s.locked ? "on" : ""}`}
+                  title={s.locked ? "Unlock (can be dragged)" : "Lock (can't be dragged by accident)"}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    void updateShow((d) => void (d.scenery.find((x) => x.id === s.id)!.locked = !s.locked));
+                  }}
+                >
+                  {s.locked ? "🔒" : "🔓"}
+                </button>
               </li>
             ))}
             {show?.scenery.length === 0 && (
@@ -623,7 +637,7 @@ function Vec3({
   );
 }
 
-function SceneryInspector({ s, onClose }: { s: Scenery; onClose: () => void }) {
+function SceneryInspector({ s, part, onClose }: { s: Scenery; part?: number; onClose: () => void }) {
   const set = (patch: Partial<Scenery>) =>
     updateShow((d) => {
       const x = d.scenery.find((y) => y.id === s.id);
@@ -642,8 +656,8 @@ function SceneryInspector({ s, onClose }: { s: Scenery; onClose: () => void }) {
         </button>
       </header>
       <div className="row">
-        {s.kind === "model" ? (
-          <span className="grow muted">Imported 3D model</span>
+        {s.kind === "model" || s.kind === "default_stage" ? (
+          <span className="grow muted">{s.kind === "model" ? "Imported 3D model" : "Built-in stage floor, back wall and audience floor — hide or delete it when your venue model is in"}</span>
         ) : (
           <select
             value={s.kind}
@@ -663,11 +677,46 @@ function SceneryInspector({ s, onClose }: { s: Scenery; onClose: () => void }) {
         <input
           type="color"
           value={s.color.slice(0, 7)}
-          onChange={(e) => void set({ color: e.target.value })}
+          onChange={(e) => void set({ color: e.target.value, material: "custom" })}
           title="Surface colour"
         />
       </div>
-      {s.kind === "model" ? (
+      <div className="row">
+        <MaterialPick value={s.material} onChange={(material) => void set({ material })} />
+        <label className="inline">
+          <input type="checkbox" checked={s.visible !== false} onChange={(e) => void set({ visible: e.target.checked })} /> Show
+        </label>
+        <label className="inline" title="Locked items can't be dragged in the 3D view">
+          <input type="checkbox" checked={!!s.locked} onChange={(e) => void set({ locked: e.target.checked })} /> Lock
+        </label>
+      </div>
+      {s.kind === "model" && s.parts?.length ? (
+        <>
+          <div className="row">
+            <small className="grow muted viz-path" title={s.model_path}>
+              {s.model_path.split(/[\\/]/).pop()} · {s.model_unit === "in" ? "inches" : s.model_unit}
+              {s.model_z_up ? ", Z up" : ""}
+            </small>
+            <button
+              title="Re-import an updated export of this file; pieces that still match keep their names, colours and deletions"
+              onClick={async () => {
+                const p = await pickModelFile();
+                if (p) await replaceModelFile(s, p).catch((e) => pushLog("warn", String(e)));
+              }}
+            >
+              Replace file…
+            </button>
+          </div>
+          <Vec3
+            label="Scale — 1 = as drawn"
+            value={s.size}
+            step={0.1}
+            min={0.01}
+            onChange={(size) => void set({ size })}
+          />
+          <PartsPanel s={s} focus={part} />
+        </>
+      ) : s.kind === "model" ? (
         <>
           <label>Model file</label>
           <div className="row">
@@ -804,7 +853,9 @@ function SceneryInspector({ s, onClose }: { s: Scenery; onClose: () => void }) {
       </div>
       <small className="muted">
         {s.kind === "model"
-          ? "Imported models use one surface colour (Collada .dae and .glb keep their own). Light shows best on light colours."
+          ? s.parts?.length
+            ? "Click a piece in the 3D view or the list to pick it; Shift / ⌘ / Ctrl-click for several. Light shows best on light colours."
+            : "Imported models use one surface colour (Collada .dae and .glb keep their own). Light shows best on light colours."
           : s.kind === "screen"
             ? "Shows the Presenter's audience output live. Size it to match the real screen; Duplicate for more screens."
             : "Tip: drag it in the view (Move / Rotate). Colour matters: light shows best on light surfaces."}
