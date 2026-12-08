@@ -88,8 +88,10 @@ jobs:
           VERSION: ${{ steps.tauri.outputs.appVersion }}
         run: |
           set -euo pipefail
-          APP="$(find . -type d -path '*/target/*/bundle/macos/*.app' -not -path '*/node_modules/*' -prune | head -n 1)"
-          if [ -z "$APP" ]; then echo "Mac app not found"; exit 1; fi
+          # By exact name: the build cache can still hold an older bundle (e.g. "Production Suite.app"
+          # from before the rename), and picking that up broke the v0.28.0 installer.
+          APP="$(find . -type d -path '*/target/*/bundle/macos/Production Control.app' -not -path '*/node_modules/*' -prune | head -n 1)"
+          if [ -z "$APP" ]; then echo "Mac app 'Production Control.app' not found"; find . -type d -path '*/bundle/macos/*.app' -prune; exit 1; fi
           echo "Packaging $APP (v$VERSION)"
           rm -rf pkgroot && mkdir pkgroot
           ditto "$APP" "pkgroot/Production Control.app"
