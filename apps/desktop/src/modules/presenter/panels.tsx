@@ -5,14 +5,14 @@ import MidiTriggersTab from "./MidiTriggers";
 import LyricFollowPanel from "./LyricFollow";
 import MediaSearch from "./MediaSearch";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { confirmDialog, pickMediaFiles } from "../../shared/bridge";
+import { confirmDialog, mediaUrl, pickMediaFiles } from "../../shared/bridge";
 import { startDrag, useDropTarget, wasDragging } from "../../shared/drag";
 import { listVideoInputs, type VideoInput } from "../../shared/inputs";
 import { pushLog, send, updateShow, useEngine } from "../../shared/store";
 import type { ClearLayer, Macro, MediaItem, MediaKind, Prop, Show, SlideTrigger } from "../../shared/types";
 import { CountdownText, MediaFill, SlideRender, mediaById } from "./render";
 import MediaInspector from "./MediaInspector";
-import { useVideoThumbs } from "./mediaThumbs";
+import { STRIP_FRAMES, stripFor, useStripVersion, useVideoThumbs } from "./mediaThumbs";
 import type { SlideRef } from "./PresenterApp";
 
 export type Folder = { kind: "all" | "visual" | "audio" | "input" } | { kind: "playlist"; index: number };
@@ -232,6 +232,7 @@ export function MediaBin({ show, height, onResize, onClose }: { show: Show; heig
   const [inspect, setInspect] = useState<number | null>(null);
   const grid = useRef<HTMLDivElement>(null);
   useVideoThumbs(show);
+  useStripVersion(); // re-render as moving previews arrive
 
   const setFolder = (f: Folder) => {
     flushScroll();
@@ -503,11 +504,12 @@ export function MediaBin({ show, height, onResize, onClose }: { show: Show; heig
                 {shown.kind === "audio" ? (
                   <div className="media-fill pp-audio-thumb">♪</div>
                 ) : (
-                  // Plays only while pointed at — a second copy of the video that's on screen made the bin stall on macOS.
-                  shown.kind === "video" && !shown.thumb && videoOnScreen && !hovering ? (
-                    <div className="media-fill pp-audio-thumb">▶</div>
+                  // While a video is on screen, the preview shows the moving strip (a second player on the same
+                  // file made the bin stall on macOS) and plays for real only while pointed at.
+                  shown.kind === "video" && videoOnScreen && !hovering ? (
+                    <VideoStill m={shown} />
                   ) : (
-                    <MediaFill item={shown} play={shown.kind === "input" || (shown.kind === "video" && hovering)} />
+                    <MediaFill item={shown} play={shown.kind === "input" || shown.kind === "video"} />
                   )
                 )}
               </div>
@@ -549,25 +551,39 @@ export function MediaBin({ show, height, onResize, onClose }: { show: Show; heig
 }
 
 /** Bin thumbnail: still frame with its length; motion backgrounds play while you hover. */
+/** A video without a player: its moving strip, else its still, else a ▶ placeholder. */
+function VideoStill({ m }: { m: MediaItem }) {
+  const strip = stripFor(m.path);
+  if (strip)
+    return (
+      <div
+        className="media-fill media-strip"
+        style={{ backgroundImage: `url("${mediaUrl(strip)}")`, ["--frames" as string]: STRIP_FRAMES }}
+      />
+    );
+  if (m.thumb) return <img className="media-fill" src={m.thumb} alt="" draggable={false} />;
+  return <div className="media-fill pp-audio-thumb">▶</div>;
+}
+
+/** Bin tile: videos show a moving preview (a strip of frames, no video player) and play for real while pointed at. */
 function BinThumb({ m, quiet }: { m: MediaItem; quiet: boolean }) {
   const [hover, setHover] = useState(false);
   const [dur, setDur] = useState<number | null>(null);
   const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+  const strip = m.kind === "video" ? stripFor(m.path) : null;
   return (
     <div className="pp-media-thumb" onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
       {m.kind === "audio" ? (
         <div className="media-fill pp-audio-thumb">♪</div>
-      ) : m.kind === "video" && !m.thumb && quiet && !hover ? (
-        // No still yet and a video is on screen: no extra video player (its still is made once the screen is clear).
-        <div className="media-fill pp-audio-thumb">▶</div>
+      ) : m.kind === "video" && (strip || m.thumb || quiet) && !(hover && !quiet) ? (
+        <VideoStill m={m} />
       ) : (
-        // Tiles stay plain (the inspector's look shows in the preview and on screen); videos use their saved
-        // still, so the bin doesn't start a video player per tile.
+        // Tiles stay plain (the inspector's look shows in the preview and on screen).
         <MediaFill item={m} plain play={m.kind === "input" || (m.kind === "video" && hover)} onDuration={m.thumb ? undefined : setDur} />
       )}
       {m.kind === "video" && (
         <span className="pp-media-dur">
-          {dur && isFinite(dur) ? fmt(dur) : ""} <span title="Loops">⟲</span>
+          {dur && isFinite(dur) ? fmt(dur) : ""} <span title={m.settings?.end && m.settings.end !== "loop" ? "Plays once" : "Loops"}>{m.settings?.end && m.settings.end !== "loop" ? "→" : "⟲"}</span>
         </span>
       )}
     </div>

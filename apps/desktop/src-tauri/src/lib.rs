@@ -20,6 +20,7 @@ mod mixer_link;
 mod pco;
 mod settings;
 mod ccli_window;
+mod media_cache;
 mod song_watch;
 mod songs;
 mod state;
@@ -115,6 +116,8 @@ pub fn run() {
             songs::build_song,
             songs::open_ccli_site,
             ccli_window::open_ccli_window,
+            media_cache::media_strips,
+            media_cache::save_media_strip,
             songs::open_ccli_report,
             song_watch::song_watch_status,
             song_watch::song_watch_set,

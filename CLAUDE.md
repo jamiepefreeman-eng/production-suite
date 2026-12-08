@@ -405,6 +405,12 @@ dark rounded square (`npx tauri icon <1024px png>`); `public/brand/mark.png` is 
   `presenter/mediaThumbs.ts useVideoThumbs` (one at a time, crossOrigin canvas grab, "" = tried and failed, NEVER while a video is
   on screen); tiles/slide thumbnails use it (`MediaFill` play=false → `<img>`); without a still and with a video on screen tiles show
   a ▶ placeholder; the preview column plays a video only while pointed at. VERIFY on the Mac that the bin now opens.
+  v0.27.1 (owner: bin opened, but videos must be visible without hovering): moving previews = a STRIP of 6 frames (160×90 each, one
+  JPEG) per video, kept in app data `media-previews/` (src-tauri `media_cache.rs`: `media_strips(paths)` → existing, `save_media_strip
+  (path, jpeg bytes)`; name = hash of path + size + mtime, tested) — NOT in the show file (sent whole on every edit). `mediaThumbs.ts`
+  makes strip + still in one pass (never while a video is on screen), `stripFor` / `useStripVersion`; tiles + preview show
+  `VideoStill` (`.media-strip`: CSS `steps(6)` over a 600%-wide background, no JS, no player). The preview column plays the video
+  itself whenever no video is on screen; while one is, it shows the strip and plays only while pointed at.
 * `MediaItem.settings: MediaSettings` (suite-core, serde default; TS mirror + `shared/mediaLook.ts` DEFAULT / `mediaFilter` /
   `mediaFlip` / `plainLook`): brightness, contrast, saturation, hue, blur (% height), sepia, invert, tint + amount (mix-blend color),
   vignette, scale fill|fit|stretch, flips; transition cut|dissolve|dip|zoom + ms; end loop|hold|clear|next_slide, start_s/end_s,

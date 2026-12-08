@@ -34,6 +34,9 @@ export const api = {
   openCcliSite: (url: string) => call<void>("open_ccli_site", { url }),
   /** SongSelect / CCLI in a window inside the app; its downloads are imported straight away. */
   openCcliWindow: (url: string) => call<void>("open_ccli_window", { url }),
+  /** Moving previews of bin videos (strips of frames in the app's data folder): video path → strip file. */
+  mediaStrips: (paths: string[]) => call<Record<string, string>>("media_strips", { paths }),
+  saveMediaStrip: (path: string, jpeg: number[]) => call<string>("save_media_strip", { path, jpeg }),
   /** Write the printable report and open it in the browser. */
   openCcliReport: (html: string) => call<string>("open_ccli_report", { html }),
   songWatchStatus: () => call<T.SongWatchStatus>("song_watch_status"),
