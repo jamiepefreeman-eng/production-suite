@@ -1,4 +1,4 @@
-/* Production Suite — dark "production software" theme.
+/* Production Control — dark "production software" theme.
    Layout notes: the shell is topbar / module / status line. Presenter, Lighting and
    Audio fill the module area and scroll inside their own panes. WKWebView on older
    macOS is a target: no vertical writing-mode sliders, no :has(). */
@@ -103,10 +103,17 @@ td input { width: 100%; }
 /* ── Shell */
 .shell { display: grid; grid-template-rows: 48px 1fr 24px; height: 100vh; }
 .topbar { display: flex; align-items: center; gap: 14px; padding: 0 12px; background: #0b0c0e; border-bottom: 1px solid var(--line); min-width: 0; }
-.brand { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 220px; }
-.logo { height: 26px; width: auto; display: block; flex: none; }
+.brand { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 330px; }
+.logo { height: 28px; width: auto; display: block; flex: none; border-radius: 6px; }
+.app-name { display: flex; flex-direction: column; line-height: 1.1; flex: none; }
+.app-name b { font-size: 13px; letter-spacing: 0.01em; }
+.app-name small { font-size: 10px; color: var(--muted); }
 .splash { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
-.splash img { width: min(440px, 70%); height: auto; }
+.splash-icon { width: 120px; height: 120px; }
+.splash-name { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.splash-name b { font-size: 26px; letter-spacing: 0.01em; }
+.splash-name small { color: var(--muted); font-size: 13px; }
+.about-tagline { margin: -6px 0 8px; }
 .show-name { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .module-tabs { display: flex; gap: 2px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 2px; }
 .module-tab { display: flex; border-radius: 6px; }

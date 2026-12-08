@@ -89,7 +89,7 @@ pub async fn open_module_window(app: AppHandle, module: String) -> Result<(), St
         return w.set_focus().map_err(|e| e.to_string());
     }
     WebviewWindowBuilder::new(&app, &label, WebviewUrl::App(format!("index.html#module={module}").into()))
-        .title(format!("Production Suite — {module}"))
+        .title(format!("Production Control — {module}"))
         .inner_size(1280.0, 800.0)
         .build()
         .map(|_| ())

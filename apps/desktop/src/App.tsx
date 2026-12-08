@@ -70,7 +70,11 @@ export default function App() {
     <div className="shell">
       <header className="topbar">
         <div className="brand">
-          <img className="logo" src="/brand/mark.png" alt="Freeman Creative" title="Production Suite · Freeman Creative" draggable={false} />
+          <img className="logo" src="/brand/app-icon.png" alt="" draggable={false} />
+          <span className="app-name" title="Production Control — created by Freeman Creative">
+            <b>Production Control</b>
+            <small>created by Freeman Creative</small>
+          </span>
           <span className="show-name" title="Show">{eng.show?.name ?? "—"}</span>
         </div>
 
@@ -132,8 +136,12 @@ export default function App() {
           <Active />
         ) : (
           <div className="splash">
-            <img src="/brand/freeman-creative.png" alt="Freeman Creative — Finding wonder · Revealing Jesus" draggable={false} />
-            <span className="muted">Production Suite · loading the show…</span>
+            <img className="splash-icon" src="/brand/app-icon.png" alt="" draggable={false} />
+            <div className="splash-name">
+              <b>Production Control</b>
+              <small>created by Freeman Creative</small>
+            </div>
+            <span className="muted">loading the show…</span>
           </div>
         )}
       </main>

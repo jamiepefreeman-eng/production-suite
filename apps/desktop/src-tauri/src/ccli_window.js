@@ -56,7 +56,7 @@
     } catch (e) {}
   }
   function deliver(text, name) {
-    toast("♫ Sent to Production Suite — it's in your Library's Inbox");
+    toast("♫ Sent to Production Control — it's in your Library's Inbox");
     location.assign(BRIDGE + "?name=" + encodeURIComponent(name || "song.txt") + "&text=" + encodeURIComponent(text));
   }
   // Song text → the app. Anything else (a chord chart PDF…) is shown in this window instead.
@@ -150,7 +150,7 @@
         var bk = document.createElement("button");
         bk.id = "__ps_back";
         bk.textContent = "◀ Back";
-        bk.title = "Back (Production Suite)";
+        bk.title = "Back (Production Control)";
         bk.style.cssText =
           "position:fixed;left:12px;bottom:12px;z-index:2147483646;padding:6px 10px;border-radius:6px;border:1px solid #9ca3af;" +
           "background:rgba(255,255,255,.92);color:#111;font:13px -apple-system,Segoe UI,sans-serif;cursor:pointer;opacity:.85";

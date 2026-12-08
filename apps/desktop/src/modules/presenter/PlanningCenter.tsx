@@ -213,7 +213,7 @@ export default function PlanningCenterImport({ show, onClose, onDone }: { show: 
                 Sign in at <b>api.planningcenteronline.com/oauth/applications</b> with your Planning Center account.
               </li>
               <li>
-                Under <b>Personal Access Tokens</b>, press <b>New Personal Access Token</b>, give it a name (e.g. “Production Suite”) and allow <b>Services</b>.
+                Under <b>Personal Access Tokens</b>, press <b>New Personal Access Token</b>, give it a name (e.g. “Production Control”) and allow <b>Services</b>.
               </li>
               <li>Copy the Application ID and Secret here.</li>
             </ol>

@@ -310,7 +310,7 @@ function OutputEditor({
                 <small className="muted">100 is normal. The highest priority source wins at the node.</small>
               </div>
               <label>Source name</label>
-              <input value={o.source_name} placeholder="Production Suite" maxLength={63} onChange={(e) => set({ source_name: e.target.value })} />
+              <input value={o.source_name} placeholder="Production Control" maxLength={63} onChange={(e) => set({ source_name: e.target.value })} />
               <label>Sync universe</label>
               <div className="row">
                 <input type="number" min={0} max={63999} value={o.sync_universe} onChange={(e) => set({ sync_universe: num(e.target.value, 0, 63999) })} />

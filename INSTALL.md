@@ -1,4 +1,4 @@
-# Installing Production Suite
+# Installing Production Control
 
 Download the newest installer from the project's **GitHub → Releases** page,
 under "Assets". You don't need any other software.
@@ -9,20 +9,25 @@ under "Assets". You don't need any other software.
    with Apple yet (see the note at the bottom). Click **Done**, then:
    * Open **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** next to the installer.
    * Enter your password if asked.
-3. Click **Continue** and **Install**. Production Suite goes straight into **Applications**
+3. Click **Continue** and **Install**. Production Control goes straight into **Applications**
    and opens normally from there (Launchpad, Spotlight or the Applications folder).
 
 **Video inputs (capture cards / cameras):** the first time you add one, macOS asks
-“Production Suite would like to access the camera” — click **Allow**. If you clicked
+“Production Control would like to access the camera” — click **Allow**. If you clicked
 Don't Allow, turn it on in **System Settings → Privacy & Security → Camera**.
 
 ## Windows 10 / 11
 1. Download the file ending in **-setup.exe** and run it.
 2. If a blue "Windows protected your PC" box appears, click **More info → Run anyway**.
-3. Click through the installer. Production Suite appears in the Start menu.
+3. Click through the installer. Production Control appears in the Start menu.
 
 ## Updating
 Download the newer installer and install it over the old one. Your show files are kept.
+
+**The app used to be called "Production Suite"** (up to v0.27). From v0.28 it installs as
+**Production Control**, next to the old one. Your settings, speech models and CCLI log carry over.
+Then remove the old copy: on a Mac drag **Production Suite** from Applications to the Trash; on
+Windows open **Settings → Apps**, find **Production Suite** and choose **Uninstall**.
 
 ---
 **About those warnings:** they appear because the app isn't code-signed yet.

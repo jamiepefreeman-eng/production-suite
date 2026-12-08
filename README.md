@@ -1,4 +1,6 @@
-# Production Suite
+# Production Control
+
+*created by Freeman Creative*
 
 One desktop app (macOS + Windows) made of four modules that share one show engine:
 

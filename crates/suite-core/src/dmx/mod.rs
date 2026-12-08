@@ -88,7 +88,7 @@ pub enum DmxOutputConfig {
         sacn_universe: u16,
         priority: u8,
         unicast_ip: Option<String>,
-        /// Shown on other consoles / nodes ("" = "Production Suite").
+        /// Shown on other consoles / nodes ("" = "Production Control").
         #[cfg_attr(feature = "serde", serde(default))]
         source_name: String,
         /// E1.31 synchronisation universe (0 = off).

@@ -150,7 +150,7 @@ pub fn run() {
             windows::open_module_window,
         ])
         .build(tauri::generate_context!())
-        .expect("error while building Production Suite")
+        .expect("error while building Production Control")
         .run(|app, event| {
             // Closing the app: tell sACN receivers we've stopped, so another console takes over at once.
             if let tauri::RunEvent::Exit = event {

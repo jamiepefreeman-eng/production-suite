@@ -137,7 +137,7 @@ impl SourceTable {
     pub fn ingest_artnet(&mut self, port_address: u16, data: &[u8], from_ip: &str, own: bool, now: Instant) -> Ingest {
         let key = (Protocol::ArtNet, port_address, from_ip.to_string());
         let s = self.touch(key, now, || Source {
-            name: if own { "Production Suite".into() } else { format!("Art-Net {from_ip}") },
+            name: if own { "Production Control".into() } else { format!("Art-Net {from_ip}") },
             ip: from_ip.to_string(),
             priority: ARTNET_PRIORITY,
             last_seen: now,

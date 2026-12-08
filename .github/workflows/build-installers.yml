@@ -5,7 +5,7 @@
 # changes), or by hand: GitHub > Actions > "Build installers" > "Run workflow".
 # The Release is named after the version in tauri.conf.json; rebuilding the same
 # version replaces its installers with the newest build.
-# Takes about 15-25 minutes. Results: GitHub > Releases > "Production Suite v<version>".
+# Takes about 15-25 minutes. Results: GitHub > Releases > "Production Control v<version>".
 
 name: Build installers
 
@@ -69,7 +69,7 @@ jobs:
         with:
           projectPath: apps/desktop
           tagName: v__VERSION__
-          releaseName: Production Suite v__VERSION__
+          releaseName: Production Control v__VERSION__
           releaseBody: |
             Download the installer for your computer below (under "Assets"):
             * Mac: the file ending in **-mac.pkg** (Apple Silicon and Intel). Ignore the .app.tar.gz.
@@ -92,7 +92,7 @@ jobs:
           if [ -z "$APP" ]; then echo "Mac app not found"; exit 1; fi
           echo "Packaging $APP (v$VERSION)"
           rm -rf pkgroot && mkdir pkgroot
-          ditto "$APP" "pkgroot/Production Suite.app"
+          ditto "$APP" "pkgroot/Production Control.app"
           # Always install into /Applications, even if another copy of the app exists elsewhere
           # (macOS would otherwise "relocate" the install onto that other copy).
           pkgbuild --analyze --root pkgroot component.plist
@@ -101,6 +101,6 @@ jobs:
             --identifier app.productionsuite.desktop.pkg --version "$VERSION" \
             --install-location /Applications component.pkg
           productbuild --synthesize --package component.pkg distribution.xml
-          sed -i '' 's#<installer-gui-script minSpecVersion="[0-9]*">#&<title>Production Suite</title>#' distribution.xml
-          productbuild --distribution distribution.xml --package-path . "Production-Suite-$VERSION-mac.pkg"
-          gh release upload "v$VERSION" "Production-Suite-$VERSION-mac.pkg" --clobber
+          sed -i '' 's#<installer-gui-script minSpecVersion="[0-9]*">#&<title>Production Control</title>#' distribution.xml
+          productbuild --distribution distribution.xml --package-path . "Production-Control-$VERSION-mac.pkg"
+          gh release upload "v$VERSION" "Production-Control-$VERSION-mac.pkg" --clobber

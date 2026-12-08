@@ -28,7 +28,7 @@ type Request = (Option<Vec<String>>, Sender<MidiStatus>);
 static WORKER: Mutex<Option<Sender<Request>>> = Mutex::new(None);
 
 fn port_names() -> Vec<String> {
-    match midir::MidiInput::new("Production Suite") {
+    match midir::MidiInput::new("Production Control") {
         Ok(m) => m.ports().iter().filter_map(|p| m.port_name(p).ok()).collect(),
         Err(_) => vec![],
     }
@@ -51,7 +51,7 @@ fn worker(state: Arc<AppState>) -> Sender<Request> {
                 }
             }
             for name in names {
-                let input = match midir::MidiInput::new("Production Suite") {
+                let input = match midir::MidiInput::new("Production Control") {
                     Ok(i) => i,
                     Err(e) => {
                         st.errors.push(e.to_string());

@@ -434,7 +434,8 @@ function About() {
   return (
     <div className="settings-about">
       <img src="/brand/freeman-creative.png" alt="Freeman Creative" />
-      <h2>Production Suite {version && <small className="muted">v{version}</small>}</h2>
+      <h2>Production Control {version && <small className="muted">v{version}</small>}</h2>
+      <p className="muted about-tagline">created by Freeman Creative</p>
       <p className="muted">Presenter · Lighting · Audio · Visualizer — one engine.</p>
       <p className="muted">
         Fixture library from the Open Fixture Library (MIT) and QLC+ (Apache 2.0). Speech recognition by whisper.cpp (MIT).

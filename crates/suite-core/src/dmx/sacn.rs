@@ -26,7 +26,7 @@ pub const OPT_PREVIEW: u8 = 0x80;
 pub const OPT_TERMINATED: u8 = 0x40;
 /// E1.31: a source is gone when nothing has arrived for this long.
 pub const SOURCE_TIMEOUT_MS: u64 = 2500;
-pub const DEFAULT_SOURCE_NAME: &str = "Production Suite";
+pub const DEFAULT_SOURCE_NAME: &str = "Production Control";
 
 pub type Cid = [u8; 16];
 

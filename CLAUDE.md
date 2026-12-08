@@ -1,4 +1,4 @@
-# CLAUDE.md — Production Suite
+# CLAUDE.md — Production Control (repo: production-suite)
 
 Church/event production app: Presenter (ProPresenter-style), Lighting (Lightkey-style, with an AI scene
 builder), Audio (device discovery + mixer control) and a 3D Visualizer — four modules, one engine.
@@ -180,9 +180,15 @@ Signing needs the owner's Apple Developer account / Windows certificate as repo 
 
 ## Branding
 
-Freeman Creative (owner's ministry/brand). App icons in `src-tauri/icons/` are generated from the CF mark on a
-dark rounded square (`npx tauri icon <1024px png>`); `public/brand/mark.png` is the top-left badge and
-`public/brand/freeman-creative.png` the horizontal logo on the loading screen (white text: dark backgrounds only).
+The app is **Production Control**, "created by Freeman Creative" (owner's ministry/brand) — renamed from "Production Suite"
+in v0.28.0 (`productName`, window titles, Mac .pkg `Production-Control-<v>-mac.pkg` / "Production Control.app", sACN source
+name, MIDI client name). The bundle `identifier` stays `app.productionsuite.desktop` ON PURPOSE: the app data folder (settings,
+speech models, CCLI log, SongSelect downloads, media previews) follows it. The repo and crate names stay too.
+Icons (owner's design, Dec 2026: orange rounded square, three black circles — video / sound wave / light): `src-tauri/icons/
+icon.icns` and `icon.ico` are the owner's files as given; the PNGs come from `npx tauri icon` on the full-bleed SVG rendered at
+1024 px. `public/brand/app-icon.png` (256 px) = top-bar badge, loading screen and favicon, with "Production Control / created by
+Freeman Creative" beside / under it (App.tsx `.app-name`, `.splash-name`, Settings › About). `public/brand/mark.png` (CF mark)
+and `freeman-creative.png` are no longer shown but kept.
 
 ## Hardware / protocol facts used
 
