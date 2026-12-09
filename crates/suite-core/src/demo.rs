@@ -244,9 +244,9 @@ pub fn demo_show() -> Show {
         st.tilt = Some(v.tilt);
     }
     let cues = vec![
-        Cue { id: 1, name: "Walk-in".into(), look: look(&[(&curtains, 0.6, blue), (&sides, 0.5, blue), (&fronts, 0.4, warm)]), fade_ms: 3000, source_text: None, bpm: None, effects: vec![], match_background: None },
-        Cue { id: 2, name: "Worship — Full".into(), look: worship, fade_ms: 2000, source_text: None, bpm: None, effects: vec![], match_background: None },
-        Cue { id: 3, name: "Sermon".into(), look: look(&[(&fronts, 0.9, warm), (&curtains, 0.2, blue), (&sides, 0.2, blue)]), fade_ms: 4000, source_text: None, bpm: None, effects: vec![], match_background: None },
+        Cue { id: 1, name: "Walk-in".into(), look: look(&[(&curtains, 0.6, blue), (&sides, 0.5, blue), (&fronts, 0.4, warm)]), fade_ms: 3000, source_text: None, bpm: None, effects: vec![], match_background: None, group: String::new() },
+        Cue { id: 2, name: "Worship — Full".into(), look: worship, fade_ms: 2000, source_text: None, bpm: None, effects: vec![], match_background: None, group: String::new() },
+        Cue { id: 3, name: "Sermon".into(), look: look(&[(&fronts, 0.9, warm), (&curtains, 0.2, blue), (&sides, 0.2, blue)]), fade_ms: 4000, source_text: None, bpm: None, effects: vec![], match_background: None, group: String::new() },
     ];
 
     // Presenter content (public-domain text only).
@@ -468,6 +468,7 @@ pub fn demo_show() -> Show {
         ccli: Default::default(),
         midi_triggers: vec![],
         cue_list: vec![],
+        cue_groups: vec![],
         screens: crate::show::ScreenOutput::defaults(),
         tempo: Default::default(),
         stage_layouts: vec![],

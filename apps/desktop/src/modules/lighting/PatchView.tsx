@@ -2,6 +2,7 @@
 // universe on the right. Drag a fixture mode from the library onto the grid to
 // add it; drag a fixture block to re-address it. Overlaps show red-hatched.
 
+import ListInput from "../../shared/ListInput";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { confirmDialog } from "../../shared/bridge";
 import {
@@ -20,6 +21,21 @@ type ProfileDrag = { profile: FixtureProfile; count: number };
 type FixtureDrag = { id: number; grab: number };
 
 /** Add `count` fixtures of a profile starting at `address` (packed one after another). */
+/** First address in `universe` with `n` free channels in a row (null = no room). */
+function nextFreeAddress(show: Show, universe: number, n: number): number | null {
+  const used = new Set<number>();
+  for (const f of show.fixtures.filter((x) => x.universe === universe)) {
+    const fp = show.profiles.find((p) => p.id === f.profile_id)?.channels.length ?? 1;
+    for (let c = 0; c < fp; c++) used.add(f.address + c);
+  }
+  for (let a = 1; a + n - 1 <= 512; a++) {
+    let ok = true;
+    for (let c = 0; c < n; c++) if (used.has(a + c)) ok = false;
+    if (ok) return a;
+  }
+  return null;
+}
+
 async function addFixtures(
   profile: FixtureProfile,
   universe: number,
@@ -75,6 +91,7 @@ export default function PatchView({ show }: { show: Show }) {
   const [selected, setSelected] = useState<number | null>(null);
   const [importing, setImporting] = useState(false);
   const [tool, setTool] = useState<{ kind: "edit" | "find"; profile: string } | null>(null);
+  const [building, setBuilding] = useState(false);
   const toolProfile = tool ? show.profiles.find((p) => p.id === tool.profile) : undefined;
   const needs = show.profiles.filter((p) => p.needs_profile && show.fixtures.some((f) => f.profile_id === p.id));
 
@@ -140,6 +157,9 @@ export default function PatchView({ show }: { show: Show }) {
             +
           </button>
           <span className="grow" />
+          <button className="pv-import" onClick={() => setBuilding(true)} title="Make a fixture type that isn't in the library (channels, colour wheel, gobos…)">
+            ＋ New fixture…
+          </button>
           <button className="pv-import" onClick={() => setImporting(true)} title="Import a patch from Lightkey or a spreadsheet (CSV / TSV)">
             ⇪ Import…
           </button>
@@ -194,6 +214,17 @@ export default function PatchView({ show }: { show: Show }) {
       </section>
       {importing && <PatchImport show={show} onClose={() => setImporting(false)} />}
       {tool?.kind === "edit" && toolProfile && <ProfileEditor show={show} profile={toolProfile} onClose={() => setTool(null)} />}
+      {building && (
+        <ProfileEditor
+          show={show}
+          onClose={() => setBuilding(false)}
+          onPatch={(profile, count) => {
+            const at = nextFreeAddress(show, universe, profile.channels.length * count);
+            if (at == null) pushLog("warn", `No room for ${count} × ${profile.channels.length} channels in universe ${universe} — drag it from “★ In this show” instead`);
+            else void addFixtures(profile, universe, at, count);
+          }}
+        />
+      )}
       {tool?.kind === "find" && toolProfile && <FindProfile show={show} profile={toolProfile} onClose={() => setTool(null)} />}
     </div>
   );
@@ -558,18 +589,11 @@ function GroupsEditor({ show }: { show: Show }) {
         <div key={gi} className="row">
           <strong className="group-name">{g.name}</strong>
           <small className="muted">{g.fixtures.length}</small>
-          <input
+          <ListInput
             className="grow"
-            value={g.aliases.join(", ")}
+            value={g.aliases}
             placeholder="aliases, comma separated"
-            onChange={(e) =>
-              updateShow((d) => {
-                d.groups[gi].aliases = e.target.value
-                  .split(",")
-                  .map((s) => s.trim())
-                  .filter(Boolean);
-              })
-            }
+            onChange={(list) => void updateShow((d) => void (d.groups[gi].aliases = list))}
           />
           <button
             className="icon"
@@ -647,21 +671,7 @@ function LibraryBrowser({ show, universe }: { show: Show; universe: number }) {
     return all.slice(0, 300);
   }, [lib, q, man]);
 
-  // Next free address in the current universe (for click-to-add).
-  const nextFree = (n: number) => {
-    const used = new Set<number>();
-    for (const f of show.fixtures.filter((x) => x.universe === universe)) {
-      const fp =
-        show.profiles.find((p) => p.id === f.profile_id)?.channels.length ?? 1;
-      for (let c = 0; c < fp; c++) used.add(f.address + c);
-    }
-    for (let a = 1; a + n - 1 <= 512; a++) {
-      let ok = true;
-      for (let c = 0; c < n; c++) if (used.has(a + c)) ok = false;
-      if (ok) return a;
-    }
-    return null;
-  };
+  const nextFree = (n: number) => nextFreeAddress(show, universe, n);
 
   const modeRow = (profile: FixtureProfile, key: string) => (
     <div

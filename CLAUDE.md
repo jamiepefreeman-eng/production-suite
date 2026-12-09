@@ -493,6 +493,38 @@ and `freeman-creative.png` are no longer shown but kept.
   latency, level, sung_word, confidence, advance, jump, went), `tick_advance`. Saved to app data "Lyric Follow recordings/
   Rehearsal <UTC stamp>/audio.wav + log.jsonl" (also on stop). Replay a log through `LyricFollower` to tune without a singer.
 
+## Lighting programming, cues + fixture builder (v0.32.0)
+
+* Owner asked: build fixtures with all options, Lightkey-like programming, aliases (only one could be typed), Shift-select
+  highlighting text, edit recorded cues, drag cues into the cue list, group cues.
+* `FixtureState.params: BTreeMap<String, f32>` (serde default, skipped when empty): any other channel 0..1 of its DMX range, keyed by
+  `Attr::key()` ("zoom", "strobe", "white", "color_wheel"…) or "ch<N>" (0-based channel) for unnamed ones; `render_look` writes them
+  LAST (they override the automatic RGB→W mix); fades work because the engine lerps DMX frames. `Attr::ALL` / `key` / `from_key`.
+  `FixtureState::release(names)` ("intensity", "color", "gobo", "pan", "tilt", "position", a params key, "*").
+* Engine commands: `LoadCue {cue}` (programmer = cue look), `UpdateCue {cue, mode: CueUpdate merge|replace}` (stores the programmer,
+  clears it, refreshes playback if that cue is active; empty merge warns), `ReleaseFixtureParams {fixtures, params}`,
+  `RecordCue {.., group}`, `RecordPosition {name, aliases}`. Tests: `edit_a_recorded_cue_merge_or_replace`,
+  `release_takes_single_attributes_out_of_the_programmer`, render `extra_channels_by_attribute_or_number_override_the_mix`.
+* `Cue.group: String` + `Show.cue_groups: Vec<CueGroup {name, color, collapsed}>` (UI only; `cueGroups()` adds names cues use).
+* UI `lighting/Inspector.tsx`: sections Intensity / Colour (picker, swatches, white/amber/UV/lime/colour-temp sliders, colour-wheel slot
+  buttons) / Position (XY pad, pan + tilt in degrees with ±0.1° fine, Centre, presets) / Beam (gobo buttons, shutter, strobe, zoom, focus,
+  iris, frost, prism, gobo rotation, speed, effect, control) / Other channels (when all selected share a profile); ⟲ releases a section
+  or one slider; selection tools ◀ ▶ (step through the selection one light at a time), Odd, Even, Invert; fixture list marks
+  programmed lights (`.prog`). Colours helpers in `lighting/color.ts`.
+* UI `lighting/Cues.tsx` (cue strip): groups as blocks (fold, double-click rename, colour, delete keeps cues), Record into a group,
+  tiles drag (`startDrag` kind "cue") onto a tile (before it), a group (end), "+ Group" (new group) or the cue list; ✎ / double-click =
+  `CueEditor` modal (name, fade, group, tempo, lights with remove ×, Edit lights → banner "Editing … ✓ Save cue (replace) / Cancel",
+  Add programmer (merge), Duplicate, Delete). "☰ Cue list" docks `CueList` as a 4th column in Program (`lk-cuelist` in localStorage).
+  `CueList.tsx`: steps are drop targets (`StepRow`/`useStepDrop`): a cue on a step's top 30 % = new step before it, elsewhere = add the
+  scene to that step; steps drag (kind "cl-entry") to reorder; end zone = new step at the end.
+* `shared/ListInput.tsx`: comma-list input that keeps the typed text while focused (re-joining swallowed the comma) — groups (Program +
+  Patch) and positions; Store position takes other names too. `.lighting { user-select: none }` (inputs still select).
+* Fixture builder = `ProfileTools.tsx ProfileEditor` without a profile (Patch › "＋ New fixture…"): templates (Dimmer, RGB, RGBW, RGBA,
+  Dimmer+RGB+strobe, RGBWA+UV, moving head spot / wash) or copy a show fixture, manufacturer/model/mode/type/beam, pan/tilt range, channel
+  list (attr, label, default, ↑ ↓ insert remove), colour-wheel slots (name, DMX, colour), gobo DMX values, "still to check" flag, warnings,
+  Build & patch N at the next free address (`nextFreeAddress`). Editing an existing type adds "Save as new mode". Id
+  `custom-<man>-<model>-<mode>`; a "14ch"-style mode follows the real channel count.
+
 ## Must verify on real gear (tell the owner before relying on it)
 
 - [x] COB Cannon Wash 4ch (= R G B A, Open Fixture Library) and Intimidator Spot LED 250 Advanced 13ch (QLC+ library)
@@ -569,6 +601,8 @@ and `freeman-creative.png` are no longer shown but kept.
       real band (≈ 4 words + 2 listens) and that look-alike sections (Chorus vs Chorus 2 with small changes) don't jump wrongly.
 - [ ] Media (v0.27.0): the bin opens with a video on screen on the Mac; video sound (`volume` > 0) autoplays unmuted in WKWebView
       (else it plays silently); transitions/fades look smooth on the outputs; Visualizer effects need WebKit 18 (macOS 15)
+- [ ] Lighting v0.32.0 (Chromium + unit tests only): per-channel sliders on the real Intimidator Spots (shutter/strobe ranges differ per
+      fixture — sliders send raw DMX, no named ranges yet); hand-built fixtures on real gear; cue-list drag in WKWebView / WebView2
 - [ ] Lyric Follow v0.31.0 (unit tests only): does it still change early / double-change / hunt with one singer + guitar on the
       owner's M5? Ask for a rehearsal recording (zip of the "Rehearsal …" folder) and replay its log.jsonl
 - [ ] Stage layouts (v0.29.0): text sizes / shrink-to-fit on the real stage monitor; Lyric Follow tuning with a real band (does it

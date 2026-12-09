@@ -81,6 +81,16 @@ pub fn render_look(show: &Show, look: &Look) -> DmxFrame {
         if let Some(tilt) = st.tilt {
             put16(&mut frame, u, base, p, Attr::Tilt, Attr::TiltFine, tilt);
         }
+        // Extras last, so they win over the automatic colour mix.
+        for (k, v) in &st.params {
+            if let Some(i) = k.strip_prefix("ch").and_then(|n| n.parse::<u16>().ok()) {
+                if (i as usize) < p.channels.len() {
+                    frame.set(u, base + i, to_byte(*v));
+                }
+            } else if let Some(a) = Attr::from_key(k) {
+                put(&mut frame, u, base, p, a, to_byte(*v));
+            }
+        }
     }
     frame
 }
@@ -249,5 +259,42 @@ mod cmy_tests {
         assert_eq!([frame.get(1, 10), frame.get(1, 11), frame.get(1, 12), frame.get(1, 13)], [255, 0, 255, 255]);
         let v = &decode_visuals(&show, &frame)[0];
         assert_eq!((v.color.r, v.color.g, v.color.b), (1.0, 0.0, 0.0));
+    }
+
+    #[test]
+    fn extra_channels_by_attribute_or_number_override_the_mix() {
+        use crate::lighting::{ChannelDef, Fixture, FixtureKind, FixtureState};
+        let ch = |attr: Attr| ChannelDef { attr, name: String::new(), default: 0 };
+        let profile = FixtureProfile {
+            id: "p".into(),
+            manufacturer: "M".into(),
+            model: "Wash".into(),
+            mode: "7ch".into(),
+            kind: FixtureKind::Wash,
+            channels: vec![ch(Attr::Dimmer), ch(Attr::Red), ch(Attr::Green), ch(Attr::Blue), ch(Attr::White), ch(Attr::Zoom), ch(Attr::Other)],
+            gobo_slots: vec![],
+            color_wheel: vec![],
+            pan_range: 0.0,
+            tilt_range: 0.0,
+            beam_angle: 20.0,
+            needs_verification: false,
+            needs_profile: false,
+        };
+        let mut show = Show::default();
+        show.profiles.push(profile);
+        show.fixtures.push(Fixture { id: 1, name: "W".into(), profile_id: "p".into(), universe: 1, address: 10, position: [0.0; 3], rotation: [0.0; 3] });
+        let mut st = FixtureState { intensity: Some(1.0), color: Some(Rgb::new(1.0, 1.0, 1.0)), ..Default::default() };
+        st.params.insert("zoom".into(), 1.0);
+        st.params.insert("white".into(), 0.0); // white off although the colour is white
+        st.params.insert("ch6".into(), 0.5);
+        st.params.insert("ch99".into(), 1.0); // past the footprint: ignored
+        st.params.insert("prism".into(), 1.0); // the fixture has none: ignored
+        let mut look = Look::default();
+        look.fixtures.insert(1, st);
+        let f = render_look(&show, &look);
+        assert_eq!(f.get(1, 10 + 5), 255, "zoom");
+        assert_eq!(f.get(1, 10 + 4), 0, "white overridden");
+        assert_eq!(f.get(1, 10 + 6), 128, "channel 7 by number");
+        assert_eq!(f.get(1, 10 + 7), 0, "nothing written past the fixture");
     }
 }

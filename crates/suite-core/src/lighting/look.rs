@@ -15,6 +15,11 @@ pub struct FixtureState {
     /// 0..1 normalised
     pub pan: Option<f32>,
     pub tilt: Option<f32>,
+    /// Any other channel, 0..1 of its DMX range (Lightkey-style beam / colour extras): keyed by attribute
+    /// ("zoom", "strobe", "white", "color_wheel" …) or by channel number "ch7" (0-based) for unnamed ones.
+    /// Set after the colour mix, so "white" / "amber" here override the automatic mix.
+    #[cfg_attr(feature = "serde", serde(default, skip_serializing_if = "BTreeMap::is_empty"))]
+    pub params: BTreeMap<String, f32>,
 }
 
 impl FixtureState {
@@ -26,6 +31,33 @@ impl FixtureState {
             gobo: top.gobo.or(self.gobo),
             pan: top.pan.or(self.pan),
             tilt: top.tilt.or(self.tilt),
+            params: {
+                let mut p = self.params.clone();
+                p.extend(top.params.iter().map(|(k, v)| (k.clone(), *v)));
+                p
+            },
+        }
+    }
+
+    /// Take these out of the programmer ("intensity", "color", "gobo", "pan", "tilt", "position" = pan + tilt,
+    /// or a `params` key; "*" = everything).
+    pub fn release(&mut self, names: &[String]) {
+        for n in names {
+            match n.as_str() {
+                "*" => *self = FixtureState::default(),
+                "intensity" => self.intensity = None,
+                "color" => self.color = None,
+                "gobo" => self.gobo = None,
+                "pan" => self.pan = None,
+                "tilt" => self.tilt = None,
+                "position" => {
+                    self.pan = None;
+                    self.tilt = None;
+                }
+                k => {
+                    self.params.remove(k);
+                }
+            }
         }
     }
 
@@ -140,4 +172,30 @@ pub struct Cue {
     /// Firing the cue switches "match background" on or off.
     #[cfg_attr(feature = "serde", serde(default))]
     pub match_background: Option<super::matching::MatchAction>,
+    /// The cue group it's filed under ("" = none) — see `Show::cue_groups`.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub group: String,
+}
+
+/// A folder of cues on the Program page ("Walk-in", "Song 1"…).
+#[derive(Debug, Clone, PartialEq, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(default))]
+pub struct CueGroup {
+    pub name: String,
+    /// CSS colour of the group's header and tiles ("" = default).
+    pub color: String,
+    pub collapsed: bool,
+}
+
+/// How `UpdateCue` uses the programmer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
+pub enum CueUpdate {
+    /// Programmer values go on top of the cue (lights not touched keep their cue values).
+    #[default]
+    Merge,
+    /// The cue becomes exactly the programmer (lights not in the programmer leave the cue).
+    Replace,
 }

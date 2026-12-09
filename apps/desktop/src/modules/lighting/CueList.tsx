@@ -5,11 +5,34 @@
 
 import { useEffect, useRef, useState } from "react";
 import { confirmDialog } from "../../shared/bridge";
+import { startDrag, useDropTarget, wasDragging, type DragPayload, type Point } from "../../shared/drag";
 import { send, updateShow, useEngine } from "../../shared/store";
 import type { CueListEntry, Show } from "../../shared/types";
 import { effectSwatch } from "./Effects";
 
-export default function CueList({ show }: { show: Show }) {
+type Zone = "before" | "after" | "add";
+
+/** Drop a recorded cue (kind "cue") or another step (kind "cl-entry") on a step. */
+function useStepDrop(ref: React.RefObject<HTMLDivElement | null>, onDrop: (zone: Zone, p: DragPayload) => void) {
+  const [zone, setZone] = useState<Zone | null>(null);
+  const zoneAt = (pt: Point, p: DragPayload): Zone => {
+    const r = ref.current!.getBoundingClientRect();
+    const f = (pt.y - r.top) / r.height;
+    if (p.kind === "cl-entry") return f < 0.5 ? "before" : "after";
+    return f < 0.3 ? "before" : "add"; // a cue: top edge = new step here, the rest = add to this step
+  };
+  useDropTarget(ref, ["cue", "cl-entry"], {
+    onOver: (pt, p) => setZone(zoneAt(pt, p)),
+    onLeave: () => setZone(null),
+    onDrop: (pt, p) => {
+      setZone(null);
+      onDrop(zoneAt(pt, p), p);
+    },
+  });
+  return zone;
+}
+
+export default function CueList({ show, onClose }: { show: Show; onClose?: () => void }) {
   const { cueListEntry } = useEngine();
   const [editing, setEditing] = useState<number | null>(null);
   const [collapsed, setCollapsed] = useState(false);
@@ -51,6 +74,40 @@ export default function CueList({ show }: { show: Show }) {
     });
   const sceneName = (id: number) => show.cues.find((c) => c.id === id)?.name ?? `#${id} (deleted)`;
 
+  /** A cue or a step dropped at `index` (before it) / onto step `id` / at the end (index = length). */
+  const dropAt = (index: number, zone: Zone, p: DragPayload) =>
+    updateShow((d) => {
+      if (p.kind === "cue") {
+        const cue = d.cues.find((c) => c.id === (p.data as { cue: number }).cue);
+        if (!cue) return;
+        if (zone === "add" && d.cue_list[index]) {
+          const e = d.cue_list[index];
+          if (!e.scenes.includes(cue.id)) e.scenes.push(cue.id);
+          return;
+        }
+        const id = Math.max(0, ...d.cue_list.map((e) => e.id)) + 1;
+        const at = zone === "after" ? index + 1 : index;
+        d.cue_list.splice(at, 0, { id, name: cue.name, scenes: [cue.id], effects: [...cue.effects], fade_ms: cue.fade_ms, notes: "" });
+      } else {
+        const from = d.cue_list.findIndex((e) => e.id === (p.data as { entry: number }).entry);
+        if (from < 0) return;
+        let to = zone === "after" ? index + 1 : index;
+        const [e] = d.cue_list.splice(from, 1);
+        if (from < to) to--;
+        d.cue_list.splice(to, 0, e);
+      }
+    });
+  const endRef = useRef<HTMLDivElement>(null);
+  const [endOver, setEndOver] = useState(false);
+  useDropTarget(endRef, ["cue", "cl-entry"], {
+    onOver: () => setEndOver(true),
+    onLeave: () => setEndOver(false),
+    onDrop: (_, p) => {
+      setEndOver(false);
+      void dropAt(list.length, "before", p);
+    },
+  });
+
   if (collapsed)
     return (
       <div className="lk-cl collapsed">
@@ -63,9 +120,15 @@ export default function CueList({ show }: { show: Show }) {
   return (
     <div className="lk-cl">
       <div className="lk-cl-head">
-        <button className="icon" onClick={() => setCollapsed(true)} title="Hide the cue list">
-          ◂
-        </button>
+        {onClose ? (
+          <button className="icon" onClick={onClose} title="Close the cue list">
+            ✕
+          </button>
+        ) : (
+          <button className="icon" onClick={() => setCollapsed(true)} title="Hide the cue list">
+            ◂
+          </button>
+        )}
         <h3>Cue list</h3>
         <span className="grow" />
         <button className="icon" onClick={add} title="Add a cue at the end">
@@ -86,8 +149,16 @@ export default function CueList({ show }: { show: Show }) {
           const live = e.id === cueListEntry;
           const isNext = (pos < 0 && i === 0) || i === pos + 1;
           return (
-            <div key={e.id} ref={live ? liveRow : undefined} className={`lk-cl-row ${live ? "live" : ""} ${isNext ? "next" : ""}`}>
-              <div className="lk-cl-main" onClick={() => editing !== e.id && send({ type: "cue_list_jump", entry: e.id })} title="Click to go to this cue">
+            <StepRow key={e.id} liveRef={live ? liveRow : undefined} className={`lk-cl-row ${live ? "live" : ""} ${isNext ? "next" : ""}`} onDrop={(zone, p) => void dropAt(i, zone, p)}>
+              <div
+                className="lk-cl-main"
+                onPointerDown={(ev) => {
+                  if ((ev.target as HTMLElement).closest("button, input, textarea, select") || editing === e.id) return;
+                  startDrag(ev, { kind: "cl-entry", data: { entry: e.id }, label: e.name || `Cue ${i + 1}` });
+                }}
+                onClick={() => !wasDragging() && editing !== e.id && send({ type: "cue_list_jump", entry: e.id })}
+                title="Click to go to this cue · drag to reorder · drop recorded cues here to add them"
+              >
                 <span className="lk-cl-num">{i + 1}</span>
                 <span className="grow">
                   <b>{e.name || "(unnamed)"}</b>
@@ -192,9 +263,12 @@ export default function CueList({ show }: { show: Show }) {
                   </div>
                 </div>
               )}
-            </div>
+            </StepRow>
           );
         })}
+        <div ref={endRef} className={`lk-cl-end ${endOver ? "over" : ""}`}>
+          {list.length ? "Drop a recorded cue here to add a step" : "Drag recorded cues here to build the list"}
+        </div>
         {list.length === 0 && (
           <p className="muted lk-cl-empty">
             Build the service's lighting in order: press <b>+ Cue</b>, give it a name, tick the scenes (and effects) it uses, set the transition and add notes.
@@ -202,6 +276,22 @@ export default function CueList({ show }: { show: Show }) {
           </p>
         )}
       </div>
+    </div>
+  );
+}
+
+function StepRow({ className, liveRef, onDrop, children }: { className: string; liveRef?: React.RefObject<HTMLDivElement | null>; onDrop: (zone: Zone, p: DragPayload) => void; children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const zone = useStepDrop(ref, onDrop);
+  return (
+    <div
+      ref={(el) => {
+        ref.current = el;
+        if (liveRef) (liveRef as React.MutableRefObject<HTMLDivElement | null>).current = el;
+      }}
+      className={`${className} ${zone ? `drop-${zone}` : ""}`}
+    >
+      {children}
     </div>
   );
 }

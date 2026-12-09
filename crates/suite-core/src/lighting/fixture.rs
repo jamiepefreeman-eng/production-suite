@@ -43,6 +43,58 @@ pub enum Attr {
     Other,
 }
 
+impl Attr {
+    /// Every attribute, in the order the profile editor lists them.
+    pub const ALL: [Attr; 32] = [
+        Attr::Dimmer, Attr::DimmerFine, Attr::Red, Attr::Green, Attr::Blue, Attr::White, Attr::Amber, Attr::Uv, Attr::Lime,
+        Attr::Cyan, Attr::Magenta, Attr::Yellow, Attr::ColorWheel, Attr::ColorTemp, Attr::Pan, Attr::PanFine, Attr::Tilt,
+        Attr::TiltFine, Attr::Speed, Attr::Gobo, Attr::GoboRotation, Attr::Prism, Attr::Focus, Attr::Zoom, Attr::Iris,
+        Attr::Frost, Attr::Shutter, Attr::Strobe, Attr::Effect, Attr::Control, Attr::Other, Attr::Unused,
+    ];
+
+    /// The snake_case name used in show files ("gobo_rotation").
+    pub fn key(&self) -> &'static str {
+        match self {
+            Attr::Dimmer => "dimmer",
+            Attr::Red => "red",
+            Attr::Green => "green",
+            Attr::Blue => "blue",
+            Attr::White => "white",
+            Attr::Amber => "amber",
+            Attr::Uv => "uv",
+            Attr::Pan => "pan",
+            Attr::PanFine => "pan_fine",
+            Attr::Tilt => "tilt",
+            Attr::TiltFine => "tilt_fine",
+            Attr::ColorWheel => "color_wheel",
+            Attr::Gobo => "gobo",
+            Attr::GoboRotation => "gobo_rotation",
+            Attr::Prism => "prism",
+            Attr::Focus => "focus",
+            Attr::Shutter => "shutter",
+            Attr::Strobe => "strobe",
+            Attr::Speed => "speed",
+            Attr::Control => "control",
+            Attr::Unused => "unused",
+            Attr::DimmerFine => "dimmer_fine",
+            Attr::Cyan => "cyan",
+            Attr::Magenta => "magenta",
+            Attr::Yellow => "yellow",
+            Attr::Lime => "lime",
+            Attr::Zoom => "zoom",
+            Attr::Iris => "iris",
+            Attr::Frost => "frost",
+            Attr::ColorTemp => "color_temp",
+            Attr::Effect => "effect",
+            Attr::Other => "other",
+        }
+    }
+
+    pub fn from_key(k: &str) -> Option<Attr> {
+        Attr::ALL.iter().find(|a| a.key() == k).cloned()
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct ChannelDef {

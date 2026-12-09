@@ -39,6 +39,13 @@ impl Out {
 #[test]
 fn write_typescript_contract() {
     let mut show = suite_core::demo::demo_show();
+    // Cue groups, a filed cue and per-channel extras (v0.32.0).
+    show.cue_groups.push(suite_core::lighting::CueGroup { name: "Walk-in".into(), color: "#3b82f6".into(), collapsed: false });
+    show.cues[0].group = "Walk-in".into();
+    if let Some(st) = show.cues[0].look.fixtures.values_mut().next() {
+        st.params.insert("zoom".into(), 0.5);
+        st.params.insert("ch7".into(), 1.0);
+    }
     // Exercise every variant the demo doesn't use.
     for (i, (kind, path)) in [(MediaKind::Image, "/m/bg.jpg"), (MediaKind::Video, "/m/loop.mp4"), (MediaKind::Audio, "/m/walkin.mp3")]
         .into_iter()
@@ -278,6 +285,7 @@ fn write_typescript_contract() {
         gobo: Some(2),
         pan: Some(0.5),
         tilt: Some(0.25),
+        params: [("strobe".to_string(), 0.3)].into_iter().collect(),
     };
     look.fixtures.insert(1, state.clone());
     let intents = vec![Intent {
@@ -409,9 +417,12 @@ fn write_typescript_contract() {
         Command::MidiInput { message: MidiMessage::NoteOff { channel: 1, note: 36 } },
         Command::MidiInput { message: MidiMessage::ControlChange { channel: 2, controller: 7, value: 64 } },
         Command::MidiInput { message: MidiMessage::ProgramChange { channel: 16, program: 3 } },
-        Command::RecordCue { name: "Walk-in".into(), fade_ms: 2000 },
+        Command::RecordCue { name: "Walk-in".into(), fade_ms: 2000, group: "Walk-in".into() },
         Command::DeleteCue { cue: 1 },
-        Command::RecordPosition { name: "Pulpit".into() },
+        Command::LoadCue { cue: 1 },
+        Command::UpdateCue { cue: 1, mode: suite_core::lighting::CueUpdate::Replace },
+        Command::ReleaseFixtureParams { fixtures: vec![1, 2], params: vec!["position".into(), "zoom".into()] },
+        Command::RecordPosition { name: "Pulpit".into(), aliases: vec!["preacher".into(), "pastor".into()] },
         Command::MoveFixture { fixture: 1, position: [0.0, 5.0, -1.0], rotation: [180.0, 0.0, 0.0] },
         Command::Mixer { command: mixer_cmds[0].clone() },
         Command::TapTempo,

@@ -233,6 +233,8 @@ pub struct Show {
     pub midi_triggers: Vec<MidiTrigger>,
     /// Lighting › Show: the running order of lighting cues (GO / Back).
     pub cue_list: Vec<CueListEntry>,
+    /// Folders for the recorded cues on the Program page, in order (`Cue.group` names one).
+    pub cue_groups: Vec<crate::lighting::CueGroup>,
     /// Presenter outputs (projector, TV, stage display, stream), each with its own theme.
     /// Empty in old show files: the app uses `ScreenOutput::defaults()`.
     pub screens: Vec<ScreenOutput>,

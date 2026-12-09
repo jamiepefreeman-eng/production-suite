@@ -928,7 +928,11 @@ export const show: T.Show = {
             },
             "gobo": null,
             "pan": null,
-            "tilt": null
+            "tilt": null,
+            "params": {
+              "ch7": 1.0,
+              "zoom": 0.5
+            }
           },
           "2": {
             "intensity": 0.4,
@@ -1103,7 +1107,8 @@ export const show: T.Show = {
       "effects": [
         1
       ],
-      "match_background": null
+      "match_background": null,
+      "group": "Walk-in"
     },
     {
       "id": 2,
@@ -1364,7 +1369,8 @@ export const show: T.Show = {
         "groups": [
           "Back Wall"
         ]
-      }
+      },
+      "group": ""
     },
     {
       "id": 3,
@@ -1557,7 +1563,8 @@ export const show: T.Show = {
         "on": false,
         "fade_ms": null,
         "groups": []
-      }
+      },
+      "group": ""
     }
   ],
   "dmx_outputs": [
@@ -4811,6 +4818,13 @@ export const show: T.Show = {
       "notes": "doors"
     }
   ],
+  "cue_groups": [
+    {
+      "name": "Walk-in",
+      "color": "#3b82f6",
+      "collapsed": false
+    }
+  ],
   "screens": [
     {
       "id": 1,
@@ -5183,7 +5197,10 @@ export const commands: T.Command[] = [
       },
       "gobo": 2,
       "pan": 0.5,
-      "tilt": 0.25
+      "tilt": 0.25,
+      "params": {
+        "strobe": 0.3
+      }
     }
   },
   {
@@ -5199,7 +5216,10 @@ export const commands: T.Command[] = [
           },
           "gobo": 2,
           "pan": 0.5,
-          "tilt": 0.25
+          "tilt": 0.25,
+          "params": {
+            "strobe": 0.3
+          }
         }
       }
     }
@@ -5241,7 +5261,10 @@ export const commands: T.Command[] = [
           },
           "gobo": 2,
           "pan": 0.5,
-          "tilt": 0.25
+          "tilt": 0.25,
+          "params": {
+            "strobe": 0.3
+          }
         }
       }
     },
@@ -5260,7 +5283,10 @@ export const commands: T.Command[] = [
           },
           "gobo": 2,
           "pan": 0.5,
-          "tilt": 0.25
+          "tilt": 0.25,
+          "params": {
+            "strobe": 0.3
+          }
         }
       }
     },
@@ -5323,15 +5349,40 @@ export const commands: T.Command[] = [
   {
     "type": "record_cue",
     "name": "Walk-in",
-    "fade_ms": 2000
+    "fade_ms": 2000,
+    "group": "Walk-in"
   },
   {
     "type": "delete_cue",
     "cue": 1
   },
   {
+    "type": "load_cue",
+    "cue": 1
+  },
+  {
+    "type": "update_cue",
+    "cue": 1,
+    "mode": "replace"
+  },
+  {
+    "type": "release_fixture_params",
+    "fixtures": [
+      1,
+      2
+    ],
+    "params": [
+      "position",
+      "zoom"
+    ]
+  },
+  {
     "type": "record_position",
-    "name": "Pulpit"
+    "name": "Pulpit",
+    "aliases": [
+      "preacher",
+      "pastor"
+    ]
   },
   {
     "type": "move_fixture",
@@ -6297,7 +6348,11 @@ export const commands: T.Command[] = [
                 },
                 "gobo": null,
                 "pan": null,
-                "tilt": null
+                "tilt": null,
+                "params": {
+                  "ch7": 1.0,
+                  "zoom": 0.5
+                }
               },
               "2": {
                 "intensity": 0.4,
@@ -6472,7 +6527,8 @@ export const commands: T.Command[] = [
           "effects": [
             1
           ],
-          "match_background": null
+          "match_background": null,
+          "group": "Walk-in"
         },
         {
           "id": 2,
@@ -6733,7 +6789,8 @@ export const commands: T.Command[] = [
             "groups": [
               "Back Wall"
             ]
-          }
+          },
+          "group": ""
         },
         {
           "id": 3,
@@ -6926,7 +6983,8 @@ export const commands: T.Command[] = [
             "on": false,
             "fade_ms": null,
             "groups": []
-          }
+          },
+          "group": ""
         }
       ],
       "dmx_outputs": [
@@ -10178,6 +10236,13 @@ export const commands: T.Command[] = [
           ],
           "fade_ms": 3000,
           "notes": "doors"
+        }
+      ],
+      "cue_groups": [
+        {
+          "name": "Walk-in",
+          "color": "#3b82f6",
+          "collapsed": false
         }
       ],
       "screens": [
@@ -11320,7 +11385,11 @@ export const commands: T.Command[] = [
                 },
                 "gobo": null,
                 "pan": null,
-                "tilt": null
+                "tilt": null,
+                "params": {
+                  "ch7": 1.0,
+                  "zoom": 0.5
+                }
               },
               "2": {
                 "intensity": 0.4,
@@ -11495,7 +11564,8 @@ export const commands: T.Command[] = [
           "effects": [
             1
           ],
-          "match_background": null
+          "match_background": null,
+          "group": "Walk-in"
         },
         {
           "id": 2,
@@ -11756,7 +11826,8 @@ export const commands: T.Command[] = [
             "groups": [
               "Back Wall"
             ]
-          }
+          },
+          "group": ""
         },
         {
           "id": 3,
@@ -11949,7 +12020,8 @@ export const commands: T.Command[] = [
             "on": false,
             "fade_ms": null,
             "groups": []
-          }
+          },
+          "group": ""
         }
       ],
       "dmx_outputs": [
@@ -15203,6 +15275,13 @@ export const commands: T.Command[] = [
           "notes": "doors"
         }
       ],
+      "cue_groups": [
+        {
+          "name": "Walk-in",
+          "color": "#3b82f6",
+          "collapsed": false
+        }
+      ],
       "screens": [
         {
           "id": 1,
@@ -15534,7 +15613,10 @@ export const events: T.EngineEvent[] = [
           },
           "gobo": 2,
           "pan": 0.5,
-          "tilt": 0.25
+          "tilt": 0.25,
+          "params": {
+            "strobe": 0.3
+          }
         }
       }
     }
@@ -22206,7 +22288,10 @@ export const engineStatus: T.EngineStatus = {
         },
         "gobo": 2,
         "pan": 0.5,
-        "tilt": 0.25
+        "tilt": 0.25,
+        "params": {
+          "strobe": 0.3
+        }
       }
     }
   },

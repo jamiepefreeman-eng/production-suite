@@ -57,9 +57,14 @@ export interface FixtureState {
   gobo: number | null;
   pan: number | null;
   tilt: number | null;
+  /** Any other channel 0..1, by attribute ("zoom", "strobe", "white"…) or "ch7" (0-based channel). Omitted when empty. */
+  params?: Record<string, number>;
 }
 export interface Look { fixtures: Record<string, FixtureState> }
-export interface Cue { id: number; name: string; look: Look; fade_ms: number; source_text: string | null; /** firing it sets the master tempo */ bpm: number | null; /** effects it starts */ effects: number[]; /** switches match background on / off */ match_background: MatchAction | null }
+export interface Cue { id: number; name: string; look: Look; fade_ms: number; source_text: string | null; /** firing it sets the master tempo */ bpm: number | null; /** effects it starts */ effects: number[]; /** switches match background on / off */ match_background: MatchAction | null; /** cue group name ("" = none) */ group: string }
+/** A folder of cues on the Program page. */
+export interface CueGroup { name: string; color: string; collapsed: boolean }
+export type CueUpdate = "merge" | "replace";
 
 export type DmxOutputConfig =
   | { type: "art_net"; ip: string; universe: number; artnet_universe: number }
@@ -480,6 +485,8 @@ export interface Show {
   ccli: CcliSettings;
   midi_triggers: MidiTrigger[];
   cue_list: CueListEntry[];
+  /** Folders for recorded cues, in order (Cue.group names one). */
+  cue_groups: CueGroup[];
   screens: ScreenOutput[];
   tempo: TempoSettings;
   /** Stage display layouts; empty = the built-in one. */
@@ -536,9 +543,12 @@ export type Command =
   | { type: "set_bpm"; bpm: number }
   | { type: "scale_bpm"; factor: number }
   | { type: "midi_clock"; start: boolean }
-  | { type: "record_cue"; name: string; fade_ms: number }
+  | { type: "record_cue"; name: string; fade_ms: number; group?: string }
   | { type: "delete_cue"; cue: number }
-  | { type: "record_position"; name: string }
+  | { type: "load_cue"; cue: number }
+  | { type: "update_cue"; cue: number; mode: CueUpdate }
+  | { type: "release_fixture_params"; fixtures: number[]; params: string[] }
+  | { type: "record_position"; name: string; aliases?: string[] }
   | { type: "move_fixture"; fixture: number; position: [number, number, number]; rotation: [number, number, number] }
   | { type: "mixer"; command: MixerCommand }
   | { type: "load_show"; show: Show }

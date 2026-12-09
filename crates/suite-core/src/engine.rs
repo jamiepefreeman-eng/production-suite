@@ -127,10 +127,31 @@ pub enum Command {
         #[cfg_attr(feature = "serde", serde(default))]
         fade_ms: Option<u32>,
     },
-    RecordCue { name: String, fade_ms: u32 },
+    RecordCue {
+        name: String,
+        fade_ms: u32,
+        /// File it in this cue group ("" / missing = none).
+        #[cfg_attr(feature = "serde", serde(default))]
+        group: String,
+    },
     DeleteCue { cue: u32 },
+    /// Edit a recorded cue: put its look in the programmer (the stage shows it; change anything, then `UpdateCue`).
+    LoadCue { cue: u32 },
+    /// Store the programmer into a recorded cue (merge on top, or replace it), then clear the programmer.
+    UpdateCue {
+        cue: u32,
+        #[cfg_attr(feature = "serde", serde(default))]
+        mode: crate::lighting::CueUpdate,
+    },
+    /// Take attributes out of the programmer for these lights (see `FixtureState::release`).
+    ReleaseFixtureParams { fixtures: Vec<u32>, params: Vec<String> },
     /// Store the programmer's current pan/tilt as a named focus position.
-    RecordPosition { name: String },
+    RecordPosition {
+        name: String,
+        /// Other names the scene builder understands for it.
+        #[cfg_attr(feature = "serde", serde(default))]
+        aliases: Vec<String>,
+    },
     MoveFixture { fixture: u32, position: [f32; 3], rotation: [f32; 3] },
     // ── Audio
     Mixer { command: MixerCommand },
@@ -844,7 +865,7 @@ impl Engine {
                 self.programmer = self.programmer.merged(&look);
                 ev.push(Event::ProgrammerChanged { look: self.programmer.clone() });
             }
-            Command::RecordCue { name, fade_ms } => {
+            Command::RecordCue { name, fade_ms, group } => {
                 let look = self.playback.merged(&self.programmer);
                 if look.is_empty() {
                     ev.push(warn("Nothing to record — the programmer and playback are empty"));
@@ -852,7 +873,7 @@ impl Engine {
                     let id = self.show.next_cue_id();
                     // A cue is the look plus the effects that are running.
                     let effects = self.active_effects.clone();
-                    self.show.cues.push(Cue { id, name: name.clone(), look: look.clone(), fade_ms, source_text: None, bpm: None, effects: effects.clone(), match_background: None });
+                    self.show.cues.push(Cue { id, name: name.clone(), look: look.clone(), fade_ms, source_text: None, bpm: None, effects: effects.clone(), match_background: None, group });
                     self.cue_effects = effects;
                     self.programmer.clear();
                     self.playback = look;
@@ -866,7 +887,52 @@ impl Engine {
                 self.show.cues.retain(|c| c.id != cue);
                 ev.push(Event::ShowChanged);
             }
-            Command::RecordPosition { name } => {
+            Command::LoadCue { cue } => match self.show.cues.iter().find(|c| c.id == cue) {
+                Some(c) => {
+                    self.programmer = c.look.clone();
+                    ev.push(Event::ProgrammerChanged { look: self.programmer.clone() });
+                }
+                None => ev.push(warn("That cue no longer exists")),
+            },
+            Command::UpdateCue { cue, mode } => {
+                let programmer = std::mem::take(&mut self.programmer);
+                match self.show.cues.iter_mut().find(|c| c.id == cue) {
+                    Some(c) if !programmer.is_empty() || mode == crate::lighting::CueUpdate::Replace => {
+                        c.look = match mode {
+                            crate::lighting::CueUpdate::Merge => c.look.merged(&programmer),
+                            crate::lighting::CueUpdate::Replace => programmer,
+                        };
+                        c.look.fixtures.retain(|_, s| !s.is_empty());
+                        let (look, name) = (c.look.clone(), c.name.clone());
+                        if self.active_cue == Some(cue) {
+                            self.playback = look;
+                        }
+                        ev.push(Event::ShowChanged);
+                        ev.push(info(format!("Updated cue “{name}”")));
+                    }
+                    Some(_) => {
+                        self.programmer = programmer;
+                        ev.push(warn("Nothing in the programmer to store"));
+                    }
+                    None => {
+                        self.programmer = programmer;
+                        ev.push(warn("That cue no longer exists"));
+                    }
+                }
+                ev.push(Event::ProgrammerChanged { look: self.programmer.clone() });
+            }
+            Command::ReleaseFixtureParams { fixtures, params } => {
+                for id in fixtures {
+                    if let Some(st) = self.programmer.fixtures.get_mut(&id) {
+                        st.release(&params);
+                        if st.is_empty() {
+                            self.programmer.fixtures.remove(&id);
+                        }
+                    }
+                }
+                ev.push(Event::ProgrammerChanged { look: self.programmer.clone() });
+            }
+            Command::RecordPosition { name, aliases } => {
                 let values: Vec<PanTilt> = self
                     .programmer
                     .fixtures
@@ -885,8 +951,13 @@ impl Engine {
                             p.values.retain(|o| o.fixture != v.fixture);
                             p.values.push(v);
                         }
+                        for a in aliases {
+                            if !p.aliases.iter().any(|x| x.eq_ignore_ascii_case(&a)) {
+                                p.aliases.push(a);
+                            }
+                        }
                     } else {
-                        self.show.positions.push(PositionPreset { name: name.clone(), aliases: vec![], values });
+                        self.show.positions.push(PositionPreset { name: name.clone(), aliases, values });
                     }
                     ev.push(Event::ShowChanged);
                     ev.push(info(format!("Stored position '{name}' for {n} fixture(s)")));
@@ -1492,9 +1563,65 @@ mod tests {
         assert_eq!(applied.len(), 2);
         assert!(issues.is_empty(), "{issues:?}");
         let n = e.show.cues.len();
-        e.handle(Command::RecordCue { name: "Blue wash".into(), fade_ms: 2000 }, now);
+        e.handle(Command::RecordCue { name: "Blue wash".into(), fade_ms: 2000, group: "Walk-in".into() }, now);
         assert_eq!(e.show.cues.len(), n + 1);
+        assert_eq!(e.show.cues.last().unwrap().group, "Walk-in");
         assert!(e.programmer.is_empty());
+    }
+
+    #[test]
+    fn edit_a_recorded_cue_merge_or_replace() {
+        use crate::lighting::{CueUpdate, FixtureState};
+        let mut e = Engine::new(demo_show());
+        let now = Instant::now();
+        let cue = e.show.cues[0].id;
+        let before = e.show.cues[0].look.clone();
+        let (a, b) = {
+            let mut ids = before.fixtures.keys().copied();
+            (ids.next().unwrap(), ids.next().unwrap())
+        };
+        // Load it: the programmer holds the cue's look.
+        e.handle(Command::LoadCue { cue }, now);
+        assert_eq!(e.programmer, before);
+        // Change one light, add a zoom value, store as a merge.
+        e.handle(Command::ClearProgrammer, now);
+        let mut st = FixtureState { intensity: Some(0.25), ..Default::default() };
+        st.params.insert("zoom".into(), 0.7);
+        e.handle(Command::SetFixtureState { fixtures: vec![a], state: st }, now);
+        let ev = e.handle(Command::UpdateCue { cue, mode: CueUpdate::Merge }, now);
+        assert!(ev.iter().any(|x| matches!(x, Event::ShowChanged)));
+        let c = e.show.cues.iter().find(|c| c.id == cue).unwrap();
+        assert_eq!(c.look.fixtures[&a].intensity, Some(0.25));
+        assert_eq!(c.look.fixtures[&a].params.get("zoom"), Some(&0.7));
+        assert_eq!(c.look.fixtures[&a].color, before.fixtures[&a].color, "merge keeps the cue's colour");
+        assert_eq!(c.look.fixtures[&b], before.fixtures[&b], "untouched lights stay");
+        assert!(e.programmer.is_empty());
+        // Replace: only what is in the programmer stays.
+        e.handle(Command::SetFixtureState { fixtures: vec![b], state: FixtureState { intensity: Some(1.0), ..Default::default() } }, now);
+        e.handle(Command::UpdateCue { cue, mode: CueUpdate::Replace }, now);
+        let c = e.show.cues.iter().find(|c| c.id == cue).unwrap();
+        assert_eq!(c.look.fixtures.len(), 1);
+        assert_eq!(c.look.fixtures[&b].intensity, Some(1.0));
+        // An empty merge changes nothing and says so.
+        let ev = e.handle(Command::UpdateCue { cue, mode: CueUpdate::Merge }, now);
+        assert!(!ev.iter().any(|x| matches!(x, Event::ShowChanged)));
+    }
+
+    #[test]
+    fn release_takes_single_attributes_out_of_the_programmer() {
+        use crate::lighting::FixtureState;
+        let mut e = Engine::new(demo_show());
+        let now = Instant::now();
+        let id = e.show.fixtures[0].id;
+        let mut st = FixtureState { intensity: Some(0.5), pan: Some(0.2), tilt: Some(0.3), ..Default::default() };
+        st.params.insert("strobe".into(), 0.4);
+        e.handle(Command::SetFixtureState { fixtures: vec![id], state: st }, now);
+        e.handle(Command::ReleaseFixtureParams { fixtures: vec![id], params: vec!["position".into(), "strobe".into()] }, now);
+        let s = &e.programmer.fixtures[&id];
+        assert_eq!((s.intensity, s.pan, s.tilt), (Some(0.5), None, None));
+        assert!(s.params.is_empty());
+        e.handle(Command::ReleaseFixtureParams { fixtures: vec![id], params: vec!["intensity".into()] }, now);
+        assert!(!e.programmer.fixtures.contains_key(&id), "an empty light leaves the programmer");
     }
 
     #[test]
@@ -1642,7 +1769,7 @@ mod tests {
         // Recording a cue keeps the running effects with it.
         e.handle(super::Command::SetEffect { effect: 7, on: true }, at(9000));
         e.handle(super::Command::SetFixtureState { fixtures: vec![wall[0]], state: crate::lighting::FixtureState { intensity: Some(0.5), ..Default::default() } }, at(9000));
-        e.handle(super::Command::RecordCue { name: "With fx".into(), fade_ms: 0 }, at(9000));
+        e.handle(super::Command::RecordCue { name: "With fx".into(), fade_ms: 0, group: String::new() }, at(9000));
         assert_eq!(e.show.cues.last().unwrap().effects, vec![7]);
         // The scene builder starts effects by name and stops them again.
         let ev = e.handle(super::Command::ApplyText { text: "back wall rainbow chase".into() }, at(10_000));

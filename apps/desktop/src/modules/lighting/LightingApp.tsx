@@ -1,3 +1,8 @@
+import ListInput, { parseList } from "../../shared/ListInput";
+import Inspector from "./Inspector";
+import CueStrip from "./Cues";
+import CueList from "./CueList";
+import { toHex } from "./color";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { api, confirmDialog, on } from "../../shared/bridge";
 import PatchView from "./PatchView";
@@ -5,17 +10,13 @@ import Stage3D from "./Stage3D";
 import ShowPage from "./ShowPage";
 import Outputs from "../../shared/settings/DmxOutputs";
 import MidiSetup from "../../shared/settings/MidiInputs";
-import EffectTiles, { CueEffects } from "./Effects";
 import MatchWheel, { MatchProgress } from "../../shared/MatchWheel";
 import { matchStatus, requestMatching } from "../../shared/bgmatch";
 import MatchSettingsPanel from "./MatchSettings";
-import { getEngine, pushLog, send, updateShow, useEngine } from "../../shared/store";
+import { pushLog, send, updateShow, useEngine } from "../../shared/store";
 import type {
   AiStatus,
-  FixtureProfile,
-  FixtureState,
   FixtureVisual,
-  Rgb,
   Show,
 } from "../../shared/types";
 
@@ -125,42 +126,12 @@ export default function LightingApp() {
 }
 
 // ─────────────────────────────────────────────── Live (Lightkey-style)
-const SWATCHES: [string, string][] = [
-  ["red", "#ff2222"],
-  ["orange", "#ff7700"],
-  ["amber", "#ffaa00"],
-  ["yellow", "#ffee00"],
-  ["green", "#22ee44"],
-  ["teal", "#00ccbb"],
-  ["cyan", "#00ffff"],
-  ["blue", "#2222ff"],
-  ["congo blue", "#3300ff"],
-  ["purple", "#8800ff"],
-  ["magenta", "#ff00ff"],
-  ["pink", "#ff66bb"],
-  ["warm white", "#ffc880"],
-  ["white", "#ffffff"],
-];
-
-const toHex = (c: Rgb) =>
-  "#" +
-  [c.r, c.g, c.b]
-    .map((v) =>
-      Math.round(Math.max(0, Math.min(1, v)) * 255)
-        .toString(16)
-        .padStart(2, "0"),
-    )
-    .join("");
-const fromHex = (h: string): Rgb => ({
-  r: parseInt(h.slice(1, 3), 16) / 255,
-  g: parseInt(h.slice(3, 5), 16) / 255,
-  b: parseInt(h.slice(5, 7), 16) / 255,
-});
-
 function Live({ show, mode }: { show: Show; mode: "setup" | "program" }) {
   const setup = mode === "setup";
   const { activeCue, programmer } = useEngine();
   const [sel, setSel] = useState<number[]>([]);
+  const [cueListOpen, setCueListOpenState] = useState(() => recall("lk-cuelist", ["1", "0"] as const, "0") === "1");
+  const setCueListOpen = (v: boolean) => (setCueListOpenState(v), remember("lk-cuelist", v ? "1" : "0"));
   const [visuals, setVisuals] = useState<Record<number, FixtureVisual>>({});
   const [view, setView] = useState<"plan" | "3d">(() =>
     localStorage.getItem("lk-view") === "3d" ? "3d" : "plan",
@@ -197,7 +168,7 @@ function Live({ show, mode }: { show: Show; mode: "setup" | "program" }) {
   };
 
   return (
-    <div className={`lk-live ${setup ? "setup" : ""}`}>
+    <div className={`lk-live ${setup ? "setup" : ""} ${!setup && cueListOpen ? "with-cl" : ""}`}>
       {!setup && <SceneBuilder show={show} />}
 
       <aside className="lk-fixtures">
@@ -221,7 +192,8 @@ function Live({ show, mode }: { show: Show; mode: "setup" | "program" }) {
             return (
               <li
                 key={f.id}
-                className={sel.includes(f.id) ? "sel" : ""}
+                className={`${sel.includes(f.id) ? "sel" : ""} ${programmer.fixtures[String(f.id)] ? "prog" : ""}`}
+                title={programmer.fixtures[String(f.id)] ? "In the programmer" : undefined}
                 onClick={(e) => click(f.id, e)}
               >
                 <span
@@ -276,6 +248,7 @@ function Live({ show, mode }: { show: Show; mode: "setup" | "program" }) {
         <Inspector
           show={show}
           sel={sel}
+          setSel={setSel}
           programmer={programmer}
           profileOf={profileOf}
         />
@@ -287,7 +260,14 @@ function Live({ show, mode }: { show: Show; mode: "setup" | "program" }) {
           activeCue={activeCue}
           programmed={Object.keys(programmer.fixtures).length}
           sel={sel}
+          cueListOpen={cueListOpen}
+          onToggleCueList={() => setCueListOpen(!cueListOpen)}
         />
+      )}
+      {!setup && cueListOpen && (
+        <div className="lk-live-cl">
+          <CueList show={show} onClose={() => setCueListOpen(false)} />
+        </div>
       )}
     </div>
   );
@@ -379,20 +359,11 @@ function GroupsPanel({
                     }
                     placeholder="Group name"
                   />
-                  <input
-                    value={g.aliases.join(", ")}
-                    onChange={(e) =>
-                      void edit(
-                        gi,
-                        (x) =>
-                          void (x.aliases = e.target.value
-                            .split(",")
-                            .map((s) => s.trim())
-                            .filter(Boolean)),
-                      )
-                    }
+                  <ListInput
+                    value={g.aliases}
+                    onChange={(list) => void edit(gi, (x) => void (x.aliases = list))}
                     placeholder="Other names, e.g. drums, kit lights"
-                    title="The scene builder understands these names too"
+                    title="The scene builder understands these names too — separate them with commas"
                   />
                   <div className="lk-group-btns">
                     <button
@@ -772,346 +743,6 @@ function StagePlan({
   );
 }
 
-function Inspector({
-  show,
-  sel,
-  programmer,
-  profileOf,
-}: {
-  show: Show;
-  sel: number[];
-  programmer: { fixtures: Record<string, FixtureState> };
-  profileOf: (id: number) => FixtureProfile | undefined;
-}) {
-  const first = sel.map((id) => programmer.fixtures[String(id)]).find(Boolean);
-  const [dim, setDim] = useState(100);
-  const [color, setColor] = useState("#ffffff");
-  useEffect(() => {
-    if (first?.intensity != null) setDim(Math.round(first.intensity * 100));
-    if (first?.color) setColor(toHex(first.color));
-  }, [
-    sel.join(","),
-    first?.intensity,
-    first?.color?.r,
-    first?.color?.g,
-    first?.color?.b,
-  ]);
-
-  const set = (state: Partial<FixtureState>) =>
-    sel.length && send({ type: "set_fixture_state", fixtures: sel, state });
-  const movers = sel.filter((id) =>
-    profileOf(id)?.channels.some((c) => c.attr === "pan"),
-  );
-  const gobos = Math.max(
-    0,
-    ...sel.map((id) => (profileOf(id)?.gobo_slots.length ?? 1) - 1),
-  );
-  const colorCapable = sel.some((id) => {
-    const p = profileOf(id);
-    return (
-      p &&
-      (p.channels.some((c) => c.attr === "red") || p.color_wheel.length > 0)
-    );
-  });
-
-  if (sel.length === 0)
-    return (
-      <aside className="lk-inspector empty-state">
-        <h3>Inspector</h3>
-        <p className="muted">
-          Select lights on the stage plan or in the list to change their
-          intensity, colour, position and gobo.
-        </p>
-      </aside>
-    );
-
-  const names = sel
-    .map((id) => show.fixtures.find((f) => f.id === id)?.name)
-    .filter(Boolean);
-
-  return (
-    <aside className="lk-inspector">
-      <h3>{sel.length === 1 ? names[0] : `${sel.length} lights`}</h3>
-      {sel.length > 1 && (
-        <small className="muted ellipsis block">{names.join(", ")}</small>
-      )}
-
-      <div className="lk-insp-section">
-        <div className="lk-insp-head">
-          Intensity <b>{dim}%</b>
-        </div>
-        <input
-          type="range"
-          className="lk-dimmer"
-          min={0}
-          max={100}
-          value={dim}
-          onChange={(e) => {
-            const v = Number(e.target.value);
-            setDim(v);
-            void set({ intensity: v / 100 });
-          }}
-        />
-        <div className="seg small fill">
-          {[0, 25, 50, 75, 100].map((v) => (
-            <button
-              key={v}
-              onClick={() => {
-                setDim(v);
-                void set({ intensity: v / 100 });
-              }}
-            >
-              {v === 0 ? "Off" : v === 100 ? "Full" : v}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {colorCapable && (
-        <div className="lk-insp-section">
-          <div className="lk-insp-head">
-            Colour
-            <input
-              type="color"
-              value={color}
-              onChange={(e) => {
-                setColor(e.target.value);
-                void set({ color: fromHex(e.target.value) });
-              }}
-            />
-          </div>
-          <div className="lk-swatches">
-            {SWATCHES.map(([name, hex]) => (
-              <button
-                key={name}
-                className={`swatch ${color.toLowerCase() === hex ? "on" : ""}`}
-                title={name}
-                style={{ background: hex }}
-                onClick={() => {
-                  setColor(hex);
-                  void set({ color: fromHex(hex) });
-                }}
-              />
-            ))}
-          </div>
-        </div>
-      )}
-
-      {movers.length > 0 && (
-        <div className="lk-insp-section">
-          <div className="lk-insp-head">
-            Position <small className="muted">{movers.length} mover(s)</small>
-          </div>
-          <XYPad
-            pan={programmer.fixtures[String(movers[0])]?.pan ?? 0.5}
-            tilt={programmer.fixtures[String(movers[0])]?.tilt ?? 0.5}
-            onChange={(pan, tilt) =>
-              send({
-                type: "set_fixture_state",
-                fixtures: movers,
-                state: { pan, tilt },
-              })
-            }
-          />
-          <div className="lk-presets">
-            {show.positions.map((p) => {
-              const vals = p.values.filter((v) => movers.includes(v.fixture));
-              return (
-                <button
-                  key={p.name}
-                  disabled={vals.length === 0}
-                  onClick={() => {
-                    for (const v of vals)
-                      void send({
-                        type: "set_fixture_state",
-                        fixtures: [v.fixture],
-                        state: { pan: v.pan, tilt: v.tilt },
-                      });
-                  }}
-                >
-                  {p.name}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {gobos > 0 && (
-        <div className="lk-insp-section">
-          <div className="lk-insp-head">Gobo</div>
-          <div className="lk-gobos">
-            {Array.from({ length: gobos + 1 }, (_, g) => (
-              <button
-                key={g}
-                className={first?.gobo === g ? "on" : ""}
-                onClick={() => set({ gobo: g })}
-              >
-                {g === 0 ? "Open" : g}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-    </aside>
-  );
-}
-
-function XYPad({
-  pan,
-  tilt,
-  onChange,
-}: {
-  pan: number;
-  tilt: number;
-  onChange: (pan: number, tilt: number) => void;
-}) {
-  const [pos, setPos] = useState({ pan, tilt });
-  const [dragging, setDragging] = useState(false);
-  useEffect(() => {
-    if (!dragging) setPos({ pan, tilt });
-  }, [pan, tilt, dragging]);
-  const fromEvent = (e: React.PointerEvent<HTMLDivElement>) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    const p = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
-    const t = Math.max(0, Math.min(1, 1 - (e.clientY - r.top) / r.height));
-    setPos({ pan: p, tilt: t });
-    onChange(p, t);
-  };
-  return (
-    <div
-      className="lk-xy"
-      onPointerDown={(e) => {
-        e.currentTarget.setPointerCapture(e.pointerId);
-        setDragging(true);
-        fromEvent(e);
-      }}
-      onPointerMove={(e) => dragging && fromEvent(e)}
-      onPointerUp={() => setDragging(false)}
-    >
-      <div
-        className="lk-xy-cross"
-        style={{ left: `${pos.pan * 100}%`, top: `${(1 - pos.tilt) * 100}%` }}
-      />
-      <span className="lk-xy-label">
-        Pan {Math.round(pos.pan * 100)} · Tilt {Math.round(pos.tilt * 100)}
-      </span>
-    </div>
-  );
-}
-
-function CueStrip({
-  show,
-  activeCue,
-  programmed,
-  sel,
-}: {
-  show: Show;
-  activeCue: number | null;
-  programmed: number;
-  sel: number[];
-}) {
-  const { grandMaster } = useEngine();
-  const gm = Math.round(grandMaster * 100);
-  const [cueName, setCueName] = useState("");
-  const [fade, setFade] = useState(2);
-  return (
-    <section className="lk-cues">
-      <div className="lk-cues-head">
-        <h3>Cues</h3>
-        <div className="grow" />
-        <span className="muted">{programmed} light(s) in programmer</span>
-        <input
-          placeholder="New cue name"
-          value={cueName}
-          onChange={(e) => setCueName(e.target.value)}
-        />
-        <label className="inline muted">
-          Fade
-          <input
-            type="number"
-            min={0}
-            step={0.5}
-            value={fade}
-            onChange={(e) => setFade(Number(e.target.value))}
-          />
-          s
-        </label>
-        <button
-          className="primary"
-          disabled={!programmed}
-          onClick={() => {
-            void send({
-              type: "record_cue",
-              name: cueName || `Cue ${show.cues.length + 1}`,
-              fade_ms: fade * 1000,
-            });
-            setCueName("");
-          }}
-        >
-          ● Record
-        </button>
-        <button
-          onClick={() => {
-            if (getEngine().matchBackground) requestMatching(false); // otherwise the next frame fills the programmer again
-            void send({ type: "clear_programmer" });
-          }}
-        >
-          Clear programmer
-        </button>
-        <button onClick={() => send({ type: "release_cue" })}>Release</button>
-        <label className="inline lk-gm">
-          Master {gm}%
-          <input
-            type="range"
-            min={0}
-            max={100}
-            value={gm}
-            onChange={(e) => {
-              const v = Number(e.target.value);
-              void send({ type: "grand_master", level: v / 100 });
-            }}
-          />
-        </label>
-      </div>
-      <div className="lk-cue-tiles">
-        {show.cues.map((c) => (
-          <div
-            key={c.id}
-            className={`lk-cue ${c.id === activeCue ? "active" : ""}`}
-            onClick={() => send({ type: "go_cue", cue: c.id })}
-          >
-            <div className="lk-cue-num">{c.id}</div>
-            <div className="lk-cue-name">{c.name}</div>
-            <div className="lk-cue-meta">
-              <span>{(c.fade_ms / 1000).toFixed(1)}s</span>
-              <span>{Object.keys(c.look.fixtures).length} lights</span>
-              <CueBpm cue={c.id} bpm={c.bpm ?? null} />
-              <CueEffects show={show} cue={c.id} />
-            </div>
-            <button
-              className="icon lk-cue-del"
-              title="Delete cue"
-              onClick={(e) => {
-                e.stopPropagation();
-                void send({ type: "delete_cue", cue: c.id });
-              }}
-            >
-              ✕
-            </button>
-          </div>
-        ))}
-        {show.cues.length === 0 && (
-          <div className="muted">
-            No cues yet: build a look, then press Record.
-          </div>
-        )}
-        <EffectTiles show={show} sel={sel} />
-      </div>
-    </section>
-  );
-}
-
 function ApiKey({ hasKey, onSaved }: { hasKey: boolean; onSaved: () => void }) {
   const [open, setOpen] = useState(false);
   const [key, setKey] = useState("");
@@ -1168,6 +799,7 @@ function Positions({ show }: { show: Show }) {
   const [pan, setPan] = useState(50);
   const [tilt, setTilt] = useState(50);
   const [name, setName] = useState("");
+  const [aliases, setAliases] = useState("");
 
   const push = (p: number, t: number) =>
     send({
@@ -1232,10 +864,20 @@ function Positions({ show }: { show: Show }) {
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
+          <input
+            className="grow"
+            placeholder="Other names, comma separated (optional)"
+            value={aliases}
+            onChange={(e) => setAliases(e.target.value)}
+          />
           <button
             className="primary"
             disabled={!name.trim()}
-            onClick={() => send({ type: "record_position", name })}
+            onClick={() => {
+              void send({ type: "record_position", name: name.trim(), aliases: parseList(aliases) });
+              setName("");
+              setAliases("");
+            }}
           >
             Store position
           </button>
@@ -1247,18 +889,11 @@ function Positions({ show }: { show: Show }) {
           <div key={p.name} className="row">
             <strong className="group-name">{p.name}</strong>
             <small>{p.values.length} fixtures</small>
-            <input
+            <ListInput
               className="grow"
-              placeholder="aliases"
-              value={p.aliases.join(", ")}
-              onChange={(e) =>
-                updateShow((d) => {
-                  d.positions[pi].aliases = e.target.value
-                    .split(",")
-                    .map((s) => s.trim())
-                    .filter(Boolean);
-                })
-              }
+              placeholder="Other names, e.g. pulpit, preacher"
+              value={p.aliases}
+              onChange={(list) => void updateShow((d) => void (d.positions[pi].aliases = list))}
             />
             <button
               onClick={() =>
@@ -1412,43 +1047,3 @@ function SetupInspector({ show, sel }: { show: Show; sel: number[] }) {
 }
 
 /** "♩ 72" on a cue tile: firing the cue sets the master tempo. Click to edit (empty = none). */
-function CueBpm({ cue, bpm }: { cue: number; bpm: number | null }) {
-  const [editing, setEditing] = useState(false);
-  const [text, setText] = useState("");
-  const commit = () => {
-    setEditing(false);
-    const v = Number(text);
-    const next = text.trim() === "" || !Number.isFinite(v) || v <= 0 ? null : Math.min(300, Math.max(20, v));
-    if (next !== bpm) void updateShow((d) => void d.cues.filter((c) => c.id === cue).forEach((c) => (c.bpm = next)));
-  };
-  if (editing)
-    return (
-      <input
-        className="cue-bpm-edit"
-        type="number"
-        autoFocus
-        placeholder="BPM"
-        value={text}
-        onClick={(e) => e.stopPropagation()}
-        onChange={(e) => setText(e.target.value)}
-        onBlur={commit}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") commit();
-          if (e.key === "Escape") setEditing(false);
-        }}
-      />
-    );
-  return (
-    <span
-      className={`cue-bpm ${bpm ? "set" : ""}`}
-      title={bpm ? `Sets the tempo to ${bpm} BPM — click to change` : "Give this cue a tempo (BPM)"}
-      onClick={(e) => {
-        e.stopPropagation();
-        setText(bpm ? String(bpm) : "");
-        setEditing(true);
-      }}
-    >
-      ♩{bpm ? ` ${bpm}` : ""}
-    </span>
-  );
-}
