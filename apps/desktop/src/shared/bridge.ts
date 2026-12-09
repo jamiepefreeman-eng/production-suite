@@ -77,6 +77,9 @@ export const api = {
   followStatus: () => call<T.FollowStatus>("follow_status"),
   followSetGate: (gateDb: number) => call<void>("follow_set_gate", { gateDb }),
   followTake: () => call<void>("follow_take"),
+  /** Start / stop a rehearsal recording; stopping returns the folder it was saved in. */
+  followRecord: (on: boolean) => call<string | null>("follow_record", { on }),
+  followOpenRecordings: () => call<void>("follow_open_recordings"),
   followModels: () => call<T.SpeechModel[]>("follow_models"),
   followDownloadModel: (name: string) => call<string>("follow_download_model", { name }),
   midiStatus: () => call<T.MidiStatus>("midi_status"),

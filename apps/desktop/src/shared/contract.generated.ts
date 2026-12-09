@@ -22292,7 +22292,8 @@ export const followStatus: T.FollowStatus = {
   "jump": [
     1,
     7
-  ]
+  ],
+  "recording": true
 };
 
 export const followStatusIdle: T.FollowStatus = {
@@ -22313,7 +22314,8 @@ export const followStatusIdle: T.FollowStatus = {
   "blocked": null,
   "reason": null,
   "latency_ms": 0,
-  "jump": null
+  "jump": null,
+  "recording": false
 };
 
 export const followInput: T.FollowInput = {

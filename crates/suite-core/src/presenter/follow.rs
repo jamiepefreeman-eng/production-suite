@@ -51,7 +51,7 @@ pub struct FollowSettings {
     /// After the operator changes slides by hand, wait this long before
     /// auto-advancing again.
     pub manual_hold_ms: u32,
-    /// Give the speech engine the upcoming lyrics as a hint (more accurate).
+    /// Give the speech engine the words already sung as a hint (more accurate; never the upcoming ones).
     pub bias_prompt: bool,
     /// Follow word by word between transcriptions: from the singer's pace, move on at most one word
     /// past the last word heard while they are still singing (hides the speech engine's delay).
@@ -116,6 +116,14 @@ const NEXT_SLIDE_WORDS: usize = 2;
 const RECENT_WORDS: usize = 5;
 /// Look-ahead between hearings only after a match of at least this many words.
 const LEAD_MIN_MATCHED: usize = 4;
+/// Moving into the live (or next) slide needs this many of the matched words to have been sung after the
+/// slide went live: right after a change the transcript still holds the old slide's last line, and songs
+/// often start the next slide with the same words.
+const FRESH_MIN: usize = 2;
+/// A slide can't be left before this share of the time its words take at the singer's pace.
+const MIN_TIME_SHARE: f32 = 0.5;
+/// Two listens "agree" on a word when it ends within this many ms in both (`WordAgreement`).
+const AGREE_MS: u64 = 700;
 
 /// One heard word and when it ended (same clock as `now_ms`).
 #[derive(Debug, Clone, PartialEq)]
@@ -266,6 +274,32 @@ struct Align {
     conf: f32,
 }
 
+/// The speech engine rewrites the newest words of each listen as more audio comes in, and on unclear
+/// audio (guitar, a held note) it guesses. A word is passed on only once two listens in a row agree on it
+/// (same word, ending at about the same time) — the usual "local agreement" trick for live transcription.
+/// Costs one listen (~0.4 s) of delay; stops guesses from moving the slide on.
+#[derive(Debug, Default, Clone)]
+pub struct WordAgreement {
+    prev: Vec<HeardWord>,
+}
+
+impl WordAgreement {
+    /// The words of this listen that the previous listen also heard.
+    pub fn confirm(&mut self, words: &[HeardWord]) -> Vec<HeardWord> {
+        let out = words
+            .iter()
+            .filter(|w| self.prev.iter().any(|p| p.word == w.word && p.end_ms.abs_diff(w.end_ms) <= AGREE_MS))
+            .cloned()
+            .collect();
+        self.prev = words.to_vec();
+        out
+    }
+
+    pub fn reset(&mut self) {
+        self.prev.clear();
+    }
+}
+
 pub struct LyricFollower {
     settings: FollowSettings,
     ctx: Vec<String>,     // normalized: prev tail ++ live ++ next
@@ -275,6 +309,8 @@ pub struct LyricFollower {
     live: Option<(u32, u32)>,
     next: Option<(u32, u32)>,
     cursor: usize, // ctx index of the next word expected
+    /// Live-slide word the singer started from when it went live (0, or where a jump landed).
+    start_word: usize,
     live_since_ms: u64,
     hold_until_ms: u64,
     /// When the word just before `cursor` was heard ending.
@@ -310,6 +346,7 @@ impl LyricFollower {
             live: None,
             next: None,
             cursor: 0,
+            start_word: 0,
             live_since_ms: 0,
             hold_until_ms: 0,
             last_word_ms: None,
@@ -400,10 +437,12 @@ impl LyricFollower {
             None => self.prev_len,
         };
         self.jump_seen = None;
+        self.start_word = 0;
         if let Some((target, word)) = self.landing.take() {
             if target == (live.presentation, live.slide) {
                 // We jumped here because they're already singing it: carry on from where they are.
                 self.cursor = self.prev_len + word.min(self.live_len);
+                self.start_word = word.min(self.live_len);
                 return;
             }
         }
@@ -429,10 +468,22 @@ impl LyricFollower {
         trigger_index(self.live_len, self.settings.words_early)
     }
 
-    /// Upcoming lyrics, to bias the speech engine toward the right words.
+    /// Words already sung (up to the cursor), to steer the speech engine toward this song's words.
+    /// Never the upcoming lyrics: on unclear audio (guitar, held notes) Whisper writes out the hint it was
+    /// given, so it "heard" words before they were sung — early changes and jumps to other slides.
     pub fn prompt_text(&self, max_words: usize) -> String {
-        let start = self.cursor.saturating_sub(4);
-        self.raw.iter().skip(start).take(max_words).cloned().collect::<Vec<_>>().join(" ")
+        let end = self.cursor.min(self.raw.len());
+        self.raw[end.saturating_sub(max_words)..end].join(" ")
+    }
+
+    /// Shortest time this slide must be up before it may change: the setting, or half the time its
+    /// words take at the singer's pace (from where they started on it to the advance point).
+    fn min_time_ms(&self) -> u64 {
+        let base = self.settings.min_slide_ms as u64;
+        match (self.pace_ms, self.trigger_word()) {
+            (Some(pace), Some(t)) => base.max((pace * (t + 1).saturating_sub(self.start_word) as f32 * MIN_TIME_SHARE) as u64),
+            _ => base,
+        }
     }
 
     /// Feed the latest transcript words (normalized, oldest first), without word timings.
@@ -501,8 +552,11 @@ impl LyricFollower {
                         }
                     }
                     let too_far = a.end > self.cursor.saturating_add(reach) && !(a.matched >= STRONG_MATCHED && a.conf >= STRONG_CONF);
-                    if too_far {
-                        // Probably the same words further on — stay put until it's clear.
+                    // Into this slide only on words sung since it went live (not the old slide's lingering last line).
+                    let fresh = hw[a.start..a.row].iter().filter(|w| w.end_ms >= self.live_since_ms).count();
+                    let stale = a.end > self.prev_len && fresh < FRESH_MIN.min(a.matched);
+                    if too_far || stale {
+                        // Probably the same words further on (or still the last slide) — stay put until it's clear.
                     } else if a.end > self.cursor {
                         self.cursor = a.end; // only ever forward
                         self.last_word_ms = Some(hw[a.row - 1].end_ms);
@@ -638,7 +692,7 @@ impl LyricFollower {
         if let Some(reason) = reason {
             let blocked = if now_ms < self.hold_until_ms {
                 Some("paused after a manual slide change".to_string())
-            } else if now_ms < self.live_since_ms + self.settings.min_slide_ms as u64 {
+            } else if now_ms < self.live_since_ms + self.min_time_ms() {
                 Some("slide hasn't been up long enough".to_string())
             } else {
                 None
@@ -1057,5 +1111,79 @@ mod tests {
         // Then the singer really carries on: it follows.
         heard.extend(timed(&["sweet", "the", "sound"], 3300, 400));
         assert_eq!(f.hear_timed(&heard, 4500).sung_word, Some(5));
+    }
+
+    #[test]
+    fn old_slides_last_line_does_not_move_the_new_slide_on() {
+        // Owner: "quickly goes to the next slide after it has changed". The old slide's last line is still in
+        // the transcript (re-heard with slightly different timings) and the new slide starts with the same line.
+        const LIVE: &str = "We lift our hands to You\nHoly holy holy is the Lord God";
+        const NEXT: &str = "Holy holy holy is the Lord God\nAlmighty";
+        const AFTER: &str = "The earth is filled with His glory";
+        let line = ["holy", "holy", "holy", "is", "the", "lord", "god"];
+        let mut f = LyricFollower::new(settings(1));
+        f.set_slides(None, s(1, LIVE), Some(s(2, NEXT)), 0, SyncKind::Auto);
+        let mut heard = timed(&["we", "lift", "our", "hands", "to", "you"], 500, 400);
+        heard.extend(timed(&line, 2900, 400));
+        assert!(f.hear_timed(&heard, 5600).advance.is_some());
+        // The operator changed it at 5.6 s as the singer finished — no previous-slide context.
+        f.set_slides(None, s(2, NEXT), Some(s(3, AFTER)), 5600, SyncKind::Manual);
+        // The next listen hears the same old line, its word ends placed a little later.
+        let relisten = timed(&line, 3300, 380);
+        let up = f.hear_timed(&relisten, 6000);
+        assert_eq!(up.sung_word, None, "the lingering line isn't this slide's yet: {up:?}");
+        assert!(up.advance.is_none(), "{up:?}");
+        // Then they really sing it: it follows and changes at the end as usual.
+        let mut now = relisten.clone();
+        now.extend(timed(&line, 6200, 450));
+        let up = f.hear_timed(&now, 9200);
+        assert_eq!(up.sung_word, Some(6));
+        now.extend(timed(&["almighty"], 9300, 450));
+        assert!(f.hear_timed(&now, 9800).advance.is_some());
+    }
+
+    #[test]
+    fn the_hint_for_the_speech_engine_is_only_words_already_sung() {
+        let mut f = LyricFollower::new(settings(1));
+        f.set_slides(Some(s(0, C)), s(1, A), Some(s(2, B)), 0, SyncKind::Auto);
+        let heard = timed(&["amazing", "grace", "how", "sweet"], 500, 400);
+        f.hear_timed(&heard, 2000);
+        let p = f.prompt_text(40).to_lowercase();
+        assert!(p.ends_with("amazing grace how sweet"), "{p}");
+        for w in ["sound", "wretch", "lost", "found"] {
+            assert!(!p.split_whitespace().any(|x| x == w), "upcoming word '{w}' in the hint: {p}");
+        }
+    }
+
+    #[test]
+    fn a_word_counts_once_two_listens_agree() {
+        let mut ag = WordAgreement::default();
+        let w = |t: &str, e: u64| HeardWord { word: t.into(), end_ms: e };
+        // First listen: nothing confirmed yet.
+        assert!(ag.confirm(&[w("amazing", 1000), w("grace", 1400), w("how", 1800)]).is_empty());
+        // Second listen: "how" became "house" (a guess), a new word "sweet" appears.
+        let c = ag.confirm(&[w("amazing", 1050), w("grace", 1420), w("house", 1900), w("sweet", 2300)]);
+        assert_eq!(c.iter().map(|x| x.word.as_str()).collect::<Vec<_>>(), ["amazing", "grace"]);
+        // Third: "how sweet" both agree with... only "sweet" now (house → how changed again).
+        let c = ag.confirm(&[w("grace", 1400), w("how", 1850), w("sweet", 2250)]);
+        assert_eq!(c.iter().map(|x| x.word.as_str()).collect::<Vec<_>>(), ["grace", "sweet"]);
+    }
+
+    #[test]
+    fn a_slide_is_not_left_much_faster_than_it_can_be_sung() {
+        let mut f = LyricFollower::new(settings(1));
+        f.set_slides(None, s(1, A), Some(s(2, B)), 0, SyncKind::Auto);
+        // Learns a pace of 500 ms per word on slide 1.
+        let heard = timed(&words(A).iter().map(|x| x.as_str()).collect::<Vec<_>>(), 500, 500);
+        assert!(f.hear_timed(&heard, 7000).advance.is_some());
+        f.set_slides(Some(s(1, A)), s(2, B), Some(s(3, C)), 7000, SyncKind::Auto);
+        // A burst of slide-2 words 1.5 s later (a misfire) is held back: 13 words at 500 ms need ~3.2 s.
+        let mut h2 = heard.clone();
+        h2.extend(timed(&words(B).iter().map(|x| x.as_str()).collect::<Vec<_>>(), 7100, 100));
+        let up = f.hear_timed(&h2, 8500);
+        if let Some(a) = up.advance {
+            assert!(!a.allowed, "{a:?}");
+            assert_eq!(a.blocked.as_deref(), Some("slide hasn't been up long enough"));
+        }
     }
 }

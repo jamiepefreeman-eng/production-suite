@@ -744,6 +744,8 @@ export interface FollowStatus {
   latency_ms: number;
   /** The singer went somewhere else in the song: this slide (Assist: Enter takes it). */
   jump: [number, number] | null;
+  /** A rehearsal recording (audio + what was heard and decided) is running. */
+  recording: boolean;
 }
 export interface SpeechModel { name: string; size_mb: number; note: string; path: string; downloaded: boolean }
 export interface ModelProgress { name: string; downloaded: number; total: number | null }

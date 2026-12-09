@@ -98,6 +98,8 @@ pub fn run() {
             lyric_follow::follow_status,
             lyric_follow::follow_set_gate,
             lyric_follow::follow_take,
+            lyric_follow::follow_record,
+            lyric_follow::follow_open_recordings,
             lyric_follow::follow_models,
             lyric_follow::follow_download_model,
             midi_link::midi_connect,

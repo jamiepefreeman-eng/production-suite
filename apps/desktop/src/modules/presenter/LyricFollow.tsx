@@ -241,6 +241,7 @@ export default function LyricFollowPanel() {
             )
           )}
           {st.error && <div className="warn">⚠ {st.error}</div>}
+          <RehearsalRecorder recording={st.recording} />
         </div>
       )}
 
@@ -337,7 +338,7 @@ export default function LyricFollowPanel() {
           <input type="range" min={0} max={15000} step={500} value={fs.manual_hold_ms} onChange={(e) => setFs({ manual_hold_ms: Number(e.target.value) })} />
           <label className="inline">
             <input type="checkbox" checked={fs.bias_prompt} onChange={(e) => setFs({ bias_prompt: e.target.checked })} />
-            Hint upcoming lyrics to the speech engine (more accurate)
+            Hint the words already sung to the speech engine (more accurate)
           </label>
           <label className="inline" title="The speech engine hears words a moment late. With this on, while the singer is still singing it moves on one word at their pace instead of waiting to hear it — never more than one word ahead, and not during pauses.">
             <input type="checkbox" checked={fs.predict ?? true} onChange={(e) => setFs({ predict: e.target.checked })} />
@@ -349,6 +350,50 @@ export default function LyricFollowPanel() {
           </label>
         </div>
       )}
+    </div>
+  );
+}
+
+/** Record a run-through (mic audio + what Lyric Follow heard and decided) to send in for tuning. */
+function RehearsalRecorder({ recording }: { recording: boolean }) {
+  const [since, setSince] = useState<number | null>(null);
+  const [, tick] = useState(0);
+  const [saved, setSaved] = useState<string | null>(null);
+  useEffect(() => {
+    if (!recording) return setSince(null);
+    setSince((s) => s ?? Date.now());
+    const t = window.setInterval(() => tick((n) => n + 1), 1000);
+    return () => window.clearInterval(t);
+  }, [recording]);
+  const secs = since ? Math.floor((Date.now() - since) / 1000) : 0;
+  const toggle = async () => {
+    try {
+      const dir = await api.followRecord(!recording);
+      if (dir) {
+        setSaved(dir);
+        pushLog("info", `Rehearsal recording saved: ${dir}`);
+      }
+    } catch (e) {
+      pushLog("warn", String(e));
+    }
+  };
+  return (
+    <div className="follow-rec">
+      <div className="row">
+        <button className={recording ? "danger" : ""} onClick={() => void toggle()} title="Saves the mic audio and a log of what was heard and decided">
+          {recording ? `■ Stop & save (${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")})` : "● Record rehearsal"}
+        </button>
+        <button className="link" onClick={() => void api.followOpenRecordings().catch((e) => pushLog("warn", String(e)))}>
+          Show recordings
+        </button>
+      </div>
+      <small className="muted">
+        {recording
+          ? "Sing through the song as normal — change slides by hand whenever Follow gets it wrong."
+          : saved
+            ? "Saved. Zip the folder and send it in, so Follow can be tuned to your voice and room."
+            : "Records the mic and what Follow heard and decided, to tune it to your singing."}
+      </small>
     </div>
   );
 }

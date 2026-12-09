@@ -3,7 +3,8 @@
 //! ```text
 //!  [capture thread]  audio device, one channel -> 16 kHz -> ring buffer
 //!  [follow thread]   every ~0.4 s (or as fast as the computer transcribes): last 6 s -> voice gate
-//!                    -> Whisper (with word end times) -> LyricFollower.hear_timed()
+//!                    -> Whisper (with word end times, hinted with the words already sung)
+//!                    -> WordAgreement (a word counts once two listens agree) -> LyricFollower.hear_timed()
 //!                                               -> Assist: highlight Next
 //!                                                  Auto:   engine GoSlide(next)
 //!  [follow-tick]     every 50 ms: LyricFollower.tick() moves on word by word at the singer's pace
@@ -22,7 +23,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 use suite_core::engine::Command;
-use suite_core::presenter::follow::{normalize_word, FollowMode, FollowUpdate, HeardWord, LyricFollower, SlideRef, SongSlide, SyncKind};
+use suite_core::presenter::follow::{normalize_word, FollowMode, FollowUpdate, HeardWord, LyricFollower, SlideRef, SongSlide, SyncKind, WordAgreement};
 use tauri::{AppHandle, Emitter, Manager, State};
 
 pub const SAMPLE_RATE: u32 = 16_000;
@@ -36,6 +37,8 @@ const TICK: Duration = Duration::from_millis(50);
 /// The voice gate for word-by-word ticks looks at this much recent audio.
 const TICK_GATE_SECS: f32 = 0.35;
 const PENDING_TIMEOUT_MS: u64 = 2500;
+/// A rehearsal recording keeps at most this much audio (16 kHz mono 16-bit ≈ 1.9 MB a minute).
+const RECORD_MAX_SECS: usize = 40 * 60;
 
 fn now_ms() -> u64 {
     static T0: OnceLock<Instant> = OnceLock::new();
@@ -76,6 +79,8 @@ pub struct FollowStatus {
     pub latency_ms: u64,
     /// The singer went somewhere else in the song: this slide (Assist: Enter takes it).
     pub jump: Option<(u32, u32)>,
+    /// A rehearsal recording (audio + what was heard and decided) is running.
+    pub recording: bool,
 }
 
 #[derive(Default)]
@@ -92,15 +97,39 @@ pub struct FollowRuntime {
     stop: Option<Arc<AtomicBool>>,
     input: Option<FollowInput>,
     status: FollowStatus,
+    /// The running capture's ring (the recorder copies the audio from it).
+    ring: Option<Arc<Mutex<Ring>>>,
+    /// Rehearsal recording: when it started (follower clock) and the event log (JSON lines).
+    rec: Option<(u64, Vec<serde_json::Value>)>,
+}
+
+impl FollowRuntime {
+    /// Add one line to the rehearsal log (`t` = ms since the recording started).
+    fn log(&mut self, mut v: serde_json::Value) {
+        if let Some((t0, lines)) = self.rec.as_mut() {
+            v["t"] = serde_json::json!(now_ms().saturating_sub(*t0));
+            lines.push(v);
+        }
+    }
+    fn rec_ms(&self, at: u64) -> i64 {
+        self.rec.as_ref().map_or(at as i64, |(t0, _)| at as i64 - *t0 as i64)
+    }
 }
 
 struct Ring {
     buf: VecDeque<f32>,
     cap: usize,
+    /// Rehearsal recording: every sample since it started (16-bit).
+    rec: Option<Vec<i16>>,
 }
 
 impl Ring {
     fn push(&mut self, s: &[f32]) {
+        if let Some(r) = self.rec.as_mut() {
+            if r.len() < SAMPLE_RATE as usize * RECORD_MAX_SECS {
+                r.extend(s.iter().map(|x| (x.clamp(-1.0, 1.0) * 32767.0) as i16));
+            }
+        }
         self.buf.extend(s);
         let extra = self.buf.len().saturating_sub(self.cap);
         self.buf.drain(..extra);
@@ -149,13 +178,23 @@ pub fn on_slide_live(state: &AppState, app: &AppHandle, presentation: u32, slide
     // Only keep listening through the old slide's tail if we really came from it.
     let came_from_prev = auto && f.live().is_some() && pos.is_some() && was.map(|w| w + 1) == pos;
     f.set_slides(
-        if came_from_prev { prev } else { None },
+        if came_from_prev { prev.clone() } else { None },
         SlideRef { presentation, slide, text: live_text },
-        next,
+        next.clone(),
         now_ms(),
         if came_from_prev || jumped { kind } else { SyncKind::Manual },
     );
     let (live, nxt, trig) = (f.live(), f.next(), f.trigger_word());
+    if rt.rec.is_some() {
+        let used_prev = if came_from_prev { prev.as_ref().map(|p| p.text.to_string()) } else { None };
+        let line = serde_json::json!({
+            "kind": "slide", "presentation": presentation, "slide": slide,
+            "sync": if came_from_prev || jumped { if kind == SyncKind::Auto { "auto" } else { "manual" } } else { "manual" },
+            "jumped": jumped, "prev": used_prev, "live": live_text,
+            "next": next.as_ref().map(|n| n.text.to_string()), "next_id": nxt,
+        });
+        rt.log(line);
+    }
     rt.status.live = live;
     rt.status.next = nxt;
     rt.status.trigger_word = trig;
@@ -338,6 +377,7 @@ fn spawn_follow(state: Arc<AppState>, app: AppHandle, model: PathBuf, ring: Arc<
                 }
             };
             spawn_ticker(state.clone(), app.clone(), ring.clone(), stop.clone());
+            let mut agree = WordAgreement::default();
             while !stop.load(Ordering::SeqCst) {
                 let started = Instant::now();
                 let (samples, gate_samples, captured_ms) = {
@@ -357,18 +397,24 @@ fn spawn_follow(state: Arc<AppState>, app: AppHandle, model: PathBuf, ring: Arc<
                     (gate, prompt)
                 };
                 let voice = level >= gate && samples.len() >= SAMPLE_RATE as usize;
+                if !voice {
+                    agree.reset();
+                }
                 if voice {
                     match tx.transcribe(&samples, prompt.as_deref()) {
                         Ok(t) => {
                             // Word end times on the follower's clock: the chunk ended when it was captured.
                             let chunk_start = captured_ms.saturating_sub(samples.len() as u64 * 1000 / SAMPLE_RATE as u64);
-                            let words: Vec<HeardWord> = t
+                            let all: Vec<HeardWord> = t
                                 .words
                                 .iter()
                                 .map(|(w, end)| HeardWord { word: normalize_word(w), end_ms: chunk_start + *end as u64 })
                                 .filter(|w| !w.word.is_empty())
                                 .collect();
-                            handle_words(&state, &t.text, &words, started.elapsed().as_millis() as u64)
+                            // Only words two listens in a row agree on: the newest word of a listen is often a guess.
+                            let words = agree.confirm(&all);
+                            let heard = Heard { text: &t.text, all: &all, prompt: prompt.as_deref(), level_db: level };
+                            handle_words(&state, &heard, &words, started.elapsed().as_millis() as u64)
                         }
                         Err(e) => state.follow.lock().unwrap().status.error = Some(e),
                     }
@@ -402,6 +448,9 @@ fn spawn_ticker(state: Arc<AppState>, app: AppHandle, ring: Arc<Mutex<Ring>>, st
                 let up = f.tick(now, level >= gate);
                 let before = (rt.status.sung_word, rt.status.ready, rt.status.in_previous);
                 go = apply_update(&state, &mut rt, up, now);
+                if let Some(g) = go {
+                    rt.log(serde_json::json!({ "kind": "tick_advance", "went": g }));
+                }
                 changed = before != (rt.status.sung_word, rt.status.ready, rt.status.in_previous);
                 if changed {
                     emit(&app, &rt);
@@ -471,16 +520,36 @@ fn take_jump(rt: &mut FollowRuntime, target: (u32, u32), word: usize, now: u64) 
     Some(target)
 }
 
-fn handle_words(state: &AppState, text: &str, words: &[HeardWord], latency_ms: u64) {
+/// One listen, for the status line and the rehearsal log.
+struct Heard<'a> {
+    text: &'a str,
+    all: &'a [HeardWord],
+    prompt: Option<&'a str>,
+    level_db: f32,
+}
+
+fn handle_words(state: &AppState, heard: &Heard, words: &[HeardWord], latency_ms: u64) {
     let now = now_ms();
     let go = {
         let mut rt = state.follow.lock().unwrap();
-        rt.status.heard = text.trim().to_string();
+        rt.status.heard = heard.text.trim().to_string();
         rt.status.latency_ms = latency_ms;
         rt.status.error = None;
         let Some(f) = rt.follower.as_mut() else { return };
         let up = f.hear_timed(words, now);
-        apply_update(state, &mut rt, up, now)
+        let logged = rt.rec.is_some().then(|| up.clone());
+        let go = apply_update(state, &mut rt, up, now);
+        if let Some(up) = logged {
+            let w = |ws: &[HeardWord]| ws.iter().map(|x| serde_json::json!([x.word, rt.rec_ms(x.end_ms)])).collect::<Vec<_>>();
+            let line = serde_json::json!({
+                "kind": "heard", "text": heard.text.trim(), "words": w(heard.all), "confirmed": w(words),
+                "prompt": heard.prompt, "latency_ms": latency_ms, "level_db": heard.level_db,
+                "sung_word": up.sung_word, "confidence": up.confidence, "matched": up.matched,
+                "advance": up.advance, "jump": up.jump, "went": go,
+            });
+            rt.log(line);
+        }
+        go
     };
     if let Some((presentation, slide)) = go {
         state.dispatch(Command::GoSlide { presentation, slide });
@@ -488,6 +557,9 @@ fn handle_words(state: &AppState, text: &str, words: &[HeardWord], latency_ms: u
 }
 
 fn stop(state: &AppState, app: &AppHandle) {
+    if state.follow.lock().unwrap().rec.is_some() {
+        let _ = finish_recording(state, app);
+    }
     let mut rt = state.follow.lock().unwrap();
     if let Some(s) = rt.stop.take() {
         s.store(true, Ordering::SeqCst);
@@ -513,12 +585,15 @@ fn start_blocking(st: Arc<AppState>, app: AppHandle, input: FollowInput) -> Resu
     if !input.model.exists() {
         return Err("Download a speech model first".into());
     }
-    let ring = Arc::new(Mutex::new(Ring { buf: VecDeque::new(), cap: SAMPLE_RATE as usize * (WINDOW_SECS + 1) }));
+    let ring = Arc::new(Mutex::new(Ring { buf: VecDeque::new(), cap: SAMPLE_RATE as usize * (WINDOW_SECS + 1), rec: None }));
     let flag = Arc::new(AtomicBool::new(false));
     spawn_capture(&input, ring.clone(), flag.clone(), st.clone())?;
     {
         let mut rt = st.follow.lock().unwrap();
         rt.stop = Some(flag.clone());
+        rt.ring = Some(ring.clone());
+        rt.rec = None;
+        rt.status.recording = false;
         rt.input = Some(input.clone());
         rt.status.running = true;
         rt.status.error = None;
@@ -538,6 +613,114 @@ fn start_blocking(st: Arc<AppState>, app: AppHandle, input: FollowInput) -> Resu
     }
     let status = st.follow.lock().unwrap().status.clone();
     Ok(status)
+}
+
+// ───────────────────────────────────────────── rehearsal recording
+
+/// Start (`on`) or stop a rehearsal recording. Stopping saves it and returns its folder.
+#[tauri::command]
+pub fn follow_record(app: AppHandle, state: State<'_, Arc<AppState>>, on: bool) -> Result<Option<String>, String> {
+    if !on {
+        let r = finish_recording(&state, &app).map(Some);
+        emit(&app, &state.follow.lock().unwrap());
+        return r;
+    }
+    let show = state.show();
+    let mut rt = state.follow.lock().unwrap();
+    if !rt.status.running {
+        return Err("Start listening first".into());
+    }
+    let ring = rt.ring.clone().ok_or("Start listening first")?;
+    ring.lock().unwrap().rec = Some(Vec::with_capacity(SAMPLE_RATE as usize * 60));
+    rt.rec = Some((now_ms(), vec![]));
+    rt.status.recording = true;
+    let model = rt.input.as_ref().and_then(|i| i.model.file_name()).map(|n| n.to_string_lossy().to_string());
+    let gate = rt.input.as_ref().map(|i| i.gate_db);
+    rt.log(serde_json::json!({
+        "kind": "start", "version": app.package_info().version.to_string(), "os": std::env::consts::OS,
+        "model": model, "gate_db": gate, "settings": show.lyric_follow,
+    }));
+    emit(&app, &rt);
+    drop(rt);
+    // Log the slide that is already up.
+    if let Some((p, s)) = state.engine.lock().unwrap().live_slide() {
+        let mut rt = state.follow.lock().unwrap();
+        let text = show.slide_text(p, s).unwrap_or("").to_string();
+        rt.log(serde_json::json!({ "kind": "slide", "presentation": p, "slide": s, "sync": "already_live", "live": text }));
+    }
+    Ok(None)
+}
+
+/// Save the recording to app data "Lyric Follow recordings/<date time>/" (audio.wav + log.jsonl).
+fn finish_recording(state: &AppState, app: &AppHandle) -> Result<String, String> {
+    let (lines, audio) = {
+        let mut rt = state.follow.lock().unwrap();
+        rt.status.recording = false;
+        let Some((_, lines)) = rt.rec.take() else { return Err("Not recording".into()) };
+        let audio = rt.ring.as_ref().and_then(|r| r.lock().unwrap().rec.take()).unwrap_or_default();
+        (lines, audio)
+    };
+    let dir = recordings_dir(app)?.join(format!("Rehearsal {}", stamp()));
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    std::fs::write(dir.join("audio.wav"), wav_bytes(&audio, SAMPLE_RATE)).map_err(|e| e.to_string())?;
+    let mut text = String::new();
+    for l in lines {
+        text.push_str(&l.to_string());
+        text.push('\n');
+    }
+    std::fs::write(dir.join("log.jsonl"), text).map_err(|e| e.to_string())?;
+    Ok(dir.to_string_lossy().to_string())
+}
+
+fn recordings_dir(app: &AppHandle) -> Result<PathBuf, String> {
+    Ok(app.path().app_data_dir().map_err(|e| e.to_string())?.join("Lyric Follow recordings"))
+}
+
+/// Open the recordings folder in Finder / Explorer.
+#[tauri::command]
+pub fn follow_open_recordings(app: AppHandle) -> Result<(), String> {
+    let dir = recordings_dir(&app)?;
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    crate::songs::open_with_system(&dir.to_string_lossy())
+}
+
+/// "2026-12-09 19.42.05" (UTC) for folder names — no date crate needed.
+fn stamp() -> String {
+    let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+    let (days, rem) = ((secs / 86_400) as i64, secs % 86_400);
+    // Days since 1970-01-01 → civil date (Howard Hinnant's algorithm).
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + i64::from(m <= 2);
+    format!("{y:04}-{m:02}-{d:02} {:02}.{:02}.{:02}", rem / 3600, rem / 60 % 60, rem % 60)
+}
+
+/// 16-bit mono PCM WAV.
+fn wav_bytes(samples: &[i16], rate: u32) -> Vec<u8> {
+    let data = (samples.len() * 2) as u32;
+    let mut b = Vec::with_capacity(44 + data as usize);
+    b.extend_from_slice(b"RIFF");
+    b.extend_from_slice(&(36 + data).to_le_bytes());
+    b.extend_from_slice(b"WAVEfmt ");
+    b.extend_from_slice(&16u32.to_le_bytes());
+    b.extend_from_slice(&1u16.to_le_bytes()); // PCM
+    b.extend_from_slice(&1u16.to_le_bytes()); // mono
+    b.extend_from_slice(&rate.to_le_bytes());
+    b.extend_from_slice(&(rate * 2).to_le_bytes());
+    b.extend_from_slice(&2u16.to_le_bytes());
+    b.extend_from_slice(&16u16.to_le_bytes());
+    b.extend_from_slice(b"data");
+    b.extend_from_slice(&data.to_le_bytes());
+    for s in samples {
+        b.extend_from_slice(&s.to_le_bytes());
+    }
+    b
 }
 
 #[tauri::command]
@@ -670,6 +853,19 @@ pub async fn follow_download_model(app: AppHandle, name: String) -> Result<PathB
 mod tests {
     use super::*;
     use suite_core::presenter::{Arrangement, Slide};
+
+    #[test]
+    fn wav_header_and_date_stamp() {
+        let w = wav_bytes(&[0, 1000, -1000], 16_000);
+        assert_eq!(&w[..4], b"RIFF");
+        assert_eq!(&w[8..16], b"WAVEfmt ");
+        assert_eq!(u32::from_le_bytes(w[24..28].try_into().unwrap()), 16_000);
+        assert_eq!(u32::from_le_bytes(w[40..44].try_into().unwrap()), 6);
+        assert_eq!(w.len(), 50);
+        let s = stamp();
+        assert_eq!(s.len(), 19, "{s}");
+        assert!(s.starts_with("20"), "{s}");
+    }
 
     #[test]
     fn jump_candidates_start_after_the_live_slide() {

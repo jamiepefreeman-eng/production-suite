@@ -533,6 +533,7 @@ fn write_typescript_contract() {
             reason: Some("near the end".into()),
             latency_ms: 900,
             jump: Some((1, 7)),
+            recording: true,
         },
     );
     o.add("followStatusIdle", "T.FollowStatus", &crate::lyric_follow::FollowStatus::default());

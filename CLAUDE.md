@@ -476,6 +476,23 @@ and `freeman-creative.png` are no longer shown but kept.
   `PartsPanel` (multi-select, material / colour / hide / lock / delete with restore), `replaceModelFile` (keeps matched pieces' settings,
   new ones "(new)", logs missing). Lighting's 2D plan skips hidden items and the default stage, model footprint from part bounds.
 
+## Lyric Follow reliability + rehearsal recorder (v0.31.0)
+
+* Owner (M5 Mac, one singer + guitar, all three models tried): changes too early, changes again right after a change, hunts
+  for the words on other slides. Causes found: (1) the Whisper `initial_prompt` was the UPCOMING 36 lyrics — on unclear audio
+  Whisper writes out its hint, so it "heard" words before they were sung (early changes, false jumps); `prompt_text` now gives
+  only words already sung (up to the cursor). (2) The newest word of each 6 s listen is a guess: `follow::WordAgreement` passes a
+  word on only when two listens in a row agree (same word, end within `AGREE_MS` 700) — reset when the voice gate closes; costs
+  one listen (~0.4 s). (3) Into the live/next slide only on `FRESH_MIN` 2 matched words sung after the slide went live (a long shared
+  line ≥ 6 words counted as "strong" and skipped the reach rule — test `old_slides_last_line_does_not_move_the_new_slide_on`).
+  (4) `min_time_ms`: a slide can't be left before half the time its words take at the learned pace (`MIN_TIME_SHARE`), from
+  `start_word` (0 or a jump's landing word).
+* Rehearsal recorder (Follow panel while listening: ● Record rehearsal / ■ Stop & save, Show recordings): `follow_record {on}`
+  copies the capture into `Ring.rec` (16-bit, ≤ 40 min) and logs JSON lines in `FollowRuntime.rec` — `start` (version, model, gate,
+  settings), `slide` (sync, prev/live/next text used), `heard` (text, all words + confirmed words with ms since start, prompt,
+  latency, level, sung_word, confidence, advance, jump, went), `tick_advance`. Saved to app data "Lyric Follow recordings/
+  Rehearsal <UTC stamp>/audio.wav + log.jsonl" (also on stop). Replay a log through `LyricFollower` to tune without a singer.
+
 ## Must verify on real gear (tell the owner before relying on it)
 
 - [x] COB Cannon Wash 4ch (= R G B A, Open Fixture Library) and Intimidator Spot LED 250 Advanced 13ch (QLC+ library)
@@ -552,6 +569,8 @@ and `freeman-creative.png` are no longer shown but kept.
       real band (≈ 4 words + 2 listens) and that look-alike sections (Chorus vs Chorus 2 with small changes) don't jump wrongly.
 - [ ] Media (v0.27.0): the bin opens with a video on screen on the Mac; video sound (`volume` > 0) autoplays unmuted in WKWebView
       (else it plays silently); transitions/fades look smooth on the outputs; Visualizer effects need WebKit 18 (macOS 15)
+- [ ] Lyric Follow v0.31.0 (unit tests only): does it still change early / double-change / hunt with one singer + guitar on the
+      owner's M5? Ask for a rehearsal recording (zip of the "Rehearsal …" folder) and replay its log.jsonl
 - [ ] Stage layouts (v0.29.0): text sizes / shrink-to-fit on the real stage monitor; Lyric Follow tuning with a real band (does it
       still change early? check the Advance timing slider — 0–1 word is now recommended)
 - [ ] SongSelect file variants (lyrics .txt checked against the documented layout; chord-sheet .txt not handled)
