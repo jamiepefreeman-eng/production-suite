@@ -1214,6 +1214,7 @@ input.mid { width: 110px; }
 /* Moving preview of a bin video: one JPEG strip of frames stepped through by CSS (v0.27.1) */
 /* 6 frames (mediaThumbs.ts STRIP_FRAMES): 600% wide, stepping 0% → 20% → … → 100%. */
 .media-strip { background-repeat: no-repeat; background-size: 600% 100%; animation: media-strip 4.2s steps(6) infinite; }
+.media-strip.paused { animation: none; background-position: 0% 0; }
 @keyframes media-strip { from { background-position: 0% 0; } to { background-position: 120% 0; } }
 
 /* Stage display layouts (v0.29.0): boxes positioned in % of the screen, text sized in % of its height */
@@ -1341,3 +1342,6 @@ input.mid { width: 110px; }
 .pe-slot input[type=color] { width: 28px; height: 22px; padding: 0; }
 .pe-gobo { gap: 4px; font-size: 12px; }
 .profile-editor { overflow: auto; }
+.lk-cl-scenes { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; max-height: 220px; overflow: auto; }
+.lk-cl-scene { cursor: grab; font-size: 12px; padding: 3px 8px; }
+.lk-cl-head .icon.on { color: var(--accent); }

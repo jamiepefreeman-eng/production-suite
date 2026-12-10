@@ -525,6 +525,26 @@ and `freeman-creative.png` are no longer shown but kept.
   Build & patch N at the next free address (`nextFreeAddress`). Editing an existing type adds "Save as new mode". Id
   `custom-<man>-<model>-<mode>`; a "14ch"-style mode follows the real channel count.
 
+## Gobos in 3D, cue list from the Show page, bin stills, Lyric Follow matching (v0.33.0)
+
+* Gobos: `shared/stage3d/gobos.ts` draws a pattern per slot (canvas, cached; slot N = pattern N — the real glass isn't known) —
+  `goboTexture` for `SpotLight.map` (projected on walls / floor / people) and `beamTexture` (streaks around the haze cone, sampled
+  from the pattern). Fixtures with > 1 gobo slot get `castShadow = true` (map needs it; nothing casts shadows) with the open texture
+  from the start, so a gobo change only swaps textures (no shader recompiles); `renderer.shadowMap.enabled`. Gobo rotation isn't shown.
+* Show page: cue buttons drag (kind "cue") into the cue list outside Arrange; `CueList` "✦ Scenes" drawer (`ScenePalette`, by cue
+  group) — drag a scene onto / between steps, click = new step at the end. Works in Program's docked list too.
+* Media bin: tiles show the still (`VideoStill` without `moving` = `thumb`, or the strip's first frame `.media-strip.paused`); pointed
+  at they play (or run the strip while a video is on screen); the preview column plays the one pointed at.
+* Lyric Follow (owner: still jumps, struggles even when slides don't share words): `canonical()` sound-alike spellings (your/you're,
+  know/no, son/sun, reign/rain, holy/wholly, one/won/1, hallelujah/alleluia…) count as 0.95 similar; ad-libs heard (`is_filler`:
+  oh/yeah/whoa…) cost 0.1 to skip, fillers / stage directions in the lyrics (`is_skippable_lyric`: "(x2)", "Repeat"…) 0.05;
+  `trigger_word` ignores trailing stage directions; `WordAgreement` = end within 1200 ms (was 700) and similarity ≥ 0.75; jumps only
+  after `LOST_MS` 2.5 s in which the live context explained nothing (`explained_ms`). Tests: `ad_libs_and_sound_alike_words_still_follow`,
+  `a_short_burst_of_another_slides_words_does_not_jump`.
+* Replay a rehearsal: `FOLLOW_LOG=/path/log.jsonl cargo test -p production-suite replay_rehearsal -- --ignored --nocapture` (src-tauri
+  lyric_follow.rs) prints each listen with what Follow did then and would do now.
+* Disk: `target/` grows past 50 GB in long sessions ("No space left on device") — delete `target/debug/incremental`.
+
 ## Must verify on real gear (tell the owner before relying on it)
 
 - [x] COB Cannon Wash 4ch (= R G B A, Open Fixture Library) and Intimidator Spot LED 250 Advanced 13ch (QLC+ library)
@@ -603,6 +623,7 @@ and `freeman-creative.png` are no longer shown but kept.
       (else it plays silently); transitions/fades look smooth on the outputs; Visualizer effects need WebKit 18 (macOS 15)
 - [ ] Lighting v0.32.0 (Chromium + unit tests only): per-channel sliders on the real Intimidator Spots (shutter/strobe ranges differ per
       fixture — sliders send raw DMX, no named ranges yet); hand-built fixtures on real gear; cue-list drag in WKWebView / WebView2
+- [ ] Gobos (v0.33.0): projection look / speed on the Mac (one shadow-casting spotlight per gobo fixture; fine in Chromium/SwiftShader)
 - [ ] Lyric Follow v0.31.0 (unit tests only): does it still change early / double-change / hunt with one singer + guitar on the
       owner's M5? Ask for a rehearsal recording (zip of the "Rehearsal …" folder) and replay its log.jsonl
 - [ ] Stage layouts (v0.29.0): text sizes / shrink-to-fit on the real stage monitor; Lyric Follow tuning with a real band (does it

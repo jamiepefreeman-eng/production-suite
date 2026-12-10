@@ -3,6 +3,7 @@
 // receives — from this app, or from an external console.
 
 import * as THREE from "three";
+import { beamTexture, goboTexture } from "./gobos";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { TransformControls } from "three/examples/jsm/controls/TransformControls.js";
 import { mediaUrl } from "../bridge";
@@ -70,6 +71,8 @@ export class StageScene {
   constructor(private host: HTMLElement, private cb: SceneCallbacks) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
     this.renderer.setPixelRatio(window.devicePixelRatio);
+    // Needed for gobo projection (SpotLight.map only works on a light that casts shadows; nothing else casts any).
+    this.renderer.shadowMap.enabled = true;
     this.renderer.setClearColor(0x05060a);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.localClippingEnabled = true;
@@ -282,6 +285,19 @@ export class StageScene {
         m.opacity = i * (v.gobo > 0 ? 0.6 : 1) * 0.32 * this.haze;
         f.beam.visible = i > 0.01;
       }
+      if (f.light && f.light.castShadow) {
+        // Gobo wheel fixture: project the slot's pattern (open = plain circle), streak the beam to match.
+        const g = Math.max(0, v.gobo);
+        if (f.light.userData.gobo !== g) {
+          f.light.userData.gobo = g;
+          f.light.map = goboTexture(g);
+          if (f.beam) {
+            const bm = f.beam.material as THREE.MeshBasicMaterial;
+            bm.map = beamTexture(g);
+            bm.needsUpdate = true;
+          }
+        }
+      }
       if (f.light) {
         f.light.color.copy(color);
         // Candela-ish: enough to light a wall a few metres away at full.
@@ -470,8 +486,16 @@ function buildFixture(id: number, profile: FixtureProfile): FixtureObj {
   head.add(beam);
   const light = makeLight(profile.beam_angle, 0.17, 30);
   head.add(light, light.target);
-
-  // TODO: gobo projection (texture on the spotlight's `map`).
+  if (profile.gobo_slots.length > 1) {
+    // Always "casting" (with nothing to cast shadows) so the map is used; switching it on and off would
+    // recompile every material on each gobo change.
+    light.castShadow = true;
+    light.shadow.mapSize.set(64, 64);
+    light.map = goboTexture(0);
+    light.userData.gobo = 0;
+    const bm = beam.material as THREE.MeshBasicMaterial;
+    bm.map = beamTexture(0);
+  }
   return { id, root, yoke, head, beam, pool: null, glow, light, profile };
 }
 

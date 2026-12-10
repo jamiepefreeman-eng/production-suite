@@ -9,6 +9,7 @@ import { startDrag, useDropTarget, wasDragging, type DragPayload, type Point } f
 import { send, updateShow, useEngine } from "../../shared/store";
 import type { CueListEntry, Show } from "../../shared/types";
 import { effectSwatch } from "./Effects";
+import { cueGroups } from "./Cues";
 
 type Zone = "before" | "after" | "add";
 
@@ -36,6 +37,7 @@ export default function CueList({ show, onClose }: { show: Show; onClose?: () =>
   const { cueListEntry } = useEngine();
   const [editing, setEditing] = useState<number | null>(null);
   const [collapsed, setCollapsed] = useState(false);
+  const [scenesOpen, setScenesOpen] = useState(false);
   const list = show.cue_list;
   const pos = list.findIndex((e) => e.id === cueListEntry);
   const next = list[pos + 1];
@@ -131,10 +133,14 @@ export default function CueList({ show, onClose }: { show: Show; onClose?: () =>
         )}
         <h3>Cue list</h3>
         <span className="grow" />
+        <button className={`icon ${scenesOpen ? "on" : ""}`} onClick={() => setScenesOpen(!scenesOpen)} title="Recorded scenes — drag one onto a step, or between steps">
+          ✦ Scenes
+        </button>
         <button className="icon" onClick={add} title="Add a cue at the end">
           + Cue
         </button>
       </div>
+      {scenesOpen && <ScenePalette show={show} onAdd={(cue) => void dropAt(list.length, "before", { kind: "cue", data: { cue }, label: "" })} />}
       <div className="lk-cl-go">
         <button className="lk-cl-back" onClick={() => send({ type: "cue_list_back" })} disabled={pos <= 0} title="Previous cue">
           ◀
@@ -292,6 +298,42 @@ function StepRow({ className, liveRef, onDrop, children }: { className: string; 
       className={`${className} ${zone ? `drop-${zone}` : ""}`}
     >
       {children}
+    </div>
+  );
+}
+
+/** Every recorded scene, by cue group: drag onto the list (or click to add a step at the end). */
+function ScenePalette({ show, onAdd }: { show: Show; onAdd: (cue: number) => void }) {
+  const groups = [{ name: "", color: "" }, ...cueGroups(show)];
+  return (
+    <div className="lk-cl-scenes">
+      {show.cues.length === 0 && <small className="muted">No scenes yet — record some in ✎ Program.</small>}
+      {groups.map((g) => {
+        const cues = show.cues.filter((c) => (c.group ?? "") === g.name);
+        if (!cues.length) return null;
+        return (
+          <div key={g.name} className="lk-cl-scene-group">
+            {g.name && (
+              <small className="muted" style={g.color ? { borderLeft: `3px solid ${g.color}`, paddingLeft: 4 } : undefined}>
+                {g.name}
+              </small>
+            )}
+            <div className="lk-cl-picks">
+              {cues.map((c) => (
+                <span
+                  key={c.id}
+                  className="lk-cl-chip lk-cl-scene"
+                  title="Drag onto a step (adds it) or between steps (new step) — click to add a step at the end"
+                  onPointerDown={(e) => startDrag(e, { kind: "cue", data: { cue: c.id }, label: c.name })}
+                  onClick={() => !wasDragging() && onAdd(c.id)}
+                >
+                  {c.name}
+                </span>
+              ))}
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }

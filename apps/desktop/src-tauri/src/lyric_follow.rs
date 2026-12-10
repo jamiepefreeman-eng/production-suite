@@ -854,6 +854,73 @@ mod tests {
     use super::*;
     use suite_core::presenter::{Arrangement, Slide};
 
+    /// Replays a rehearsal recording's log through the follower (as it is now) and prints what it would do next to
+    /// what the operator did. `FOLLOW_LOG=/path/log.jsonl cargo test -p production-suite replay_rehearsal -- --ignored --nocapture`
+    #[test]
+    #[ignore]
+    fn replay_rehearsal() {
+        use suite_core::presenter::follow::FollowSettings;
+        let Ok(path) = std::env::var("FOLLOW_LOG") else { return };
+        let text = std::fs::read_to_string(&path).expect("read log");
+        let lines: Vec<serde_json::Value> = text.lines().filter_map(|l| serde_json::from_str(l).ok()).collect();
+        let settings: FollowSettings = lines
+            .iter()
+            .find(|l| l["kind"] == "start")
+            .and_then(|l| serde_json::from_value(l["settings"].clone()).ok())
+            .unwrap_or_default();
+        let mut f = LyricFollower::new(settings);
+        let mut agree = WordAgreement::default();
+        let (mut auto_changes, mut manual_changes) = (0, 0);
+        for l in &lines {
+            let t = l["t"].as_u64().unwrap_or(0);
+            match l["kind"].as_str() {
+                Some("slide") => {
+                    let id = (l["presentation"].as_u64().unwrap_or(0) as u32, l["slide"].as_u64().unwrap_or(0) as u32);
+                    let next_id = l["next_id"].as_array().map(|a| (a[0].as_u64().unwrap_or(0) as u32, a[1].as_u64().unwrap_or(0) as u32));
+                    let txt = |k: &str| l[k].as_str().map(|s| s.to_string());
+                    let (prev, live, next) = (txt("prev"), txt("live").unwrap_or_default(), txt("next"));
+                    let manual = l["sync"] != "auto";
+                    if manual {
+                        manual_changes += 1;
+                    } else {
+                        auto_changes += 1;
+                    }
+                    println!("{t:>7} ── slide {:?} ({}) {:?}", id, if manual { "operator" } else { "follow" }, live.lines().next().unwrap_or(""));
+                    f.set_slides(
+                        prev.as_deref().map(|p| SlideRef { presentation: 0, slide: 0, text: p }),
+                        SlideRef { presentation: id.0, slide: id.1, text: &live },
+                        next.as_deref().zip(next_id).map(|(n, (p, s))| SlideRef { presentation: p, slide: s, text: n }),
+                        t,
+                        if manual { SyncKind::Manual } else { SyncKind::Auto },
+                    );
+                }
+                Some("heard") => {
+                    let all: Vec<HeardWord> = l["words"]
+                        .as_array()
+                        .map(|a| a.iter().map(|w| HeardWord { word: w[0].as_str().unwrap_or("").to_string(), end_ms: w[1].as_i64().unwrap_or(0).max(0) as u64 }).collect())
+                        .unwrap_or_default();
+                    let words = agree.confirm(&all);
+                    let up = f.hear_timed(&words, t);
+                    let then = (l["sung_word"].as_u64(), l["advance"]["allowed"].as_bool().unwrap_or(false), !l["jump"].is_null());
+                    let now = (up.sung_word.map(|w| w as u64), up.advance.as_ref().is_some_and(|a| a.allowed), up.jump.is_some());
+                    println!(
+                        "{t:>7}   heard {:?}\n          then: word {:?} advance {} jump {} | now: word {:?} advance {} jump {}{}",
+                        l["text"].as_str().unwrap_or(""),
+                        then.0,
+                        then.1,
+                        then.2,
+                        now.0,
+                        now.1,
+                        now.2,
+                        if then != now { "   ← changed" } else { "" }
+                    );
+                }
+                _ => {}
+            }
+        }
+        println!("slide changes: {manual_changes} by the operator, {auto_changes} by Follow");
+    }
+
     #[test]
     fn wav_header_and_date_stamp() {
         let w = wav_bytes(&[0, 1000, -1000], 16_000);

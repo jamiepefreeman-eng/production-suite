@@ -407,8 +407,16 @@ function Tile({
       ref={ref}
       className={`lk-sp-tile kind-${it.kind.type} ${active ? "active" : ""} ${over ? "drop-over" : ""} ${learning ? "learning" : ""}`}
       style={{ ["--tile" as string]: it.color || undefined }}
-      onPointerDown={onPointerDown}
-      onClick={onPress}
+      onPointerDown={(e) => {
+        // Outside Arrange, a cue button can be dragged into the cue list.
+        if (!arrange && it.kind.type === "cue") {
+          const cue = it.kind.cue;
+          startDrag(e, { kind: "cue", data: { cue }, label: it.label || autoLabel(show, it.kind) });
+          return;
+        }
+        onPointerDown(e);
+      }}
+      onClick={() => !wasDragging() && onPress()}
     >
       {fx && (
         <div

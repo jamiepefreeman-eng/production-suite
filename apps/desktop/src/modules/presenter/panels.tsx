@@ -507,7 +507,7 @@ export function MediaBin({ show, height, onResize, onClose }: { show: Show; heig
                   // While a video is on screen, the preview shows the moving strip (a second player on the same
                   // file made the bin stall on macOS) and plays for real only while pointed at.
                   shown.kind === "video" && videoOnScreen && !hovering ? (
-                    <VideoStill m={shown} />
+                    <VideoStill m={shown} moving />
                   ) : (
                     <MediaFill item={shown} play={shown.kind === "input" || shown.kind === "video"} />
                   )
@@ -552,12 +552,13 @@ export function MediaBin({ show, height, onResize, onClose }: { show: Show; heig
 
 /** Bin thumbnail: still frame with its length; motion backgrounds play while you hover. */
 /** A video without a player: its moving strip, else its still, else a ▶ placeholder. */
-function VideoStill({ m }: { m: MediaItem }) {
+/** A video without a player: its still, or (`moving`) the strip of frames running. */
+function VideoStill({ m, moving }: { m: MediaItem; moving?: boolean }) {
   const strip = stripFor(m.path);
-  if (strip)
+  if (strip && (moving || !m.thumb))
     return (
       <div
-        className="media-fill media-strip"
+        className={`media-fill media-strip ${moving ? "" : "paused"}`}
         style={{ backgroundImage: `url("${mediaUrl(strip)}")`, ["--frames" as string]: STRIP_FRAMES }}
       />
     );
@@ -565,7 +566,8 @@ function VideoStill({ m }: { m: MediaItem }) {
   return <div className="media-fill pp-audio-thumb">▶</div>;
 }
 
-/** Bin tile: videos show a moving preview (a strip of frames, no video player) and play for real while pointed at. */
+/** Bin tile: videos show a still; pointed at, they play (or, while a video is on screen, run their strip of frames —
+ *  a second player on the same file made the bin stall on macOS). The preview column plays the one pointed at. */
 function BinThumb({ m, quiet }: { m: MediaItem; quiet: boolean }) {
   const [hover, setHover] = useState(false);
   const [dur, setDur] = useState<number | null>(null);
@@ -576,7 +578,7 @@ function BinThumb({ m, quiet }: { m: MediaItem; quiet: boolean }) {
       {m.kind === "audio" ? (
         <div className="media-fill pp-audio-thumb">♪</div>
       ) : m.kind === "video" && (strip || m.thumb || quiet) && !(hover && !quiet) ? (
-        <VideoStill m={m} />
+        <VideoStill m={m} moving={hover} />
       ) : (
         // Tiles stay plain (the inspector's look shows in the preview and on screen).
         <MediaFill item={m} plain play={m.kind === "input" || (m.kind === "video" && hover)} onDuration={m.thumb ? undefined : setDur} />

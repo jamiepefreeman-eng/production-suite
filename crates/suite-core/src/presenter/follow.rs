@@ -122,8 +122,13 @@ const LEAD_MIN_MATCHED: usize = 4;
 const FRESH_MIN: usize = 2;
 /// A slide can't be left before this share of the time its words take at the singer's pace.
 const MIN_TIME_SHARE: f32 = 0.5;
-/// Two listens "agree" on a word when it ends within this many ms in both (`WordAgreement`).
-const AGREE_MS: u64 = 700;
+/// Two listens "agree" on a word when it ends within this many ms in both (`WordAgreement`) — sung words'
+/// timings wobble more than spoken ones (700 ms threw away too many real words).
+const AGREE_MS: u64 = 1200;
+/// …and they are the same word, give or take a spelling.
+const AGREE_SIMILAR: f32 = 0.75;
+/// A jump is only looked for once the live slide hasn't explained what's being sung for this long.
+const LOST_MS: u64 = 2500;
 
 /// One heard word and when it ended (same clock as `now_ms`).
 #[derive(Debug, Clone, PartialEq)]
@@ -175,10 +180,72 @@ fn levenshtein(a: &[char], b: &[char]) -> usize {
     prev[b.len()]
 }
 
+/// Words the speech engine spells differently from the lyrics but that sound the same (sung, they're
+/// indistinguishable): each maps to one spelling. Digits become words ("1" → "one").
+fn canonical(w: &str) -> &str {
+    match w {
+        "your" | "youre" | "yore" => "your",
+        "there" | "their" | "theyre" => "there",
+        "know" | "no" => "know",
+        "knew" | "new" => "new",
+        "one" | "won" | "1" => "one",
+        "two" | "too" | "to" | "2" => "to",
+        "for" | "four" | "fore" | "4" => "for",
+        "son" | "sun" => "son",
+        "him" | "hymn" => "him",
+        "praise" | "prays" | "preys" => "praise",
+        "whole" | "hole" => "whole",
+        "holy" | "wholly" | "holey" => "holy",
+        "right" | "write" | "rite" => "right",
+        "reign" | "rain" | "rein" | "reins" | "reigns" => "reign",
+        "through" | "threw" | "thru" => "through",
+        "be" | "bee" => "be",
+        "see" | "sea" => "see",
+        "i" | "eye" => "i",
+        "weak" | "week" => "weak",
+        "heal" | "heel" | "he'll" | "hell" => "heal",
+        "peace" | "piece" => "peace",
+        "hear" | "here" => "hear",
+        "where" | "wear" | "ware" => "where",
+        "way" | "weigh" | "whey" => "way",
+        "grace" | "graze" => "grace",
+        "lord" | "lored" => "lord",
+        "king" | "kin" => "king",
+        "until" | "till" | "til" => "until",
+        "because" | "cause" | "cuz" | "coz" => "because",
+        "them" | "em" => "them",
+        "o" | "oh" | "ooh" | "ohh" | "oo" => "oh",
+        "alleluia" | "hallelujah" | "halleluiah" | "hallelujahs" => "hallelujah",
+        "hosanna" | "hosana" | "hossana" => "hosanna",
+        "gonna" | "going" => "going",
+        "wanna" | "want" => "want",
+        "3" => "three",
+        "5" => "five",
+        "10" => "ten",
+        "1000" => "thousand",
+        "10000" => "tenthousand",
+        _ => w,
+    }
+}
+
+/// Sung extras the lyrics usually don't write ("oh", "yeah", "whoa") — skipping one costs almost nothing.
+fn is_filler(w: &str) -> bool {
+    matches!(w, "oh" | "o" | "ooh" | "ohh" | "oo" | "ah" | "ahh" | "yeah" | "yea" | "hey" | "whoa" | "woah" | "wo" | "la" | "na" | "mm" | "mmm" | "hmm" | "uh" | "um")
+}
+
+/// Lyric "words" that aren't sung as written: fillers and stage directions ("(x2)", "2x", "Repeat").
+fn is_skippable_lyric(w: &str) -> bool {
+    is_filler(w) || matches!(w, "x2" | "2x" | "x3" | "3x" | "x4" | "4x" | "repeat" | "rpt" | "rep" | "twice" | "chorus" | "verse" | "bridge" | "tag" | "instrumental")
+}
+
 /// 0..1 similarity between two normalized words.
 pub fn similarity(a: &str, b: &str) -> f32 {
     if a == b {
         return 1.0;
+    }
+    let (a, b) = (canonical(a), canonical(b));
+    if a == b {
+        return 0.95;
     }
     let (ac, bc): (Vec<char>, Vec<char>) = (a.chars().collect(), b.chars().collect());
     if ac.len() <= 2 || bc.len() <= 2 {
@@ -288,7 +355,7 @@ impl WordAgreement {
     pub fn confirm(&mut self, words: &[HeardWord]) -> Vec<HeardWord> {
         let out = words
             .iter()
-            .filter(|w| self.prev.iter().any(|p| p.word == w.word && p.end_ms.abs_diff(w.end_ms) <= AGREE_MS))
+            .filter(|w| self.prev.iter().any(|p| p.end_ms.abs_diff(w.end_ms) <= AGREE_MS && similarity(&p.word, &w.word) >= AGREE_SIMILAR))
             .cloned()
             .collect();
         self.prev = words.to_vec();
@@ -329,6 +396,8 @@ pub struct LyricFollower {
     landing: Option<((u32, u32), usize)>,
     /// The slide that was live before this one (never jumped back to: its words linger in the transcript).
     left: Option<(u32, u32)>,
+    /// Last time the live context explained what was heard (a jump needs `LOST_MS` without that).
+    explained_ms: u64,
 }
 
 fn raw_words(text: &str) -> Vec<String> {
@@ -358,6 +427,7 @@ impl LyricFollower {
             jump_seen: None,
             landing: None,
             left: None,
+            explained_ms: 0,
         }
     }
 
@@ -438,6 +508,7 @@ impl LyricFollower {
         };
         self.jump_seen = None;
         self.start_word = 0;
+        self.explained_ms = now_ms;
         if let Some((target, word)) = self.landing.take() {
             if target == (live.presentation, live.slide) {
                 // We jumped here because they're already singing it: carry on from where they are.
@@ -465,7 +536,11 @@ impl LyricFollower {
 
     /// Word index (in the live slide) where the advance fires.
     pub fn trigger_word(&self) -> Option<usize> {
-        trigger_index(self.live_len, self.settings.words_early)
+        // Stage directions at the end ("(x2)", "Repeat") are never sung: count back from the last real word.
+        let live = self.ctx.get(self.prev_len..self.prev_len + self.live_len).unwrap_or(&[]);
+        let trailing = live.iter().rev().take_while(|w| is_skippable_lyric(w) && !is_filler(w)).count();
+        let len = if trailing < live.len() { self.live_len - trailing } else { self.live_len };
+        trigger_index(len, self.settings.words_early)
     }
 
     /// Words already sung (up to the cursor), to steer the speech engine toward this song's words.
@@ -571,7 +646,11 @@ impl LyricFollower {
         // Only words sung since this slide went live can say "they're somewhere else"; older ones are
         // the previous slide still in the transcript.
         let fresh: Vec<String> = hw.iter().filter(|w| w.end_ms >= self.live_since_ms).map(|w| w.word.clone()).collect();
-        if !explained && self.settings.jump && fresh.len() >= JUMP_MIN_MATCHED {
+        if explained {
+            self.explained_ms = now_ms;
+        }
+        let lost = now_ms.saturating_sub(self.explained_ms) >= LOST_MS;
+        if !explained && lost && self.settings.jump && fresh.len() >= JUMP_MIN_MATCHED {
             up.jump = self.find_jump(&fresh, local_score, now_ms);
             if up.jump.is_some() {
                 up.advance = None; // they're not where "next" assumes
@@ -721,6 +800,9 @@ fn align(ctx: &[String], h: &[String], cursor: usize, min_matched: usize, reach:
             start: u16,
         }
         let (m, n) = (h.len(), ctx.len());
+        // An ad-lib heard ("oh", "yeah") or a filler / stage direction in the lyrics is cheap to skip.
+        let gap_heard: Vec<f32> = h.iter().map(|w| if is_filler(w) { 0.1 } else { GAP_HEARD }).collect();
+        let gap_lyric: Vec<f32> = ctx.iter().map(|w| if is_skippable_lyric(w) { 0.05 } else { GAP_LYRIC }).collect();
         let mut prev = vec![Cell::default(); n + 1];
         let mut cur = vec![Cell::default(); n + 1];
         let mut cands: Vec<Align> = Vec::new();
@@ -734,8 +816,8 @@ fn align(ctx: &[String], h: &[String], cursor: usize, min_matched: usize, reach:
                     matched: p.matched + u16::from(s > 0.0),
                     start: if p.score <= 0.0 { (i - 1) as u16 } else { p.start },
                 };
-                let up = Cell { score: prev[j].score - GAP_HEARD, ..prev[j] };
-                let left = Cell { score: cur[j - 1].score - GAP_LYRIC, ..cur[j - 1] };
+                let up = Cell { score: prev[j].score - gap_heard[i - 1], ..prev[j] };
+                let left = Cell { score: cur[j - 1].score - gap_lyric[j - 1], ..cur[j - 1] };
                 let mut best = Cell { score: 0.0, matched: 0, start: i as u16 };
                 for c in [diag, up, left] {
                     if c.score > best.score {
@@ -991,15 +1073,17 @@ mod tests {
         // The leader goes to the bridge instead.
         let heard = words("My chains are gone I've been set");
         let first = f.hear(&heard, 2000);
-        assert!(first.jump.is_none() && first.advance.is_none(), "needs three hearings to be sure");
-        assert!(f.hear(&heard, 2200).jump.is_none());
-        let j = f.hear(&words("My chains are gone I've been set free"), 2400).jump.expect("jump to the bridge");
+        assert!(first.jump.is_none() && first.advance.is_none(), "not lost yet: the live slide matched 1 s ago");
+        assert!(f.hear(&heard, 3000).jump.is_none(), "still under LOST_MS");
+        assert!(f.hear(&heard, 3600).jump.is_none(), "lost now, but needs three hearings to be sure");
+        assert!(f.hear(&heard, 3800).jump.is_none());
+        let j = f.hear(&words("My chains are gone I've been set free"), 4000).jump.expect("jump to the bridge");
         assert_eq!((j.slide, j.word, j.allowed), (3, 8, true));
         assert!(j.reason.contains("Bridge"));
         // Going there picks up where they are, not at the top, with no manual-change pause.
         f.land_at((1, 3), j.word);
-        f.set_slides(None, s(3, BRIDGE), Some(s(4, C)), 2500, SyncKind::Auto);
-        let up = f.hear(&words("My chains are gone I've been set free My God"), 3000);
+        f.set_slides(None, s(3, BRIDGE), Some(s(4, C)), 4100, SyncKind::Auto);
+        let up = f.hear(&words("My chains are gone I've been set free My God"), 4600);
         assert_eq!(up.sung_word, Some(9));
         assert!(up.jump.is_none());
     }
@@ -1185,5 +1269,35 @@ mod tests {
             assert!(!a.allowed, "{a:?}");
             assert_eq!(a.blocked.as_deref(), Some("slide hasn't been up long enough"));
         }
+    }
+
+    #[test]
+    fn ad_libs_and_sound_alike_words_still_follow() {
+        // Lyrics as written; the singer adds "oh" / "yeah" and the speech engine spells words its own way.
+        const LIVE: &str = "You're the King who reigns forever\nHoly is Your name (x2)";
+        const NEXT: &str = "We lift our hands";
+        let mut f = LyricFollower::new(settings(0));
+        f.set_slides(None, s(1, LIVE), Some(s(2, NEXT)), 0, SyncKind::Auto);
+        let heard = timed(&["oh", "your", "the", "king", "who", "rains", "forever", "yeah", "wholly", "is", "you're", "name"], 500, 400);
+        let up = f.hear_timed(&heard, 6000);
+        assert!(up.confidence >= 0.6, "{up:?}");
+        assert!(up.sung_word >= Some(9), "followed to 'name' (the '(x2)' marker is skipped): {up:?}");
+        assert!(up.advance.is_some(), "ready to move on at the end: {up:?}");
+    }
+
+    #[test]
+    fn a_short_burst_of_another_slides_words_does_not_jump() {
+        let mut f = LyricFollower::new(settings(3));
+        f.set_song(song(&[(2, "Verse 2", B), (3, "Bridge", BRIDGE), (4, "Verse 3", C)]));
+        f.set_slides(None, s(1, A), Some(s(2, B)), 0, SyncKind::Auto);
+        f.hear(&words("Amazing grace how sweet the sound"), 1000);
+        // The speech engine writes out the bridge for under 2.5 s (a guess over the guitar), then the live slide again.
+        let wrong = words("My chains are gone I've been set free");
+        for t in [1500, 1900, 2300, 2700, 3100] {
+            assert!(f.hear(&wrong, t).jump.is_none(), "no jump at {t} ms");
+        }
+        let up = f.hear(&words("Amazing grace how sweet the sound that saved a wretch"), 3400);
+        assert!(up.jump.is_none());
+        assert_eq!(up.sung_word, Some(9));
     }
 }
