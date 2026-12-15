@@ -7,6 +7,7 @@ import { runMatchingFromEngine } from "./shared/bgmatch";
 import Settings from "./shell/Settings";
 import { TempoChip, isTapKey } from "./shared/Tempo";
 import SongToasts from "./shared/SongToasts";
+import SharedSyncLog from "./shared/SharedSyncLog";
 
 export default function App() {
   const [active, setActive] = useState<ModuleId>("presenter");
@@ -146,7 +147,8 @@ export default function App() {
         )}
       </main>
 
-      {/* Songs the Downloads watcher found (main window only). */}
+      {/* Changes from the shared folder, and songs the Downloads watcher found (main window only). */}
+      <SharedSyncLog />
       <SongToasts
         onEdit={() => {
           setActive("presenter");

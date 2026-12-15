@@ -7,6 +7,7 @@ pub use lyrics::parse_lyrics;
 
 /// A file in the media bin. Paths are absolute on the computer that added them.
 pub mod follow;
+pub mod shared;
 pub mod song_import;
 pub mod songselect;
 pub mod stage;
@@ -246,12 +247,13 @@ impl Default for Theme {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
 pub enum PresentationKind {
     Song,
     Scripture,
+    #[default]
     Announcement,
     Media,
     /// A divider in the service order ("Main Show", "Post Show"); has no slides.
@@ -489,7 +491,7 @@ pub struct Slide {
     pub elements: Vec<SlideElement>,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Default)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Presentation {
     pub id: u32,
@@ -530,6 +532,9 @@ pub struct Presentation {
     /// Where the song came from (SongSelect file, ChordPro…) and when it was imported.
     #[cfg_attr(feature = "serde", serde(default))]
     pub source: Option<SongSource>,
+    /// Kept in step with a file in the shared folder (made on another computer, or shared from here).
+    #[cfg_attr(feature = "serde", serde(default, skip_serializing_if = "Option::is_none"))]
+    pub shared: Option<shared::SharedLink>,
 }
 
 /// One section of a chord chart, lines in ChordPro style ("[G]Amazing [D]grace"); "" = slide break.

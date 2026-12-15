@@ -140,6 +140,7 @@ pub fn to_presentation(song: &ImportedSong, id: u32, max_lines: usize) -> Presen
             .map(|s| ChartSection { label: s.label.clone(), lines: s.chords.clone() })
             .collect(),
         source: Some(SongSource { format: song.format, file: String::new(), imported_at: 0 }),
+        shared: None,
     }
 }
 

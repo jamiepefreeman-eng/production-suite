@@ -41,6 +41,10 @@ fn write_typescript_contract() {
     let mut show = suite_core::demo::demo_show();
     // Cue groups, a filed cue and per-channel extras (v0.32.0).
     show.cue_groups.push(suite_core::lighting::CueGroup { name: "Walk-in".into(), color: "#3b82f6".into(), collapsed: false });
+    // A presentation kept in step with the shared folder (v0.34.0).
+    if let Some(p) = show.presentations.iter_mut().find(|p| p.kind == suite_core::presenter::PresentationKind::Announcement) {
+        p.shared = Some(suite_core::presenter::shared::SharedLink { file: "Announcements 1a2b.pcshare.json".into() });
+    }
     show.cues[0].group = "Walk-in".into();
     if let Some(st) = show.cues[0].look.fixtures.values_mut().next() {
         st.params.insert("zoom".into(), 0.5);
@@ -420,6 +424,8 @@ fn write_typescript_contract() {
         Command::RecordCue { name: "Walk-in".into(), fade_ms: 2000, group: "Walk-in".into() },
         Command::DeleteCue { cue: 1 },
         Command::LoadCue { cue: 1 },
+        Command::SetSharedLink { presentation: 2, link: Some(suite_core::presenter::shared::SharedLink { file: "a.pcshare.json".into() }) },
+        Command::SetSharedLink { presentation: 2, link: None },
         Command::UpdateCue { cue: 1, mode: suite_core::lighting::CueUpdate::Replace },
         Command::ReleaseFixtureParams { fixtures: vec![1, 2], params: vec!["position".into(), "zoom".into()] },
         Command::RecordPosition { name: "Pulpit".into(), aliases: vec!["preacher".into(), "pastor".into()] },
@@ -548,6 +554,29 @@ fn write_typescript_contract() {
         },
     );
     o.add("followStatusIdle", "T.FollowStatus", &crate::lyric_follow::FollowStatus::default());
+    {
+        use crate::shared_sync::{SharedItem, SharedStatus, SyncNote};
+        o.add(
+            "sharedStatus",
+            "T.SharedStatus",
+            &SharedStatus {
+                folder: Some("/Users/av/Dropbox/Church".into()),
+                items: vec![SharedItem {
+                    file: "Sermon 1a2b.pcshare.json".into(),
+                    title: "Sermon — Week 3".into(),
+                    kind: suite_core::presenter::PresentationKind::Announcement,
+                    slides: 12,
+                    updated_ms: 1_765_000_000_000,
+                    updated_by: "Pastor's MacBook".into(),
+                    in_show: Some(4),
+                }],
+                error: Some("x".into()),
+                computer: "Sanctuary PC".into(),
+            },
+        );
+        o.add("sharedStatusNone", "T.SharedStatus", &SharedStatus::default());
+        o.add("syncNote", "T.SharedSyncNote", &SyncNote { title: "Announcements".into(), direction: "in".into(), by: "Office iMac".into(), message: None });
+    }
     o.add("followInput", "T.FollowInput", &follow_input);
     o.add(
         "speechModels",

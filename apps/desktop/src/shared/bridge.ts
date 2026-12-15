@@ -77,6 +77,14 @@ export const api = {
   followStatus: () => call<T.FollowStatus>("follow_status"),
   followSetGate: (gateDb: number) => call<void>("follow_set_gate", { gateDb }),
   followTake: () => call<void>("follow_take"),
+  sharedStatus: () => call<T.SharedStatus>("shared_status"),
+  sharedSetFolder: (folder: string | null) => call<T.SharedStatus>("shared_set_folder", { folder }),
+  /** Share a presentation (or write a shared one out now); returns its file name. */
+  sharedPublish: (presentation: number) => call<string>("shared_publish", { presentation }),
+  /** Add a shared presentation to the open show (or find the linked one); returns its id. */
+  sharedAdd: (file: string) => call<number>("shared_add", { file }),
+  sharedUnlink: (presentation: number) => call<void>("shared_unlink", { presentation }),
+  sharedOpenFolder: () => call<void>("shared_open_folder"),
   /** Start / stop a rehearsal recording; stopping returns the folder it was saved in. */
   followRecord: (on: boolean) => call<string | null>("follow_record", { on }),
   followOpenRecordings: () => call<void>("follow_open_recordings"),
@@ -195,6 +203,7 @@ export type ModuleId = "presenter" | "lighting" | "audio" | "visualizer";
 type Events = {
   "engine-event": T.EngineEvent;
   "follow-status": T.FollowStatus;
+  "shared-sync": T.SharedSyncNote;
   "follow-model-progress": T.ModelProgress;
   "visualizer-frame": T.VizFrame;
   "mixer-feedback": T.MixerFeedback[];

@@ -46,6 +46,7 @@ import { requestReview, useReviewRequest, INBOX } from "../../shared/songInbox";
 import {
   LibraryActions,
   LibraryBody,
+  SHARED_LIB,
   ServiceBody,
   ServicesActions,
   ServicesBody,
@@ -118,7 +119,9 @@ export default function PresenterApp() {
   const sectionRefs = useRef(new Map<number, HTMLElement>());
   const { layout, update } = useLayout();
   const [activeLib, setActiveLib] = useState("Default");
-  libRef.current = activeLib;
+  // The ☁ Shared view isn't a real library: new presentations / imported songs go to Default there.
+  const fileLib = activeLib === SHARED_LIB ? "Default" : activeLib;
+  libRef.current = fileLib;
   const recent = useRecentShows(show ?? ({ name: "" } as Show));
 
   const playlist = useMemo(
@@ -254,7 +257,7 @@ export default function PresenterApp() {
                     <LibraryActions
                       show={show}
                       onImport={() => setAddSong({ files: null })}
-                      activeLib={activeLib}
+                      activeLib={fileLib}
                       onNew={selectItem}
                     />
                   ),
@@ -451,7 +454,7 @@ export default function PresenterApp() {
       {addSong && (
         <AddSongDialog
           show={show}
-          library={activeLib === "Default" || activeLib === "Scripture" ? "Songs" : activeLib}
+          library={fileLib === "Default" || fileLib === "Scripture" ? "Songs" : fileLib}
           files={addSong.files}
           onClose={() => setAddSong(null)}
           onAdded={(id) => {

@@ -545,6 +545,32 @@ and `freeman-creative.png` are no longer shown but kept.
   lyric_follow.rs) prints each listen with what Follow did then and would do now.
 * Disk: `target/` grows past 50 GB in long sessions ("No space left on device") — delete `target/debug/incremental`.
 
+## Shared folder: slides made on another computer (v0.34.0)
+
+* Owner's prospective client (Worship Tools Presenter users) makes announcements and sermon slides at home and opens them on
+  the main computer. Built WITHOUT our own cloud: the church picks a folder Dropbox / iCloud Drive / OneDrive / Google Drive keeps
+  in step (`Settings.shared_folder`, per computer). Mixed Mac + Windows.
+* `suite_core::presenter::shared` (tested): `SharedPresentation {format, presentation, media (paths relative to the folder), theme,
+  updated_ms, updated_by}` in `Presentations/<title> <xxxx>.pcshare.json`; media copied to `Media/<fnv8>-<name>`. `media_used` (slide
+  media cues, slide elements, theme background), `package`, `merge(show, pkg, base, file, replace)` (media reused by absolute path,
+  ids renumbered, theme added only if the show has none of that name, replace keeps id + library), `absolute` (folder's own
+  separator), `file_name`, `fnv64` (stable fingerprint). `Presentation.shared: Option<SharedLink {file}>`. Engine:
+  `Command::AddSharedPresentation {package, base, file, replace}` (refuses a newer `format`), `SetSharedLink`.
+* src-tauri `shared_sync.rs`: commands `shared_status` (folder, items with `in_show`, computer name), `shared_set_folder` (creates
+  sub-folders), `shared_publish` (share / write now; links), `shared_add` (merge + returns id; existing link reused), `shared_unlink`,
+  `shared_open_folder`. Thread `shared-sync` every 2 s per linked presentation: `decide()` (tested) — file changed only → pull (not
+  while that presentation is live, not within 4 s of a UI `replace_show`, see `note_command` in `engine_command`); ours changed
+  only → push after 3 s still; both → keep ours, add theirs as "<title> (from <computer>)" unlinked, push ours. Base fingerprints
+  live in app data `shared-sync.json` keyed "<show path>|<file>", NOT in the show (the UI's whole-show sends while typing would put old
+  bookkeeping back). Stale-echo guard: the UI's pre-pull copy returning within 15 s is pulled over, never pushed. Writes are tmp +
+  rename. Event `shared-sync {title, direction in|out|conflict|error, by, message}` → `shared/SharedSyncLog.tsx` (main window log).
+  Test `round_trip_between_two_computers` (temp folders, Dropbox copy simulated).
+* UI `presenter/Sidebar.tsx`: "☁ Shared" head in the Library (`SHARED_LIB` sentinel; new items go to Default while it's open):
+  setup text + Choose shared folder…, list (who / when, ✓ in this show, + adds to the service, click adds to the library / opens),
+  ↗ open folder, ⚙ change folder; ☁ on every library row = Share (asks for the folder first) / Stop keeping in step.
+* Not shared: props, macros, lighting cues a slide triggers (ids differ per show) — slides' own text, styles, elements, media cues
+  and theme travel.
+
 ## Must verify on real gear (tell the owner before relying on it)
 
 - [x] COB Cannon Wash 4ch (= R G B A, Open Fixture Library) and Intimidator Spot LED 250 Advanced 13ch (QLC+ library)
@@ -623,6 +649,9 @@ and `freeman-creative.png` are no longer shown but kept.
       (else it plays silently); transitions/fades look smooth on the outputs; Visualizer effects need WebKit 18 (macOS 15)
 - [ ] Lighting v0.32.0 (Chromium + unit tests only): per-channel sliders on the real Intimidator Spots (shutter/strobe ranges differ per
       fixture — sliders send raw DMX, no named ranges yet); hand-built fixtures on real gear; cue-list drag in WKWebView / WebView2
+- [ ] Shared folder (v0.34.0, temp-folder tests + Chromium only): real Dropbox / iCloud / OneDrive / Google Drive between a Mac and a
+      Windows PC — files the cloud app hasn't downloaded yet (iCloud "optimise storage" placeholders, OneDrive Files On-Demand) read as
+      missing until fetched; rename-over-existing on Windows in a synced folder; cloud "conflicted copy" files are ignored (not .pcshare.json)
 - [ ] Gobos (v0.33.0): projection look / speed on the Mac (one shadow-casting spotlight per gobo fixture; fine in Chromium/SwiftShader)
 - [ ] Lyric Follow v0.31.0 (unit tests only): does it still change early / double-change / hunt with one singer + guitar on the
       owner's M5? Ask for a rehearsal recording (zip of the "Rehearsal …" folder) and replay its log.jsonl

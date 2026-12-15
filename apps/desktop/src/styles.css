@@ -1345,3 +1345,12 @@ input.mid { width: 110px; }
 .lk-cl-scenes { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; max-height: 220px; overflow: auto; }
 .lk-cl-scene { cursor: grab; font-size: 12px; padding: 3px 8px; }
 .lk-cl-head .icon.on { color: var(--accent); }
+/* Presenter shared folder (v0.34.0) */
+.pp-lib-shared .pp-lib-icon { color: #38bdf8; }
+.pp-shared-setup { display: flex; flex-direction: column; gap: 8px; padding: 10px; }
+.pp-shared-setup p { margin: 0; font-size: 12px; }
+.pp-shared-error { font-size: 12px; padding: 4px 8px; }
+.pp-list li.pp-shared-here .grow { color: var(--text); }
+.pp-share { opacity: 0.35; }
+.pp-list li:hover .pp-share { opacity: 0.7; }
+.pp-share.on { opacity: 1; color: #38bdf8; }

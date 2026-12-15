@@ -22,6 +22,7 @@ mod settings;
 mod ccli_window;
 mod media_cache;
 mod models;
+mod shared_sync;
 mod song_watch;
 mod songs;
 mod state;
@@ -84,6 +85,7 @@ pub fn run() {
             dmx_out::spawn_loop(state.clone(), app.handle().clone());
             mixer_link::spawn_tick(state.clone(), app.handle().clone());
             midi_link::start(state.clone());
+            shared_sync::spawn(state.clone(), app.handle().clone());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -98,6 +100,12 @@ pub fn run() {
             lyric_follow::follow_status,
             lyric_follow::follow_set_gate,
             lyric_follow::follow_take,
+            shared_sync::shared_status,
+            shared_sync::shared_set_folder,
+            shared_sync::shared_publish,
+            shared_sync::shared_add,
+            shared_sync::shared_unlink,
+            shared_sync::shared_open_folder,
             lyric_follow::follow_record,
             lyric_follow::follow_open_recordings,
             lyric_follow::follow_models,

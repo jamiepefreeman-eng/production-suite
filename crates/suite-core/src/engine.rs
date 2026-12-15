@@ -135,6 +135,17 @@ pub enum Command {
         group: String,
     },
     DeleteCue { cue: u32 },
+    /// Put a presentation from the shared folder into the show (`replace` = update that linked one in place).
+    /// `base` = the shared folder on this computer, `file` = its file name in `Presentations/`.
+    AddSharedPresentation {
+        package: crate::presenter::shared::SharedPresentation,
+        base: String,
+        file: String,
+        #[cfg_attr(feature = "serde", serde(default))]
+        replace: Option<u32>,
+    },
+    /// Link / unlink a presentation and a shared file (the desktop's sync thread keeps the fingerprints).
+    SetSharedLink { presentation: u32, link: Option<crate::presenter::shared::SharedLink> },
     /// Edit a recorded cue: put its look in the programmer (the stage shows it; change anything, then `UpdateCue`).
     LoadCue { cue: u32 },
     /// Store the programmer into a recorded cue (merge on top, or replace it), then clear the programmer.
@@ -886,6 +897,22 @@ impl Engine {
             Command::DeleteCue { cue } => {
                 self.show.cues.retain(|c| c.id != cue);
                 ev.push(Event::ShowChanged);
+            }
+            Command::AddSharedPresentation { package, base, file, replace } => {
+                if package.format > crate::presenter::shared::FORMAT {
+                    ev.push(warn(format!("“{}” was shared from a newer version of Production Control — update this computer", package.presentation.title)));
+                } else {
+                    crate::presenter::shared::merge(&mut self.show, &package, &base, &file, replace);
+                    ev.push(Event::ShowChanged);
+                }
+            }
+            Command::SetSharedLink { presentation, link } => {
+                if let Some(p) = self.show.presentations.iter_mut().find(|p| p.id == presentation) {
+                    if p.shared != link {
+                        p.shared = link;
+                        ev.push(Event::ShowChanged);
+                    }
+                }
             }
             Command::LoadCue { cue } => match self.show.cues.iter().find(|c| c.id == cue) {
                 Some(c) => {

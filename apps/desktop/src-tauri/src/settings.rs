@@ -25,6 +25,8 @@ pub struct Settings {
     pub sacn_cid: Option<String>,
     /// Watch Downloads (or another folder) for SongSelect files.
     pub song_watch: crate::song_watch::SongWatch,
+    /// Shared folder (Dropbox / iCloud Drive / OneDrive / Google Drive) for presentations made on other computers.
+    pub shared_folder: Option<PathBuf>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]

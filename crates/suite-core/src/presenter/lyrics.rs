@@ -131,6 +131,7 @@ pub fn parse_lyrics(id: u32, title: &str, text: &str, max_lines: usize) -> Prese
         key: None,
         chart: vec![],
         source: None,
+        shared: None,
     }
 }
 

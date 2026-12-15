@@ -1804,7 +1804,10 @@ export const show: T.Show = {
       "bpm": 72.0,
       "key": null,
       "chart": [],
-      "source": null
+      "source": null,
+      "shared": {
+        "file": "Announcements 1a2b.pcshare.json"
+      }
     },
     {
       "id": 2,
@@ -5361,6 +5364,18 @@ export const commands: T.Command[] = [
     "cue": 1
   },
   {
+    "type": "set_shared_link",
+    "presentation": 2,
+    "link": {
+      "file": "a.pcshare.json"
+    }
+  },
+  {
+    "type": "set_shared_link",
+    "presentation": 2,
+    "link": null
+  },
+  {
     "type": "update_cue",
     "cue": 1,
     "mode": "replace"
@@ -7224,7 +7239,10 @@ export const commands: T.Command[] = [
           "bpm": 72.0,
           "key": null,
           "chart": [],
-          "source": null
+          "source": null,
+          "shared": {
+            "file": "Announcements 1a2b.pcshare.json"
+          }
         },
         {
           "id": 2,
@@ -12261,7 +12279,10 @@ export const commands: T.Command[] = [
           "bpm": 72.0,
           "key": null,
           "chart": [],
-          "source": null
+          "source": null,
+          "shared": {
+            "file": "Announcements 1a2b.pcshare.json"
+          }
         },
         {
           "id": 2,
@@ -22401,6 +22422,37 @@ export const followStatusIdle: T.FollowStatus = {
   "latency_ms": 0,
   "jump": null,
   "recording": false
+};
+
+export const sharedStatus: T.SharedStatus = {
+  "folder": "/Users/av/Dropbox/Church",
+  "items": [
+    {
+      "file": "Sermon 1a2b.pcshare.json",
+      "title": "Sermon — Week 3",
+      "kind": "announcement",
+      "slides": 12,
+      "updated_ms": 1765000000000,
+      "updated_by": "Pastor's MacBook",
+      "in_show": 4
+    }
+  ],
+  "error": "x",
+  "computer": "Sanctuary PC"
+};
+
+export const sharedStatusNone: T.SharedStatus = {
+  "folder": null,
+  "items": [],
+  "error": null,
+  "computer": ""
+};
+
+export const syncNote: T.SharedSyncNote = {
+  "title": "Announcements",
+  "direction": "in",
+  "by": "Office iMac",
+  "message": null
 };
 
 export const followInput: T.FollowInput = {

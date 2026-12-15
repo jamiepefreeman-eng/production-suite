@@ -317,6 +317,8 @@ export interface Presentation {
   chart: ChartSection[];
   /** Where it came from + when it was imported. */
   source: SongSource | null;
+  /** Kept in step with a file in the shared folder (omitted when not shared). */
+  shared?: { file: string } | null;
 }
 export interface ChartSection { label: string; lines: string[] }
 export interface SongSource { format: SongFormat; file: string; imported_at: number }
@@ -546,6 +548,7 @@ export type Command =
   | { type: "record_cue"; name: string; fade_ms: number; group?: string }
   | { type: "delete_cue"; cue: number }
   | { type: "load_cue"; cue: number }
+  | { type: "set_shared_link"; presentation: number; link: { file: string } | null }
   | { type: "update_cue"; cue: number; mode: CueUpdate }
   | { type: "release_fixture_params"; fixtures: number[]; params: string[] }
   | { type: "record_position"; name: string; aliases?: string[] }
@@ -757,6 +760,11 @@ export interface FollowStatus {
   /** A rehearsal recording (audio + what was heard and decided) is running. */
   recording: boolean;
 }
+/** Presenter › Library › ☁ Shared: the shared folder and the presentations in it. */
+export interface SharedItem { file: string; title: string; kind: PresentationKind; slides: number; updated_ms: number; updated_by: string; in_show: number | null }
+export interface SharedStatus { folder: string | null; items: SharedItem[]; error: string | null; computer: string }
+/** "shared-sync" event: in = read the other computer's changes, out = wrote ours, conflict, error. */
+export interface SharedSyncNote { title: string; direction: "in" | "out" | "conflict" | "error"; by: string; message: string | null }
 export interface SpeechModel { name: string; size_mb: number; note: string; path: string; downloaded: boolean }
 export interface ModelProgress { name: string; downloaded: number; total: number | null }
 

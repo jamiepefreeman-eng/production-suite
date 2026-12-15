@@ -2,18 +2,21 @@
 // and the open show's Service order. Laid out by layout.tsx PaneColumn.
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { api, confirmDialog, showFiles } from "../../shared/bridge";
+import { api, confirmDialog, on, pickFolder, showFiles } from "../../shared/bridge";
 import { startDrag, useDropTarget, wasDragging } from "../../shared/drag";
 import { pushLog, updateShow } from "../../shared/store";
 import type {
   Presentation,
   PresentationKind,
   RecentShow,
+  SharedStatus,
   Show,
 } from "../../shared/types";
 import { newSlide } from "./render";
 
 export const BUILT_IN_LIBRARIES = ["Default", "Songs", "Scripture"];
+/** The ☁ Shared "library" (the shared folder), as an active-library value no real library can have. */
+export const SHARED_LIB = "\u0001shared";
 
 /** The library a presentation shows in (mirrors Presentation::library_name in Rust). */
 export function libraryOf(p: Presentation): string {
@@ -231,6 +234,17 @@ export function LibraryBody({
         />
       )}
       <div className="pp-lib-heads">
+        <div
+          className={`pp-lib-head pp-lib-shared ${!q && activeLib === SHARED_LIB ? "active" : ""}`}
+          onClick={() => {
+            setQ("");
+            setActiveLib(SHARED_LIB);
+          }}
+          title="Presentations made on other computers (shared folder in Dropbox / iCloud / OneDrive / Google Drive)"
+        >
+          <span className="pp-lib-icon">☁</span>
+          <span className="grow ellipsis">Shared</span>
+        </div>
         {names.map((name) => (
           <LibraryHead
             key={name}
@@ -247,6 +261,9 @@ export function LibraryBody({
           />
         ))}
       </div>
+      {!q && activeLib === SHARED_LIB ? (
+        <SharedBody show={show} onSelect={onSelect} />
+      ) : (
       <div className="pp-lib-open">
         <div className="pp-lib-open-title">
           {q ? (
@@ -267,6 +284,110 @@ export function LibraryBody({
           {q && items.length === 0 && <li className="muted hint">Nothing matches “{q}”</li>}
         </ul>
       </div>
+      )}
+    </div>
+  );
+}
+
+/** Ask for the shared folder (with a word on what to pick). Returns the new status, or null if cancelled. */
+export async function chooseSharedFolder(): Promise<SharedStatus | null> {
+  const dir = await pickFolder("Choose a folder in Dropbox, iCloud Drive, OneDrive or Google Drive — the same one on every computer");
+  if (!dir) return null;
+  try {
+    return await api.sharedSetFolder(dir);
+  } catch (e) {
+    pushLog("warn", String(e));
+    return null;
+  }
+}
+
+/** ☁ Shared: the presentations in the shared folder. Add one to the service; from then on it stays in step. */
+function SharedBody({ show, onSelect }: { show: Show; onSelect: (id: number) => void }) {
+  const [st, setSt] = useState<SharedStatus | null>(null);
+  const refresh = () =>
+    void api
+      .sharedStatus()
+      .then(setSt)
+      .catch(() => {});
+  useEffect(() => {
+    refresh();
+    const t = window.setInterval(refresh, 4000);
+    const off = on("shared-sync", refresh);
+    return () => {
+      window.clearInterval(t);
+      off();
+    };
+  }, []);
+  const linked = (file: string) => show.presentations.find((p) => p.shared?.file === file);
+  const add = async (file: string, toService: boolean) => {
+    try {
+      const id = await api.sharedAdd(file);
+      if (toService) await updateShow((d) => void (d.playlist.includes(id) || d.playlist.push(id)));
+      onSelect(id);
+      refresh();
+    } catch (e) {
+      pushLog("warn", String(e));
+    }
+  };
+  if (!st) return <div className="pp-lib-open muted hint">Loading…</div>;
+  if (!st.folder)
+    return (
+      <div className="pp-lib-open pp-shared-setup">
+        <b>Make slides on another computer</b>
+        <p className="muted">
+          Pick a folder that Dropbox, iCloud Drive, OneDrive or Google Drive keeps on every computer (the same folder on each). Share
+          announcements or sermon slides from any computer with ☁ in the library; they show up here, and once added to a service they stay
+          up to date both ways.
+        </p>
+        <button className="primary" onClick={() => void chooseSharedFolder().then((s) => s && setSt(s))}>
+          Choose shared folder…
+        </button>
+      </div>
+    );
+  const name = st.folder.split(/[\\/]/).filter(Boolean).pop();
+  return (
+    <div className="pp-lib-open">
+      <div className="pp-lib-open-title row">
+        <span className="grow ellipsis" title={st.folder}>
+          ☁ {name} <small>{st.items.length}</small>
+        </span>
+        <button className="icon" title="Open the shared folder" onClick={() => void api.sharedOpenFolder().catch((e) => pushLog("warn", String(e)))}>
+          ↗
+        </button>
+        <button className="icon" title="Use a different shared folder" onClick={() => void chooseSharedFolder().then((s) => s && setSt(s))}>
+          ⚙
+        </button>
+      </div>
+      {st.error && <div className="warn pp-shared-error">{st.error}</div>}
+      <ul className="pp-list">
+        {st.items.map((it) => {
+          const here = linked(it.file);
+          return (
+            <li key={it.file} className={here ? "pp-shared-here" : ""} onClick={() => (here ? onSelect(here.id) : void add(it.file, false))} title={here ? "In this show — click to open" : "Click to add to this show's library"}>
+              <span className={`kind-dot ${it.kind}`} />
+              <span className="grow ellipsis">
+                {it.title}
+                <small className="pp-lib-match ellipsis">
+                  {it.updated_by === st.computer ? "this computer" : it.updated_by} · {when(it.updated_ms)}
+                  {here ? " · ✓ in this show" : ""}
+                </small>
+              </span>
+              <small>{it.slides}</small>
+              <button
+                className="icon"
+                title="Add to service"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  void add(it.file, true);
+                }}
+              >
+                +
+              </button>
+            </li>
+          );
+        })}
+        {st.items.length === 0 && <li className="muted hint">Nothing shared yet — press ☁ on a presentation in a library to share it.</li>}
+      </ul>
     </div>
   );
 }
@@ -357,6 +478,26 @@ function LibraryHead({
   );
 }
 
+async function toggleShare(p: Presentation) {
+  try {
+    if (p.shared) {
+      if (await confirmDialog(`Stop keeping “${p.title}” in step with the shared folder? It stays here and in the folder; changes just won't travel any more.`))
+        await api.sharedUnlink(p.id);
+      return;
+    }
+    let st = await api.sharedStatus();
+    if (!st.folder) {
+      const chosen = await chooseSharedFolder();
+      if (!chosen) return;
+      st = chosen;
+    }
+    await api.sharedPublish(p.id);
+    pushLog("info", `Shared “${p.title}” — it's in ☁ Shared on every computer using that folder`);
+  } catch (e) {
+    pushLog("warn", String(e));
+  }
+}
+
 function LibraryRow({
   where,
   match,
@@ -388,6 +529,16 @@ function LibraryRow({
       </span>
       {where && <small className="pp-lib-where">{where}</small>}
       <small>{p.slides.length}</small>
+      <button
+        className={`icon pp-share ${p.shared ? "on" : ""}`}
+        title={p.shared ? "Shared — kept in step with the shared folder. Click to stop." : "Share to the shared folder (use it on another computer)"}
+        onClick={(e) => {
+          e.stopPropagation();
+          void toggleShare(p);
+        }}
+      >
+        ☁
+      </button>
       <button
         className="icon"
         title="Add to service"

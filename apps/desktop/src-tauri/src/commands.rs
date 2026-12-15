@@ -21,6 +21,7 @@ pub fn get_show(state: S<'_>) -> Show {
 /// Every module talks to the engine through this one command.
 #[tauri::command]
 pub fn engine_command(state: S<'_>, command: Command) -> Vec<Event> {
+    crate::shared_sync::note_command(&command);
     state.dispatch(command)
 }
 
